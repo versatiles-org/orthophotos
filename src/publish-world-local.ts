@@ -8,7 +8,7 @@
 import { resolve, dirname } from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { getConfig, runCommand, safeRm } from './lib/index.ts';
+import { getConfig, runCommand, safeRm, WORLD_FILENAME, WORLD_REMOTE_PATH } from './lib/index.ts';
 import { runScpUpload, runSshCommand } from './run/index.ts';
 import { ensureCoastline, generateVPL } from './server/index.ts';
 
@@ -73,8 +73,8 @@ generateVPL(outputDir, vplFilename, { localDir, coastline: await ensureCoastline
 
 // Convert locally
 const vplPath = resolve(outputDir, vplFilename);
-const localOutput = resolve(localDir, 'satellite.versatiles');
-const tmpLocalOutput = resolve(localDir, '.tmp.satellite.versatiles');
+const localOutput = resolve(localDir, WORLD_FILENAME);
+const tmpLocalOutput = resolve(localDir, `.tmp.${WORLD_FILENAME}`);
 
 console.log('Converting VPL to .versatiles container...');
 try {
@@ -87,8 +87,8 @@ try {
 }
 
 // Upload to remote
-const remotePath = '/home/incoming/satellite.versatiles';
-const tmpRemotePath = '/home/incoming/.tmp.satellite.versatiles';
+const remotePath = WORLD_REMOTE_PATH;
+const tmpRemotePath = `/home/incoming/.tmp.${WORLD_FILENAME}`;
 
 console.log(`Uploading to ${remotePath}...`);
 try {

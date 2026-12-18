@@ -7,12 +7,10 @@
  * so this is safe to re-run; pass `--force` to recompute everything.
  *
  * Covers both the region tiles under `ssh_dir` and the combined
- * `satellite.versatiles` produced by `publish:world`.
+ * `satellite-raster.versatiles` produced by `publish:world`.
  */
 
-import { ensureRemoteHashes, getConfig, listRemoteVersatilesFiles } from './lib/index.ts';
-
-const SATELLITE_REMOTE_PATH = '/home/incoming/satellite.versatiles';
+import { ensureRemoteHashes, getConfig, listRemoteVersatilesFiles, WORLD_REMOTE_PATH } from './lib/index.ts';
 
 const config = getConfig();
 if (!config.ssh) {
@@ -24,7 +22,7 @@ const force = process.argv.includes('--force');
 console.log('Listing remote .versatiles files...');
 const remoteFiles = await listRemoteVersatilesFiles();
 const remotePaths = remoteFiles.map((f) => `${config.ssh!.dir}/${f.path}`);
-remotePaths.push(SATELLITE_REMOTE_PATH);
+remotePaths.push(WORLD_REMOTE_PATH);
 
 console.log(`Found ${remotePaths.length} file(s) to hash${force ? ' (force recompute)' : ''}.`);
 const stats = await ensureRemoteHashes(remotePaths, { force });

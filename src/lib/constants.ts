@@ -1,3 +1,12 @@
+/**
+ * File name of the combined world container that `publish:world` builds. download.versatiles.org
+ * publishes it as the dataset `satellite-raster`, named by the part before the first dot.
+ */
+export const WORLD_FILENAME = 'satellite-raster.versatiles';
+
+/** Where `publish:world` puts the world container on the storage box, for download.versatiles.org to pick up. */
+export const WORLD_REMOTE_PATH = `/home/incoming/${WORLD_FILENAME}`;
+
 /** Default highest zoom level for tile generation. A region can override it with `maxZoom` in its metadata. */
 export const MAX_ZOOM = 17;
 

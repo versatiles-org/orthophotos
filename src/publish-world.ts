@@ -7,7 +7,7 @@
 
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ensureRemoteHashes, getConfig, runCommand } from './lib/index.ts';
+import { ensureRemoteHashes, getConfig, runCommand, WORLD_FILENAME, WORLD_REMOTE_PATH } from './lib/index.ts';
 import { runSshCommand } from './run/index.ts';
 import { ensureCoastline, generateVPL } from './server/index.ts';
 
@@ -24,8 +24,8 @@ generateVPL(outputDir, vplFilename, { coastline: await ensureCoastline() });
 
 const vplPath = resolve(outputDir, vplFilename);
 const { host, port, keyFile } = config.ssh;
-const remotePath = '/home/incoming/satellite.versatiles';
-const tmpRemotePath = '/home/incoming/.tmp.satellite.versatiles';
+const remotePath = WORLD_REMOTE_PATH;
+const tmpRemotePath = `/home/incoming/.tmp.${WORLD_FILENAME}`;
 const sftpTmpUrl = `sftp://${host}:${port ?? ''}${tmpRemotePath}`;
 
 const args = ['convert'];

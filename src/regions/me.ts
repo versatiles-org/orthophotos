@@ -36,14 +36,14 @@ export default defineTileRegion<MeItem, { srcPath: string }>({
 			'WMS published by Uprava za nekretnine (Real Estate Administration of Montenegro) via the ERDAS APOLLO server at https://geoportalcg.me/erdas-iws/ogc/wms/Ortofoto. The public viewer at https://geoportal.co.me/ embeds this endpoint.',
 			'Source data: 20 cm RGB orthophoto from the DOF 2018 campaign — verified to cover all of Montenegro by a full-country render.',
 			'Server is ERDAS APOLLO, caps GetMap requests at 4000 px per dimension; computeWmsBlocks picks 2048-px blocks accordingly.',
-			'AccessConstraints in capabilities: None. Fees: None. No explicit licence terms published — treated as freely usable per the INSPIRE Directive convention used elsewhere in this project (see `lt`, `cy`, `hr`).',
+			'The WMS capabilities say "AccessConstraints: None" and "Fees: None", but no licence is published. We use the data on that basis and name the source.',
 			"PNG responses come back as 8-bit paletted; GDAL's WMS driver expands them transparently to RGBA when `BandsCount=4` is set in the generated wms.xml.",
 		],
 		entries: ['result'],
 		license: {
-			name: 'CC0',
-			url: 'https://creativecommons.org/publicdomain/zero/1.0/',
-			requiresAttribution: false,
+			name: 'No limitations stated',
+			url: 'https://geoportal.co.me/',
+			requiresAttribution: true,
 		},
 		creator: {
 			name: 'Uprava za nekretnine (Real Estate Administration of Montenegro)',

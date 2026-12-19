@@ -1,6 +1,6 @@
 # Satellite base layer
 
-The orthophotos are stacked over a global satellite layer and, below it, NASA's Blue Marble (`src/server/vpl.ts`). This page covers the satellite layer built in this repository. It replaces the S2GM pipeline of the former `versatiles-satellite` repository.
+The orthophotos are stacked over a global satellite layer and, below it, NASA's Blue Marble (`src/server/vpl.ts`). This page covers how both are built and combined. The satellite layer replaces the S2GM pipeline of the former `versatiles-satellite` repository.
 
 ## Source
 
@@ -65,11 +65,24 @@ Orthophotos aren't cut at the coast (see [country-masks.md](country-masks.md)), 
   - **Tidal flats** (`wetland=tidalflat`), because OSM's coastline is the high-water line, so the Wadden Sea would disappear. They come from [QLever](https://qlever.dev/osm-planet) of the University of Freiburg. Water between them counts as shore as well, if it's less than about 10 km wide, so that the deep channels aren't cut out. One patch of deep water at the Afsluitdijk still is.
 - **Cost:** `ensureCoastline()` builds the file once, downloading about 1.1 GB. It's 240 MB, and the pipeline takes about 8 s and 2 GB of memory to load it. That's why there is one mask for all regions, and why the satellite layers keep using the small file.
 
-## Blue Marble's levels
+## Blue Marble
+
+`src/satellite/bluemarble.ts` builds the layer below the satellite layer. Like a region, it has three tasks:
+
+```bash
+./run.sh satellite/bluemarble 1-2
+```
+
+- **Source:** NASA's "Blue Marble: Next Generation", a cloud-free MODIS composite at 500 m for each month of 2004, in the version with topography and bathymetry. It's downloaded from `assets.science.nasa.gov` as eight GeoTIFFs of 90° × 90°, 3.3 GB in total, without an account.
+- **Month:** August, as in the previous layer, which was built by hand on the storage box. It also fits the summer mosaic of the satellite layer.
+- **Tiling:** all eight files go through `versatiles mosaic tile` as one virtual mosaic, so there are no seams. Zoom 8 is the first that shows every source pixel.
+- **Licence:** not subject to copyright in the United States. [NASA's guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/) ask to name NASA as the source.
+
+### Levels
 
 Blue Marble shows at sea and where the satellite layer has no data: Antarctica (Sentinel-2 ends at 56.7° S) and the far north. The two need different levels (`src/server/vpl.ts`), so Blue Marble is stacked twice:
 
-- **Land:** masked to the land polygons with a 2 km blur, `BLUEMARBLE_LAND_LEVELS` = `gamma=0.8 contrast=0.8`, the levels of the previous single layer. The ocean's levels blow the ice out to plain white.
+- **Land:** masked to the land polygons with a 1 km blur, `BLUEMARBLE_LAND_LEVELS` = `gamma=0.8 contrast=0.8`, the levels of the previous single layer. The ocean's levels blow the ice out to plain white.
 - **Ocean:** below it, unmasked, `BLUEMARBLE_OCEAN_LEVELS` = `saturation=0.5 contrast=1.4 brightness=70`.
 
 Measured on the whole globe at zoom 3:
@@ -90,6 +103,5 @@ Whether the ocean should show bathymetry at all, or a flat colour or a mix, is o
 
 ## Still to do
 
-- **Blue Marble:** its build exists only as scripts on the storage box (`/home/satellite/bluemarble/`); move it here (#101).
 - **VPL:** point `src/server/vpl.ts` at the new satellite file once it's built and checked. The coastline mask applies to whichever satellite file it points at, today still S2GM.
 - **Clean up:** archive `versatiles-satellite`, move its open issue (snow becoming nodata, versatiles-satellite#2) here, and close #30.

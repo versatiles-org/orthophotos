@@ -6,6 +6,7 @@
  */
 
 import type { RegionPipeline } from '../lib/index.ts';
+import bluemarble from './bluemarble.ts';
 import sentinel2 from './sentinel2.ts';
 
-export const satellitePipelines: RegionPipeline[] = [sentinel2];
+export const satellitePipelines: RegionPipeline[] = [bluemarble, sentinel2];

@@ -369,6 +369,11 @@ describe('generateWmsXml', () => {
 		expect(xml).not.toContain('ZeroBlockOnServerException');
 	});
 
+	test('asks for an opaque image with transparent: false', async () => {
+		await generate({ transparent: false });
+		expect(mockRunCommand.mock.calls.at(-1)![1][0]).toContain('&Transparent=FALSE&');
+	});
+
 	test('treats server exceptions as empty blocks with zeroBlockOnServerException', async () => {
 		const xml = await generate({ zeroBlockOnServerException: true });
 		expect(xml).toMatch(/<ZeroBlockOnServerException>true<\/ZeroBlockOnServerException>\s*<\/GDAL_WMS>/);

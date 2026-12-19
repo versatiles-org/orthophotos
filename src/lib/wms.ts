@@ -214,6 +214,12 @@ export interface GenerateWmsXmlOptions {
 	 * an edge loses all of that layer, though the layer covers most of it. Default: false.
 	 */
 	zeroBlockOnServerException?: boolean;
+	/**
+	 * Ask for transparency where the layer has no imagery. Set it to false for servers that also make
+	 * every pure white pixel transparent, such as `hr`'s: white roofs would get holes. The area without
+	 * imagery is then opaque, and has to be masked with `maskFillFile`. Default: true.
+	 */
+	transparent?: boolean;
 }
 
 /**
@@ -266,7 +272,8 @@ export async function generateWmsXml(
 		layer +
 		'&' +
 		srsParam +
-		'=EPSG:3857&ImageFormat=image/png&Transparent=TRUE&BandsCount=4&UserAgent=versatiles/orthophotos';
+		`=EPSG:3857&ImageFormat=image/png&Transparent=${options?.transparent === false ? 'FALSE' : 'TRUE'}` +
+		'&BandsCount=4&UserAgent=versatiles/orthophotos';
 	await runCommand('gdal_translate', [connStr, '-of', 'wms', outputPath]);
 	if (options?.zeroBlockOnServerException) {
 		const xml = await readFile(outputPath, 'utf-8');

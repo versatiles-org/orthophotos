@@ -2,7 +2,13 @@ import { expect, onTestFinished, test, vi } from 'vitest';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { checkRequiredCommands, remoteFileSize, runScpUpload, runSshCommand } from './commands.ts';
+import {
+	checkRequiredCommands,
+	checkVersatilesVersion,
+	remoteFileSize,
+	runScpUpload,
+	runSshCommand,
+} from './commands.ts';
 import { getConfig } from '../lib/index.ts';
 
 // Mock runCommand from lib/command.ts
@@ -77,6 +83,20 @@ Commands:
   tile  Tile a georeferenced raster into a .versatiles container
 `);
 	await expect(checkRequiredCommands()).rejects.toThrow(/missing required subcommand.*assemble/);
+});
+
+test.each([
+	['versatiles 5.19.0\n', undefined],
+	['versatiles 5.100.0\n', undefined],
+	['versatiles 10.0.0\n', undefined],
+	['versatiles 5.18.1\n', '5.19.0 or later is required, but 5.18.1 is installed'],
+	['versatiles 5.9.0\n', '5.19.0 or later is required, but 5.9.0 is installed'],
+	['something else\n', 'Could not parse'],
+])('checkVersatilesVersion - %j', async (output, error) => {
+	const stdout = new TextEncoder().encode(output);
+	mockRunCommand.mockResolvedValue({ success: true, code: 0, stdout, stderr: new Uint8Array() });
+	const check = expect(checkVersatilesVersion());
+	await (error ? check.rejects.toThrow(error) : check.resolves.toBeUndefined());
 });
 
 test('runSshCommand - throws when SSH config is missing', async () => {

@@ -15,6 +15,9 @@ const REQUIRED_COMMANDS = ['7z', 'curl', 'gdal_translate', 'gdalbuildvrt', 'ssh'
 /** `versatiles mosaic` subcommands the scrapers depend on. Both must be present. */
 const REQUIRED_VERSATILES_MOSAIC_SUBCOMMANDS = ['tile', 'assemble'];
 
+/** The oldest versatiles that reads the VPL of `generateVPL()` correctly, see `checkVersatilesVersion()`. */
+const MIN_VERSATILES_VERSION = '5.19.0';
+
 /**
  * Checks if a command is available in PATH.
  */
@@ -80,6 +83,23 @@ export async function checkRequiredCommands(): Promise<void> {
 			`'versatiles mosaic' is missing required subcommand${missingSubs.length === 1 ? '' : 's'}: ${missingSubs.join(', ')}. ` +
 				`Installed binary advertises: [${subcommands.join(', ')}]. Upgrade the versatiles CLI.`,
 		);
+	}
+}
+
+/**
+ * Throws if the installed versatiles is too old for the VPL of `generateVPL()`. Before 5.19, `raster_mask`
+ * measured in Web Mercator metres and had neither pixels nor values per zoom, so masks would be wrong.
+ *
+ * Only for scripts that use the VPL. Building regions doesn't need it, so `checkRequiredCommands()`
+ * leaves it out.
+ */
+export async function checkVersatilesVersion(): Promise<void> {
+	const { stdout } = await runCommand('versatiles', ['--version'], { stdout: 'piped', stderr: 'piped' });
+	const text = new TextDecoder().decode(stdout).trim();
+	const version = /^versatiles (\d+\.\d+\.\d+)/.exec(text)?.[1];
+	if (!version) throw new Error(`Could not parse 'versatiles --version' output: ${text}`);
+	if (version.localeCompare(MIN_VERSATILES_VERSION, 'en', { numeric: true }) < 0) {
+		throw new Error(`versatiles ${MIN_VERSATILES_VERSION} or later is required, but ${version} is installed.`);
 	}
 }
 

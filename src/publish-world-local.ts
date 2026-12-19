@@ -9,7 +9,7 @@ import { resolve, dirname } from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { getConfig, runCommand, safeRm, WORLD_FILENAME, WORLD_REMOTE_PATH } from './lib/index.ts';
-import { runScpUpload, runSshCommand } from './run/index.ts';
+import { checkVersatilesVersion, runScpUpload, runSshCommand } from './run/index.ts';
 import { ensureCoastline, generateVPL, requireAllRegions } from './server/index.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -20,6 +20,8 @@ const config = getConfig();
 if (!config.ssh) {
 	throw new Error('SSH configuration is required for publishing. Check config.env.');
 }
+
+await checkVersatilesVersion();
 
 // Before the sync: files of an earlier sync would hide that they're missing on the remote.
 console.log('Checking the region files on the remote...');

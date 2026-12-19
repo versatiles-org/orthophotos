@@ -8,7 +8,7 @@
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ensureRemoteHashes, getConfig, runCommand, WORLD_FILENAME, WORLD_REMOTE_PATH } from './lib/index.ts';
-import { runSshCommand } from './run/index.ts';
+import { checkVersatilesVersion, runSshCommand } from './run/index.ts';
 import { ensureCoastline, generateVPL, requireAllRegions } from './server/index.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -20,6 +20,7 @@ if (!config.ssh) {
 	throw new Error('SSH configuration is required for publishing. Check config.env.');
 }
 
+await checkVersatilesVersion();
 console.log('Checking the region files on the remote...');
 await requireAllRegions();
 generateVPL(outputDir, vplFilename, { coastline: await ensureCoastline() });

@@ -9,12 +9,14 @@
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getConfig, runCommand } from './lib/index.ts';
+import { checkVersatilesVersion } from './run/index.ts';
 import { downloadFrontend, ensureCoastline, findMissingRegions, generateVPL } from './server/index.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const previewDir = resolve(__dirname, '../.preview');
 const vplFilename = 'satellite.vpl';
 
+await checkVersatilesVersion();
 await downloadFrontend(previewDir);
 
 console.log('Checking the region files on the remote...');

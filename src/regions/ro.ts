@@ -36,7 +36,11 @@ export default defineTileRegion({
 	name: 'ro',
 	meta: {
 		status: 'released',
-		notes: ['Images are unnecessarily packed into container files, such as ZIP.', 'License requires attribution.'],
+		notes: [
+			'Images are unnecessarily packed into container files, such as ZIP.',
+			'License requires attribution.',
+			'Blocks of sheets differ strongly in brightness and colour. The provider publishes them like that; its own map service looks the same (#58).',
+		],
 		entries: ['result'],
 		license: {
 			name: 'CC BY 4.0',
@@ -47,7 +51,7 @@ export default defineTileRegion({
 			name: 'Agenția de Informații Geospațiale a Apărării',
 			url: 'https://data.gov.ro/en/dataset/ortofotoplan-scara-1-5000-pentru-teritoriul-romaniei',
 		},
-		date: '2023',
+		date: '2017-2020',
 		resolution: 150,
 		checked: '2026-11-12',
 		releaseDate: '2025-10-05',

@@ -25,8 +25,10 @@ cdse_s3_secret_key=…
 The satellite layer runs through the same tasks as a region, but isn't one: it's registered in `src/satellite/index.ts`, so it doesn't appear on the status page, in the orthophoto layers of the VPL or in `check:remote`.
 
 ```bash
-./run.sh satellite/sentinel2 1-3
+./run.sh satellite/sentinel2 1-2
 ```
+
+Check the uploaded result before running task 3: it deletes all tiles, and building them again takes days.
 
 Per tile, task 1 reads the red, green and blue band, converts them with a colour curve to an 8-bit RGBA GeoTIFF with alpha from the nodata mask, and tiles it with `versatiles mosaic tile` up to zoom 13 (10 m). Task 2 assembles the tiles. Where neighbouring Sentinel-2 tiles overlap, such as across a UTM zone boundary, `mosaic assemble` doesn't blend them: of two opaque map tiles, it keeps the one from the input listed first, which is the alphabetical order of the tile IDs. Only a map tile that no input covers fully, such as one along the outer edge of the data, is alpha-composited.
 

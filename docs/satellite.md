@@ -34,11 +34,15 @@ A test tile (Berlin, `33UUU`) took 45 s to read and convert and 12 s to tile, an
 
 ## Coastline
 
-Sentinel-2 looks good on land and in a narrow strip of coastal water. Further out at sea the mosaics turn into a grey haze with visible swath edges, and the tiles reach up to 300 km offshore, ending in a staircase of squares. Blue Marble's ocean looks better there. So the VPL clips the satellite layer to the land, grown a few kilometres into the sea, and fades it out (`src/server/coastline.ts`):
+Sentinel-2 looks good on land and in a narrow strip of coastal water. Further out at sea the mosaics turn into a grey haze with visible swath edges, and the tiles reach up to 300 km offshore, ending in a staircase of squares. Blue Marble's ocean looks better there. So the VPL clips the satellite layer to the land and fades it out (`src/server/coastline.ts`):
 
 - **Land:** OpenStreetMap's land polygons from osmdata.openstreetmap.de (ODbL, so credit "© OpenStreetMap contributors"), in the version simplified for low zooms. `ensureCoastline()` downloads and converts them once to `<dir_data>/coastline/land-polygons.geojson`, and `npm run preview`, `publish:world` and `publish:world:local` call it. Delete the file to get current ones. Lakes count as land, so the satellite layer covers them.
-- **Fade per zoom (#87):** `COASTLINE_FADE` sets a distance per zoom range, used as both buffer and blur of [`raster_mask`](https://versatiles.org/versatiles-rs/vpl/raster_mask.html). The fade starts at the coast and ends twice the distance offshore: 1 km up to zoom 7, growing to 4 km from zoom 11. Up to about zoom 9 the mask follows the coast directly, which also hides that the polygons are simplified. At higher zooms the edge lies in open water, where Sentinel-2 and Blue Marble show the same sea. `raster_mask` measures in Web Mercator metres, in which a pixel of a zoom level has the same size everywhere, so each step has the same width in pixels anywhere in the world.
-- **Cost:** each zoom range is its own masked layer, and Blue Marble's land layer (see below) is one more. Five copies of the 42 MB mask took about 1.4 GB of memory and 7 s when the pipeline starts, so six take about 1.7 GB.
+- **Fade per zoom (#87):** `COASTLINE_FADE` sets the buffer and blur of [`raster_mask`](https://versatiles.org/versatiles-rs/vpl/raster_mask.html) per zoom range.
+  - **Zooms 0–7** fade over the land: the satellite layer starts to fade 4–8 px inland and is gone at the coast, where Blue Marble's land takes over. A fade at sea would draw a dark rim along every coast at these zooms, because Sentinel-2's coastal water is much darker than Blue Marble's shallow sea.
+  - **From zoom 8** the fade lies at sea: it starts at the coast and ends 3 km offshore at zoom 8, growing to 8 km from zoom 11. There, Sentinel-2 and Blue Marble show the same sea, and the buffer hides that the polygons are simplified.
+  - `raster_mask` measures in Web Mercator metres, in which a pixel of a zoom level has the same size everywhere, so each step has the same width in pixels anywhere in the world.
+- **Cost:** each zoom range is its own masked layer, and Blue Marble's land layer (see below) is one more, so the 42 MB mask is loaded nine times. That takes about 2.5 GB of memory and 11 s when the pipeline starts.
+- **Order:** the layers of higher zooms lie on top. `auto_overscale` enlarges each layer beyond its last zoom, so with the low zooms on top, blurry enlarged tiles would cover the sharp ones.
 
 The prototype for this was built around Lisbon, comparing it with masks from the Sentinel-2 coverage and from `coastline-fade-mask`'s land buffered by 10 km. Both left a wide band of grey or dark sea along the coast.
 

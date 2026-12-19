@@ -116,7 +116,7 @@ The `versatiles` CLI is developed in the sibling repo `versatiles-rs`. If a regi
 
 Regions can also set `maskBuffer` to adjust the mask buffer distance in meters (negative values shrink the mask).
 
-The satellite layer is clipped to OSM's land polygons and faded out a few kilometres offshore, with a distance per zoom range (`src/server/coastline.ts`, see "Coastline" in `docs/satellite.md`). Call `ensureCoastline()` before generating a VPL that will be converted.
+The satellite layer is clipped to OSM's land polygons and faded out, over the land along the coast up to zoom 7 and a few kilometres offshore from zoom 8 (`src/server/coastline.ts`, see "Coastline" in `docs/satellite.md`). Call `ensureCoastline()` before generating a VPL that will be converted.
 
 ### Command Execution
 

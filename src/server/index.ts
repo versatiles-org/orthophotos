@@ -4,6 +4,7 @@
  * rather than reaching into individual files.
  */
 
+export { findMissingRegions, requireAllRegions } from './availability.ts';
 export { ensureCoastline } from './coastline.ts';
 export { downloadFrontend } from './frontend.ts';
 export { generateVPL, type VPLOptions } from './vpl.ts';

@@ -9,7 +9,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ensureRemoteHashes, getConfig, runCommand, WORLD_FILENAME, WORLD_REMOTE_PATH } from './lib/index.ts';
 import { runSshCommand } from './run/index.ts';
-import { ensureCoastline, generateVPL } from './server/index.ts';
+import { ensureCoastline, generateVPL, requireAllRegions } from './server/index.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const outputDir = resolve(__dirname, '../.publish');
@@ -20,6 +20,8 @@ if (!config.ssh) {
 	throw new Error('SSH configuration is required for publishing. Check config.env.');
 }
 
+console.log('Checking the region files on the remote...');
+await requireAllRegions();
 generateVPL(outputDir, vplFilename, { coastline: await ensureCoastline() });
 
 const vplPath = resolve(outputDir, vplFilename);

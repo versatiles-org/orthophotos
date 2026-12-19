@@ -31,6 +31,15 @@ test('generateVPL - creates valid VPL with sftp orthophoto layers', () => {
 	expect(vpl).toContain('bluemarble.versatiles');
 });
 
+test('generateVPL - leaves out skipped regions', () => {
+	generateVPL(TEST_DIR, 'skip.vpl', { coastline: COASTLINE, skipRegions: ['nl', 'de/berlin'] });
+	const vpl = readFileSync(resolve(TEST_DIR, 'skip.vpl'), 'utf-8');
+
+	expect(vpl).not.toContain('/nl.versatiles');
+	expect(vpl).not.toContain('/de/berlin.versatiles');
+	expect(vpl).toContain('/de/hamburg.versatiles');
+});
+
 test('generateVPL - includes satellite layers via sftp', () => {
 	generateVPL(TEST_DIR, 'sat.vpl', { coastline: COASTLINE });
 	const vpl = readFileSync(resolve(TEST_DIR, 'sat.vpl'), 'utf-8');

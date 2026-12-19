@@ -33,6 +33,22 @@ export interface VPLOptions {
 	localDir?: string;
 	/** Land polygons for the coastline mask of the satellite layer. Defaults to `getCoastlinePath()`; call `ensureCoastline()` before converting the VPL. */
 	coastline?: string;
+	/** IDs of released regions to leave out, because their files are missing. */
+	skipRegions?: Iterable<string>;
+}
+
+/** SFTP URL of a file on the remote, given by its absolute path. */
+export function sftpUrl(path: string): string {
+	const ssh = getConfig().ssh;
+	if (!ssh) throw new Error('SSH configuration is required for VPL generation without localDir.');
+	path = path.replace(/\/\/+/g, '/');
+	if (!path.startsWith('/')) path = '/' + path;
+	return `sftp://${ssh.host}:${ssh.port ?? ''}${path}`;
+}
+
+/** Path of a region's container on the remote. */
+export function getRegionPath(id: string): string {
+	return `${getConfig().ssh?.dir ?? ''}/${id}.versatiles`;
 }
 
 /**
@@ -48,17 +64,10 @@ export function generateVPL(outputDir: string, filename: string, options: VPLOpt
 	if (typeof options === 'boolean') options = { debug: options };
 	const { debug = false, localDir, coastline = getCoastlinePath() } = options;
 
-	const ssh = getConfig().ssh;
+	const skipRegions = new Set(options.skipRegions);
 
 	function sourceUrl(path: string): string {
-		if (localDir) {
-			return resolve(localDir, path);
-		}
-		if (!ssh) throw new Error('SSH configuration is required for VPL generation without localDir.');
-		const { host, port } = ssh;
-		path = path.replace(/\/\/+/g, '/');
-		if (!path.startsWith('/')) path = '/' + path;
-		return `sftp://${host}:${port ?? ''}${path}`;
+		return localDir ? resolve(localDir, path) : sftpUrl(path);
 	}
 
 	mkdirSync(outputDir, { recursive: true });
@@ -77,9 +86,9 @@ export function generateVPL(outputDir: string, filename: string, options: VPLOpt
 	const levelMin = debug ? 0 : 11;
 
 	for (const [id, meta] of allMetadata) {
-		if (meta.status !== 'released') continue;
+		if (meta.status !== 'released' || skipRegions.has(id)) continue;
 
-		const containerPath = localDir ? `regions/${id}.versatiles` : `${ssh!.dir}/${id}.versatiles`;
+		const containerPath = localDir ? `regions/${id}.versatiles` : getRegionPath(id);
 		let layer = `from_container filename="${sourceUrl(containerPath)}"`;
 
 		if (meta.mask) {

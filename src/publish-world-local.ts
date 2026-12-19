@@ -10,7 +10,7 @@ import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { getConfig, runCommand, safeRm, WORLD_FILENAME, WORLD_REMOTE_PATH } from './lib/index.ts';
 import { runScpUpload, runSshCommand } from './run/index.ts';
-import { ensureCoastline, generateVPL } from './server/index.ts';
+import { ensureCoastline, generateVPL, requireAllRegions } from './server/index.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const outputDir = resolve(__dirname, '../.publish');
@@ -20,6 +20,10 @@ const config = getConfig();
 if (!config.ssh) {
 	throw new Error('SSH configuration is required for publishing. Check config.env.');
 }
+
+// Before the sync: files of an earlier sync would hide that they're missing on the remote.
+console.log('Checking the region files on the remote...');
+await requireAllRegions();
 
 const { host, port, keyFile, dir } = config.ssh;
 const localDir = resolve(config.dirData, 'publish');

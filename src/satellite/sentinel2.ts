@@ -7,8 +7,8 @@
  * with nodata −32768 in the `eodata` S3 bucket, readable with free CDSE S3 credentials
  * (`cdse_s3_access_key`, `cdse_s3_secret_key` in config.env).
  *
- * Per tile: read the red, green and blue bands over S3, convert them losslessly to an 8-bit RGBA
- * GeoTIFF (alpha from the nodata mask), and tile it with `versatiles mosaic tile`. The merge
+ * Per tile: read the red, green and blue bands over S3, convert them with a colour curve to an
+ * 8-bit RGBA GeoTIFF (alpha from the nodata mask), and tile it with `versatiles mosaic tile`. The merge
  * assembles all tiles; where neighbouring UTM zones overlap, alpha compositing joins them.
  *
  * Replaces the S2GM pipeline of the former `versatiles-satellite` repository, whose newest
@@ -16,7 +16,7 @@
  */
 
 import { existsSync, renameSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { defineTileRegion, getConfig, isValidRaster, runCommand, runMosaicTile, withRetry } from '../lib/index.ts';
 
@@ -27,13 +27,39 @@ const COLLECTION = 'sentinel-2-global-mosaics';
 export const QUARTER = '2026-07-01';
 
 /**
- * Colour stretch from 16-bit reflectance (× 10,000) to 8 bits: `BLACK` → 0, `WHITE` → 255, with a
- * gamma of `EXPONENT` in between. Tuned so that Berlin and Venice match the brightness and contrast
- * of the previous S2GM layer; bright glaciers keep their texture.
+ * Colour curve from 16-bit reflectance (× 10,000) to 8 bits. Up to `KNEE` it's a square root that
+ * starts at `BLACK` and would reach 255 at `SCALE_WHITE`, tuned so that Berlin and Venice match the
+ * brightness and contrast of the previous S2GM layer. Desert sand and snow are brighter than
+ * `SCALE_WHITE`, so above `KNEE` the curve flattens and reaches 255 only at `WHITE`.
  */
 const BLACK = 100;
-const WHITE = 3250;
-const EXPONENT = 0.5;
+const KNEE = 1000;
+const SCALE_WHITE = 3250;
+const WHITE = 11000;
+
+/** The reflectance that the colour curve maps to `level` (0–255). */
+export function getReflectance(level: number): number {
+	const range = SCALE_WHITE - BLACK;
+	const kneeLevel = 255 * Math.sqrt((KNEE - BLACK) / range);
+	if (level <= kneeLevel) return BLACK + range * (level / 255) ** 2;
+
+	// level = kneeLevel + a · x / (x + b) with x = reflectance − KNEE. `a` and `b` follow from the
+	// slope at the knee, which has no kink, and from reaching 255 at `WHITE`.
+	const slope = (255 * 0.5) / Math.sqrt(range * (KNEE - BLACK));
+	const levels = 255 - kneeLevel;
+	const b = (levels * (WHITE - KNEE)) / (slope * (WHITE - KNEE) - levels);
+	const a = slope * b;
+	const y = level - kneeLevel;
+	return KNEE + (b * y) / (a - y);
+}
+
+/** Adds the colour curve to each band of a VRT by `gdalbuildvrt`, as a lookup table. Nodata stays nodata. */
+export function addColorCurve(vrt: string): string {
+	const lut = Array.from({ length: 256 }, (_, level) => `${getReflectance(level).toFixed(2)}:${level}`).join(',');
+	const bands = vrt.split('</ComplexSource>').length - 1;
+	if (bands !== 3) throw new Error(`Expected a VRT with 3 complex sources, got ${bands}`);
+	return vrt.replaceAll('</ComplexSource>', `<LUT>${lut}</LUT></ComplexSource>`);
+}
 
 export interface Sentinel2Item {
 	/** e.g. `2026_Q3_33UUU_0_0` */
@@ -72,12 +98,9 @@ export function parseStacPage(page: { features?: StacFeature[]; links?: StacLink
 	return { items, next: link ? { href: link.href!, body: link.body } : undefined };
 }
 
-/** `gdal_translate` arguments that turn the 16-bit RGB VRT into an 8-bit RGBA GeoTIFF. */
+/** `gdal_translate` arguments that turn the RGB VRT with the colour curve into an 8-bit RGBA GeoTIFF. */
 export function getConversionArgs(vrtPath: string, output: string): string[] {
 	const args = ['-q', '-ot', 'Byte', '-b', '1', '-b', '2', '-b', '3', '-b', 'mask'];
-	for (const band of [1, 2, 3]) {
-		args.push(`-scale_${band}`, String(BLACK), String(WHITE), '0', '255', `-exponent_${band}`, String(EXPONENT));
-	}
 	args.push('-colorinterp', 'red,green,blue,alpha', '-a_nodata', 'none');
 	for (const co of ['TILED=YES', 'COMPRESS=DEFLATE', 'PREDICTOR=2', 'BIGTIFF=IF_NEEDED', 'ALPHA=YES']) {
 		args.push('-co', co);
@@ -162,6 +185,7 @@ export default defineTileRegion<Sentinel2Item, { tifPath: string }>({
 			env,
 			quiet: true,
 		});
+		await writeFile(vrtPath, addColorCurve(await readFile(vrtPath, 'utf-8')));
 		await withRetry(() => runCommand('gdal_translate', getConversionArgs(vrtPath, tifPath), { env, quiet: true }), {
 			maxAttempts: 3,
 		});

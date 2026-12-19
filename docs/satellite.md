@@ -28,9 +28,18 @@ The satellite layer runs through the same tasks as a region, but isn't one: it's
 ./run.sh satellite/sentinel2 1-3
 ```
 
-Per tile, task 1 reads the red, green and blue band, converts them losslessly to an 8-bit RGBA GeoTIFF with alpha from the nodata mask, and tiles it with `versatiles mosaic tile` up to zoom 13 (10 m). The colour stretch (`BLACK`, `WHITE`, `EXPONENT`) was tuned to match the brightness and contrast of the S2GM layer. Task 2 assembles the tiles. Where neighbouring Sentinel-2 tiles overlap, such as across a UTM zone boundary, `mosaic assemble` doesn't blend them: of two opaque map tiles, it keeps the one from the input listed first, which is the alphabetical order of the tile IDs. Only a map tile that no input covers fully, such as one along the outer edge of the data, is alpha-composited.
+Per tile, task 1 reads the red, green and blue band, converts them with a colour curve to an 8-bit RGBA GeoTIFF with alpha from the nodata mask, and tiles it with `versatiles mosaic tile` up to zoom 13 (10 m). Task 2 assembles the tiles. Where neighbouring Sentinel-2 tiles overlap, such as across a UTM zone boundary, `mosaic assemble` doesn't blend them: of two opaque map tiles, it keeps the one from the input listed first, which is the alphabetical order of the tile IDs. Only a map tile that no input covers fully, such as one along the outer edge of the data, is alpha-composited.
 
 A test tile (Berlin, `33UUU`) took 45 s to read and convert and 12 s to tile, and gave a 65 MB container. The whole layer is a long run for the build server.
+
+## Colours
+
+The bands hold reflectance × 10,000. `addColorCurve()` in `src/satellite/sentinel2.ts` maps it to 8 bits with a lookup table in each tile's VRT:
+
+- **Up to 1,000** (`KNEE`) the curve is a square root, tuned to match the brightness and contrast of the S2GM layer. Forests, fields, water and most of a city lie here.
+- **Above it** the curve flattens and reaches white only at 11,000. Desert sand has a red value of about 4,500 and snow 6,000–12,000.
+
+A plain square root that reaches white at 3,250 looks the same in Berlin and Lisbon (0.1–0.2 of 255 levels apart on average), but cuts off the red of the Sahara almost everywhere, which turns the dunes a flat yellow, and 38–52% of two tiles in Iceland and Greenland. A single power curve up to 10,000 shows more of the ice, but makes everything else dull.
 
 ## Coastline
 

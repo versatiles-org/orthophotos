@@ -35,8 +35,6 @@ const BLUEMARBLE_LAND_BLUR = 1000;
 export interface VPLOptions {
 	/** If true, shows all orthophoto layers with level_min = 0 for debugging. */
 	debug?: boolean;
-	/** When set, VPL references local files instead of SFTP URLs. Orthophoto sources at {localDir}/regions/, satellite at {localDir}/satellite/. */
-	localDir?: string;
 	/** Files for the masks along the coast. Defaults to `getCoastlineFiles()`; call `ensureCoastline()` before converting the VPL. */
 	coastline?: CoastlineFiles;
 	/** IDs of released regions to leave out, because their files are missing. */
@@ -46,7 +44,7 @@ export interface VPLOptions {
 /** SFTP URL of a file on the remote, given by its absolute path. */
 export function sftpUrl(path: string): string {
 	const ssh = getConfig().ssh;
-	if (!ssh) throw new Error('SSH configuration is required for VPL generation without localDir.');
+	if (!ssh) throw new Error('SSH configuration is required for VPL generation.');
 	path = path.replace(/\/\/+/g, '/');
 	if (!path.startsWith('/')) path = '/' + path;
 	return `sftp://${ssh.host}:${ssh.port ?? ''}${path}`;
@@ -68,13 +66,9 @@ export function getRegionPath(id: string): string {
 export function generateVPL(outputDir: string, filename: string, options: VPLOptions | boolean = {}): void {
 	// Support legacy boolean parameter for debug
 	if (typeof options === 'boolean') options = { debug: options };
-	const { debug = false, localDir, coastline = getCoastlineFiles() } = options;
+	const { debug = false, coastline = getCoastlineFiles() } = options;
 
 	const skipRegions = new Set(options.skipRegions);
-
-	function sourceUrl(path: string): string {
-		return localDir ? resolve(localDir, path) : sftpUrl(path);
-	}
 
 	mkdirSync(outputDir, { recursive: true });
 	const masksDir = resolve(outputDir, 'masks');
@@ -87,8 +81,7 @@ export function generateVPL(outputDir: string, filename: string, options: VPLOpt
 	for (const [id, meta] of allMetadata) {
 		if (meta.status !== 'released' || skipRegions.has(id)) continue;
 
-		const containerPath = localDir ? `regions/${id}.versatiles` : getRegionPath(id);
-		let layer = `from_container filename="${sourceUrl(containerPath)}"`;
+		let layer = `from_container filename="${sftpUrl(getRegionPath(id))}"`;
 
 		if (meta.mask) {
 			// A country mask reaches a little over the border, a region's own mask ends where the fill
@@ -107,17 +100,13 @@ export function generateVPL(outputDir: string, filename: string, options: VPLOpt
 	const layers = orthophotos.length > 0 ? [getOrthophotoLayer(orthophotos, resolve(coastline.shore))] : [];
 
 	// Add satellite base layers
-	const s2gmPath = localDir
-		? 'satellite/s2gm/s2gm_overview.versatiles'
-		: '/home/satellite/s2gm/s2gm_overview.versatiles';
-	const bluemarblePath = localDir
-		? 'satellite/bluemarble/bluemarble.versatiles'
-		: '/home/satellite/bluemarble/bluemarble.versatiles';
+	const s2gmPath = '/home/satellite/s2gm/s2gm_overview.versatiles';
+	const bluemarblePath = '/home/satellite/bluemarble/bluemarble.versatiles';
 	// The satellite layer shows on land and in a strip of coastal water; Blue Marble shows the sea.
 	const coastlinePath = resolve(coastline.land);
-	layers.push(getCoastlineLayer(sourceUrl(s2gmPath), coastlinePath));
+	layers.push(getCoastlineLayer(sftpUrl(s2gmPath), coastlinePath));
 	// Blue Marble with separate levels for land and sea, see "Blue Marble's levels" in docs/satellite.md.
-	const bluemarble = `from_container filename="${sourceUrl(bluemarblePath)}"`;
+	const bluemarble = `from_container filename="${sftpUrl(bluemarblePath)}"`;
 	const landMask = `raster_mask geojson="${coastlinePath}" blur=${BLUEMARBLE_LAND_BLUR} blur_function=cosine`;
 	const bluemarbleLayers = [
 		`${bluemarble} | ${landMask} | raster_levels ${BLUEMARBLE_LAND_LEVELS}`,

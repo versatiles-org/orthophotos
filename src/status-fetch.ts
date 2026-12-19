@@ -1,6 +1,6 @@
 /**
  * Reads size, tile counts and upload date of every region file on the remote and writes
- * `data/region-stats.json` for the status page (`npm run build:status`).
+ * `data/region-stats.json` for the status page (`npm run status:build`).
  *
  * `versatiles probe` reads only the container header over sftp, about 4 s per file.
  */

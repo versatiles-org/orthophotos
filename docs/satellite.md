@@ -22,7 +22,7 @@ cdse_s3_secret_key=…
 
 ## Running it
 
-The satellite layer runs through the same tasks as a region, but isn't one: it's registered in `src/satellite/index.ts`, so it doesn't appear on the status page, in the orthophoto layers of the VPL or in `check:remote`.
+The satellite layer runs through the same tasks as a region, but isn't one: it's registered in `src/satellite/index.ts`, so it doesn't appear on the status page, in the orthophoto layers of the VPL or in `publish:check`.
 
 ```bash
 ./run.sh satellite/sentinel2 1-2
@@ -47,7 +47,7 @@ A plain square root that reaches white at 3,250 looks the same in Berlin and Lis
 
 Sentinel-2 looks good on land and in a narrow strip of coastal water. Further out at sea the mosaics turn into a grey haze with visible swath edges, and the tiles reach up to 300 km offshore, ending in a staircase of squares. Blue Marble's ocean looks better there. So the VPL clips the satellite layer to the land and fades it out (`src/server/coastline.ts`):
 
-- **Land:** OpenStreetMap's land polygons from osmdata.openstreetmap.de (ODbL, so credit "© OpenStreetMap contributors"), in the version simplified for low zooms. `ensureCoastline()` downloads and converts them once to `<dir_data>/coastline/land-polygons.geojson`, and `npm run preview`, `publish:world` and `publish:world:local` call it. Delete the file to get current ones. Lakes count as land, so the satellite layer covers them.
+- **Land:** OpenStreetMap's land polygons from osmdata.openstreetmap.de (ODbL, so credit "© OpenStreetMap contributors"), in the version simplified for low zooms. `ensureCoastline()` downloads and converts them once to `<dir_data>/coastline/land-polygons.geojson`, and `npm run preview` and `publish:world` call it. Delete the file to get current ones. Lakes count as land, so the satellite layer covers them.
 - **Fade per zoom (#87):** `COASTLINE_FADE` sets the buffer and blur of [`raster_mask`](https://versatiles.org/versatiles-rs/vpl/raster_mask.html) per zoom, in pixels, so the fade looks the same at every latitude. This needs versatiles 5.19.
   - **Zooms 0–7** fade over the land: the satellite layer starts to fade 8 px inland and is gone at the coast, where Blue Marble's land takes over. A fade at sea would draw a dark rim along every coast at these zooms, because Sentinel-2's coastal water is much darker than Blue Marble's shallow sea.
   - **From zoom 8** the fade lies at sea: it starts at the coast and is 10 px wide at zoom 8, growing to 210 px at zoom 11 (8 km at the equator, 4 km at 60°). From there it keeps its width on the ground. There, Sentinel-2 and Blue Marble show the same sea, and the buffer hides that the polygons are simplified.

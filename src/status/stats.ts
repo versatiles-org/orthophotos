@@ -1,7 +1,7 @@
 /**
  * Size statistics of the published region files, for the status page.
  *
- * `npm run build:stats` reads them from the remote with `versatiles probe` and writes
+ * `npm run status:fetch` reads them from the remote with `versatiles probe` and writes
  * `data/region-stats.json`, which is committed, because the status page is built in CI
  * without SSH access.
  */

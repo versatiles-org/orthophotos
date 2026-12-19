@@ -30,7 +30,7 @@ function findSimilarRegionIds(id: string, knownRegions: KnownRegion[]): string[]
 	return scored.slice(0, 10).map((r) => r.id);
 }
 
-/** Convert RegionMetadata to Status for the status-check output */
+/** Convert RegionMetadata to Status for the output of `npm run status:build` */
 function metadataToStatus(meta: RegionMetadata): Status {
 	if (meta.status === 'released') {
 		return {

@@ -1,6 +1,6 @@
 /**
  * The status the status page shows: the status in a region's code, updated by whether the
- * region's file is on the storage box, as `npm run build:stats` last listed it.
+ * region's file is on the storage box, as `npm run status:fetch` last listed it.
  *
  * Before a release, the files of the regions to rebuild are renamed (see
  * `docs/building-a-release.md`), so a missing file means "not rebuilt yet" and a file means

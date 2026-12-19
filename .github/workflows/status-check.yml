@@ -33,8 +33,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run status-check
-        run: npx tsx src/status-check.ts
+      - name: Build the status page
+        run: npx tsx src/status-build.ts
         env:
           dir_data: ${{ github.workspace }}/data-output
 

@@ -4,8 +4,7 @@
  * Main entry point for the orthophoto processing pipeline.
  *
  * Usage:
- *   ./run.sh <name> <task>            (preferred)
- *   npm run pipeline -- <name> <task>
+ *   ./run.sh <name> <task>
  *
  * Example:
  *   ./run.sh de/bw 1        # run fetch

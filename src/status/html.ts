@@ -197,7 +197,7 @@ export function generateStatusPage(
 		.map((s) => `<span style="color:${STATUS_COLORS[s]};font-weight:bold">${counts[s]} ${STATUS_LABELS[s]}</span>`)
 		.join(' &middot; ');
 	const listingDate = options.listing
-		? ` &middot; <span title="Date of the last listing of the storage box (npm run build:stats)">files as of ${options.listing.generated}</span>`
+		? ` &middot; <span title="Date of the last listing of the storage box (npm run status:fetch)">files as of ${options.listing.generated}</span>`
 		: '';
 
 	return `<!DOCTYPE html>

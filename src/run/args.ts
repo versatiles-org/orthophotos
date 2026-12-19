@@ -132,7 +132,7 @@ export function parseArgs(args: string[]): ParsedArgs | null {
 	}
 
 	if (args.length < 2) {
-		throw new Error(`Missing arguments. Usage: ${getCommand()} <name> <task>`);
+		throw new Error(`Missing arguments. Usage: ./run.sh <name> <task>`);
 	}
 
 	const [name, taskSpec] = args;
@@ -148,19 +148,10 @@ export function parseArgs(args: string[]): ParsedArgs | null {
 }
 
 /**
- * Detects how the script was invoked and returns the appropriate command prefix.
- */
-function getCommand(): string {
-	const scriptPath = process.argv[1] ?? '';
-	if (scriptPath.endsWith('run.sh')) return './run.sh';
-	return 'npm run pipeline --';
-}
-
-/**
  * Returns the help text for the run script.
  */
 export function getHelpText(): string {
-	const cmd = getCommand();
+	const cmd = './run.sh';
 	return `Usage: ${cmd} <name> <task>
 
 <name>  Region identifier: cc or cc/name (e.g., de or de/berlin),

@@ -88,7 +88,7 @@ Before rebuilding regions for a release, work through [docs/building-a-release.m
 The preview server shows all processed orthophoto data using VersaTiles. It generates a `.vpl` ([VersaTiles Pipeline Language](https://versatiles.org/versatiles-rs/vpl/)) file that references orthophoto and satellite containers via SFTP, with GeoJSON masks for clean region clipping.
 
 ```bash
-npm run server
+npm run preview
 ```
 
 The demo is publicly accessible at [versatiles.org/satellite_demo/](https://versatiles.org/satellite_demo/).
@@ -148,7 +148,7 @@ Z["remote-zip.ts"]
 10["versatiles.ts"]
 11["wms.ts"]
 12["xml.ts"]
-1K["fill-mask.worker.ts"]
+1B["fill-mask.worker.ts"]
 end
 subgraph 7["status"]
 8["index.ts"]
@@ -159,7 +159,7 @@ C["current.ts"]
 D["stats.ts"]
 E["regions.ts"]
 F["style.ts"]
-25["status.ts"]
+24["status.ts"]
 end
 15["build-quality-zones.ts"]
 subgraph 16["quality-zones"]
@@ -168,45 +168,44 @@ subgraph 16["quality-zones"]
 19["progress.ts"]
 1A["steps.ts"]
 end
-1B["build-stats.ts"]
-subgraph 1C["regions"]
-subgraph 1D["**"]
-1E["*.ts (52 files)"]
+1C["preview.ts"]
+subgraph 1D["run"]
+1E["index.ts"]
+1F["args.ts"]
+1G["tasks.constants.ts"]
+1H["commands.ts"]
+1I["regions.ts"]
+1J["status.ts"]
+1K["tasks.ts"]
+end
+subgraph 1L["regions"]
+subgraph 1M["**"]
+1N["*.ts (52 files)"]
 end
 end
-subgraph 1F["satellite"]
-1G["index.ts"]
-1H["bluemarble.ts"]
-1I["sentinel2.ts"]
+subgraph 1O["satellite"]
+1P["index.ts"]
+1Q["bluemarble.ts"]
+1R["sentinel2.ts"]
 end
-1J["check-remote.ts"]
-1L["preview.ts"]
-subgraph 1M["run"]
-1N["index.ts"]
-1O["args.ts"]
-1P["tasks.constants.ts"]
-1Q["commands.ts"]
-1R["regions.ts"]
-1S["status.ts"]
-1T["tasks.ts"]
+subgraph 1S["server"]
+1T["index.ts"]
+1U["availability.ts"]
+1V["vpl.ts"]
+1W["coastline.ts"]
+1X["frontend.ts"]
 end
-subgraph 1U["server"]
-1V["index.ts"]
-1W["availability.ts"]
-1X["vpl.ts"]
-1Y["coastline.ts"]
-1Z["frontend.ts"]
-end
-20["publish-hashes.ts"]
-21["publish-world-local.ts"]
-22["publish-world.ts"]
-23["run.ts"]
-24["status-check.ts"]
-26["workers.ts"]
-subgraph 27["workers"]
-28["index.ts"]
-29["report.ts"]
-2A["table.ts"]
+1Y["publish-check.ts"]
+1Z["publish-hashes.ts"]
+20["publish-world.ts"]
+21["run.ts"]
+22["status-build.ts"]
+23["status-fetch.ts"]
+25["workers.ts"]
+subgraph 26["workers"]
+27["index.ts"]
+28["report.ts"]
+29["table.ts"]
 end
 end
 1-->3
@@ -289,68 +288,65 @@ Y-->L
 18-->6
 18-->19
 18-->1A
-1B-->6
-1B-->1E
-1B-->8
-1E-->1G
-1E-->6
-1G-->1H
-1G-->1I
+1B-->N
+1C-->6
+1C-->1E
+1C-->1T
+1E-->1F
+1E-->1H
+1E-->1I
+1E-->1J
+1E-->1K
+1F-->1G
 1H-->6
-1I-->6
-1J-->3
 1J-->6
-1J-->1E
-1K-->N
-1L-->6
-1L-->1N
-1L-->1V
-1N-->1O
-1N-->1Q
-1N-->1R
-1N-->1S
-1N-->1T
-1O-->1P
+1J-->1G
+1K-->6
+1K-->1N
+1K-->1H
+1K-->1G
+1N-->1P
+1N-->6
+1P-->1Q
+1P-->1R
 1Q-->6
-1S-->6
-1S-->1P
-1T-->6
-1T-->1E
-1T-->1Q
-1T-->1P
+1R-->6
+1T-->1U
+1T-->1W
+1T-->1X
+1T-->1V
+1U-->6
+1U-->1N
+1U-->1V
+1V-->3
+1V-->6
+1V-->1N
 1V-->1W
-1V-->1Y
-1V-->1Z
-1V-->1X
 1W-->6
-1W-->1E
-1W-->1X
-1X-->3
 1X-->6
-1X-->1E
-1X-->1Y
+1Y-->3
 1Y-->6
+1Y-->1N
 1Z-->6
 20-->6
+20-->1E
+20-->1T
 21-->6
 21-->1N
-21-->1V
-22-->6
+21-->1E
 22-->1N
-22-->1V
+22-->8
 23-->6
-23-->1E
 23-->1N
-24-->1E
-24-->8
-26-->6
-26-->1E
-26-->28
-28-->1N
-28-->29
-28-->2A
+23-->8
+25-->6
+25-->1N
+25-->27
+27-->1E
+27-->28
+27-->29
 
-class 0,2,5,7,16,1C,1D,1F,1M,1U,27 subgraphs;
+class 0,2,5,7,16,1D,1L,1M,1O,1S,26 subgraphs;
 classDef subgraphs fill-opacity:0.1, fill:#888, color:#888, stroke:#888;
 ```
 

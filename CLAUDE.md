@@ -15,13 +15,14 @@ npm run format             # Auto-format with Prettier
 npm run format:check       # Check formatting without modifying
 
 ./run.sh <region> <tasks>         # Run pipeline tasks for a region
-npm run build:stats               # Probe the remote region files into data/region-stats.json (needs SSH)
+npm run status:fetch              # Probe the remote region files into data/region-stats.json (needs SSH)
 npm run workers                   # Show what the build servers in config.env are doing (read-only, via SSH)
-npm run build:status              # Scan regions, validate status, export JSON
+npm run status:build              # Scan regions, validate status, export JSON
 npm run build:country-masks       # Build data/masks/ from OSM country borders, see docs/country-masks.md
 npm run build:quality-zones -- <osm.versatiles>  # Build the settlement-proximity PNG, see docs/quality-zones.md
 ./run.sh satellite/sentinel2 1-3          # Build the satellite base layer, see docs/satellite.md
-npm run server                    # Prepare data + start server on port 8080
+npm run preview                   # Prepare data + start server on port 8080
+npm run publish:check             # Check the metadata against the files on the remote, before npm run publish:world (needs SSH)
 ```
 
 ## Code Style

@@ -35,6 +35,7 @@ const mockMask = vi.mocked(maskFillFile);
 
 // The map lives in `dir_data`; its own tests are in quality-map.test.ts.
 vi.mock('./quality-map.ts', () => ({ requireQualityMap: vi.fn().mockReturnValue('/data/settlement_proximity.png') }));
+vi.mock('./config.ts', () => ({ getConfig: () => ({ dirData: '/data', dirTemp: '/data/temp' }) }));
 const MAP = '/data/settlement_proximity.png';
 /** The quality arguments both commands get: with the map only while `QUALITY_MAP_ENABLED`. */
 const QUALITY_ARGS = ['--quality', QUALITY, ...(QUALITY_MAP_ENABLED ? ['--quality-map', MAP] : [])];
@@ -70,6 +71,8 @@ test('runMosaicTile - calls versatiles with correct args', async () => {
 	// The region's zoom is always passed, so versatiles never picks one from the source resolution.
 	expect(args[args.indexOf('--max-zoom') + 1]).toBe('18');
 	expect(args.slice(args.indexOf('--quality'), args.indexOf('--max-zoom'))).toEqual(QUALITY_ARGS);
+	// Without it, versatiles would write to the system's temp folder, which can be in memory.
+	expect(args[args.indexOf('--cache-dir') + 1]).toBe('/data/temp');
 	expect(existsSync(output)).toBe(true);
 });
 

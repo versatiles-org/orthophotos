@@ -5,6 +5,7 @@
 import { renameSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { runCommand } from './command.ts';
+import { getConfig } from './config.ts';
 import { QUALITY, QUALITY_MAP_ENABLED } from './constants.ts';
 import { safeRm } from './fs.ts';
 import { BORDER_FILL_OPTIONS, type Fill, maskFillFile, measureBorderFill } from './fill-mask.ts';
@@ -74,6 +75,10 @@ export async function runMosaicTile(
 		bands?: string;
 		nodata?: string;
 		crs?: string;
+		/**
+		 * Where versatiles keeps its cache, up to 4 GB per call. Defaults to `dir_temp`. Never the system's
+		 * temp folder: on many servers `/tmp` is a tmpfs, so the cache would fill the memory.
+		 */
 		cacheDirectory?: string;
 		gdalConcurrency?: number;
 		border?: BorderFill;
@@ -132,9 +137,7 @@ async function tile(
 	if (options.crs) {
 		args.push('--crs', options.crs);
 	}
-	if (options.cacheDirectory) {
-		args.push('--cache-dir', options.cacheDirectory);
-	}
+	args.push('--cache-dir', options.cacheDirectory ?? getConfig().dirTemp);
 	if (options.gdalConcurrency !== undefined) {
 		args.push('--gdal-concurrency', String(options.gdalConcurrency));
 	}

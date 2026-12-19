@@ -44,6 +44,7 @@ export default defineTileRegion({
 		resolution: 10,
 		checked: '2026-11-12',
 		releaseDate: '2026-03-27',
+		mask: true,
 	},
 	init: async (ctx) => {
 		const csvPath = join(ctx.tempDir, 'index.csv');

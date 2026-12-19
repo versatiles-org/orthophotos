@@ -53,6 +53,7 @@ export default defineTileRegion({
 		date: '2026',
 		resolution: 20,
 		checked: '2026-11-12',
+		// The sheets are filled with white outside Berlin, over Brandenburg's imagery.
 		mask: 'de_berlin.geojson.gz',
 		releaseDate: '2026-03-24',
 		// 20 cm source pixels: zoom 18 (0.18–0.20 m on the ground in Germany) shows their full detail.
@@ -94,7 +95,8 @@ export default defineTileRegion({
 		return { src };
 	},
 	convert: async ({ src }, { dest, maxZoom }) => {
-		await runMosaicTile(src, dest, { maxZoom });
+		// The sheets along the city boundary are up to 99% white fill.
+		await runMosaicTile(src, dest, { maxZoom, border: 'mask-white' });
 	},
 	minFiles: 280,
 });

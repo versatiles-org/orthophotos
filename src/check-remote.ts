@@ -19,6 +19,7 @@
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { getMaskFile } from './country-masks/index.ts';
 import { listRemoteVersatilesFiles, type RemoteFile } from './lib/index.ts';
 import { getAllRegionMetadata } from './regions/index.ts';
 import type { RegionMetadata, RegionStatus } from './lib/index.ts';
@@ -147,17 +148,16 @@ function buildRow(id: string, meta: RegionMetadata, remote: RemoteFile | undefin
 		checks.push(`${COLORS.dim}C${COLORS.reset}`);
 	}
 
-	if (typeof meta.mask === 'string') {
-		const maskPath = resolve(DATA_DIR, meta.mask);
+	if (meta.mask) {
+		const maskFile = meta.mask === true ? getMaskFile(id) : meta.mask;
+		const maskPath = resolve(DATA_DIR, maskFile);
 		if (existsSync(maskPath)) {
 			checks.push(colorize('ok', 'M'));
 		} else {
-			notes.push(`mask file missing: data/${meta.mask}`);
+			notes.push(`mask file missing: data/${maskFile}`);
 			severity = bumpSeverity(severity, requireMeta ? 'error' : 'warn');
 			checks.push(colorize(requireMeta ? 'error' : 'warn', 'M'));
 		}
-	} else if (meta.mask === true) {
-		checks.push(colorize('ok', 'M'));
 	} else {
 		checks.push(`${COLORS.dim}-${COLORS.reset}`);
 	}

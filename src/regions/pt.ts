@@ -57,7 +57,6 @@ export default defineTileRegion({
 		checked: '2026-11-12',
 		releaseDate: '2026-03-29',
 		mask: true,
-		maskBuffer: 3000,
 	},
 	init: async (ctx) => {
 		const { items, blockPx } = computeWmsBlocks(BBOX, ctx.maxZoom, MAX_BLOCK_PX, MAX_BLOCK_PX);

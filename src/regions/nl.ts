@@ -26,7 +26,6 @@ export default defineTileRegion({
 		checked: '2026-11-12',
 		releaseDate: '2026-03-29',
 		mask: true,
-		maskBuffer: 1000,
 	},
 	init: async (ctx) => {
 		const geojsonPath = join(ctx.tempDir, 'features.geojson');

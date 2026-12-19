@@ -1,10 +1,10 @@
-import { dirname, relative, resolve } from 'node:path';
+import { basename, dirname, relative, resolve } from 'node:path';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import { getMaskFile } from '../country-masks/index.ts';
 import { getConfig } from '../lib/index.ts';
 import { getAllRegionMetadata } from '../regions/index.ts';
-import { loadKnownRegions } from '../status/index.ts';
 import { getCoastlineLayers, getCoastlinePath } from './coastline.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -22,6 +22,12 @@ export const BLUEMARBLE_OCEAN_LEVELS = 'saturation=0.5 contrast=1.4 brightness=7
  * Antarctica and the far north. The ocean's levels would blow the ice out to plain white.
  */
 export const BLUEMARBLE_LAND_LEVELS = 'gamma=0.8 contrast=0.8';
+
+/**
+ * How far imagery reaches over the border to another country, in Web Mercator metres: a little more than
+ * a pixel at zoom 11, so that no see-through line appears between two neighbours.
+ */
+const MASK_OVERLAP = 50;
 
 /** Blur of the land mask of Blue Marble, in Web Mercator metres. */
 const BLUEMARBLE_LAND_BLUR = 2000;
@@ -74,13 +80,6 @@ export function generateVPL(outputDir: string, filename: string, options: VPLOpt
 	const masksDir = resolve(outputDir, 'masks');
 	mkdirSync(masksDir, { recursive: true });
 
-	// Lazy-load NUTS regions only when needed
-	let nutsRegions: ReturnType<typeof loadKnownRegions> | undefined;
-	function getNutsRegions() {
-		if (!nutsRegions) nutsRegions = loadKnownRegions(DATA_DIR);
-		return nutsRegions;
-	}
-
 	const layers: string[] = [];
 	const allMetadata = getAllRegionMetadata();
 	const levelMin = debug ? 0 : 11;
@@ -92,29 +91,11 @@ export function generateVPL(outputDir: string, filename: string, options: VPLOpt
 		let layer = `from_container filename="${sourceUrl(containerPath)}"`;
 
 		if (meta.mask) {
-			const maskId = id.replace(/\//g, '_');
-			const maskPath = resolve(masksDir, `${maskId}.geojson`);
-
-			if (meta.mask === true) {
-				// Use region geometry from NUTS TopoJSON
-				const region = getNutsRegions().find((r) => r.properties.id === id);
-				if (!region) {
-					throw new Error(`No NUTS geometry found for region '${id}'`);
-				}
-				const fc = {
-					type: 'FeatureCollection',
-					features: [{ type: 'Feature', geometry: region.geometry, properties: {} }],
-				};
-				const geojson = JSON.stringify(fc);
-				writeFileSync(maskPath, geojson);
-			} else {
-				// Use custom .geojson.gz file from data/
-				const gzPath = resolve(DATA_DIR, meta.mask);
-				const geojson = gunzipSync(readFileSync(gzPath)).toString('utf-8');
-				writeFileSync(maskPath, geojson);
-			}
-
-			const buffer = meta.maskBuffer ?? 0;
+			// A country mask reaches a little over the border, a region's own mask ends where the fill
+			// around its imagery begins.
+			const [file, buffer] = meta.mask === true ? [getMaskFile(id), MASK_OVERLAP] : [meta.mask, 0];
+			const maskPath = resolve(masksDir, basename(file, '.gz'));
+			writeFileSync(maskPath, gunzipSync(readFileSync(resolve(DATA_DIR, file))));
 			layer += ` | raster_mask geojson="${relative(outputDir, maskPath)}"`;
 			if (buffer !== 0) layer += ` buffer=${buffer}`;
 		}

@@ -40,6 +40,23 @@ test('generateVPL - leaves out skipped regions', () => {
 	expect(vpl).toContain('/de/hamburg.versatiles');
 });
 
+test('generateVPL - cuts at borders with the country masks, and uses other masks as they are', () => {
+	generateVPL(TEST_DIR, 'masks.vpl', { coastline: COASTLINE });
+	const layers = readFileSync(resolve(TEST_DIR, 'masks.vpl'), 'utf-8').split('\n');
+	const layer = (id: string) => layers.find((line) => line.includes(`/${id}.versatiles`));
+
+	expect(layer('hr')).toContain('| raster_mask geojson="masks/hr.geojson" buffer=50 |');
+	// Regions of one country share its mask, so nothing is cut between them.
+	expect(layer('fr/bretagne')).toContain('geojson="masks/fr.geojson" buffer=50 |');
+	expect(layer('fr/pays_de_la_loire')).toContain('geojson="masks/fr.geojson" buffer=50 |');
+	// Berlin's own mask ends where the white fill begins, so it can't overlap.
+	expect(layer('de/berlin')).toContain('| raster_mask geojson="masks/de_berlin.geojson" |');
+	expect(layer('de/hamburg')).not.toContain('raster_mask');
+
+	const mask = JSON.parse(readFileSync(resolve(TEST_DIR, 'masks/hr.geojson'), 'utf-8'));
+	expect(mask.features[0].geometry.type).toBe('MultiPolygon');
+});
+
 test('generateVPL - includes satellite layers via sftp', () => {
 	generateVPL(TEST_DIR, 'sat.vpl', { coastline: COASTLINE });
 	const vpl = readFileSync(resolve(TEST_DIR, 'sat.vpl'), 'utf-8');

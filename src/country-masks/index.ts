@@ -4,4 +4,4 @@
  */
 
 export { buildCountryMasks } from './build.ts';
-export { getMaskId, MASK_IDS } from './countries.ts';
+export { getMaskFile, getMaskId, MASK_IDS } from './countries.ts';

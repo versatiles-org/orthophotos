@@ -5,7 +5,7 @@ import type { FeatureCollection, MultiPolygon, Position } from 'geojson';
 import { describe, expect, test } from 'vitest';
 import { getAllRegionMetadata } from '../regions/index.ts';
 import { getBBox, getNeighbors } from './build.ts';
-import { getMaskId, MASK_IDS, RELATIONS } from './countries.ts';
+import { getMaskFile, getMaskId, MASK_IDS, RELATIONS } from './countries.ts';
 
 const MASKS_DIR = resolve(import.meta.dirname, '../../data/masks');
 
@@ -26,17 +26,19 @@ function isInside([x, y]: Position, mask: MultiPolygon): boolean {
 }
 
 describe('getMaskId', () => {
-	test('maps regions to their country, and French regions in Europe to one mask', () => {
+	test('maps regions to their country, but overseas regions to their own mask', () => {
 		expect(getMaskId('hr')).toBe('hr');
 		expect(getMaskId('fr/bretagne')).toBe('fr');
 		expect(getMaskId('fr/corse')).toBe('fr');
 		expect(getMaskId('fr/la_reunion')).toBe('fr_la_reunion');
+		expect(getMaskId('de/bayern')).toBe('de');
 	});
 
 	test('finds a mask for every region with `mask: true`', () => {
-		const ids = [...getAllRegionMetadata()].filter(([, meta]) => meta.mask === true).map(([id]) => getMaskId(id));
-		expect(ids.length).toBeGreaterThan(20);
-		for (const id of ids) expect(MASK_IDS).toContain(id);
+		const ids = [...getAllRegionMetadata()].filter(([, meta]) => meta.mask === true).map(([id]) => id);
+		expect(ids.length).toBeGreaterThan(30);
+		for (const id of ids) expect(existsSync(resolve(MASKS_DIR, '..', getMaskFile(id)))).toBe(true);
+		expect(() => getMaskFile('xx')).toThrow("No country mask for region 'xx'");
 	});
 });
 

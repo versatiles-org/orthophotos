@@ -34,7 +34,8 @@ const LAND_LIMIT = 1;
 const LAND_LIMITS: Record<string, { overlap?: number; extra?: number }> = {
 	// Croatia and Serbia both claim land along the Danube. Neither claims Gornja Siga (7 km²).
 	hr: { overlap: 115, extra: 8 },
-	// The rivers along the border with Germany belong to both countries.
+	// The rivers between Luxembourg and Germany belong to both countries.
+	de: { overlap: 8 },
 	lu: { overlap: 8 },
 };
 

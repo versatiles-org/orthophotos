@@ -181,7 +181,7 @@ function aggregateMetadata(children: RegionMetadata[]): RegionMetadata {
 		}
 	}
 
-	// license / creator / entries / mask / maskBuffer copied from first child —
+	// license / creator / entries / mask copied from first child —
 	// siblings under the same parent are expected to share these.
 	const base = {
 		notes,
@@ -190,7 +190,6 @@ function aggregateMetadata(children: RegionMetadata[]): RegionMetadata {
 		creator: first.creator,
 		date,
 		mask: first.mask,
-		maskBuffer: first.maskBuffer,
 		...(resolution !== undefined ? { resolution } : {}),
 		...(checked !== undefined ? { checked } : {}),
 	};

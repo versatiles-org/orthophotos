@@ -1,16 +1,26 @@
 # Country masks
 
-`data/masks/<id>.geojson.gz` holds one mask per country. They cut orthophotos at the borders between countries, but not at the coast. The map doesn't use them yet: `mask: true` still takes the NUTS outlines, see #99.
+`data/masks/<id>.geojson.gz` holds one mask per country. They cut orthophotos at the borders between countries, but not at the coast. A region gets its country's mask with `mask: true` in its metadata.
 
 ```
 mask = (buffer(country, 1 km) − all other countries) ∪ country
 ```
 
 - **At a land border,** the neighbour's polygon takes the buffer away again, so the mask ends exactly at the border.
+- **In the map,** `generateVPL()` lets the imagery overlap by another 50 m in Web Mercator (about 30 m on the ground), so that no see-through line appears between neighbours.
 - **At sea,** the country polygon includes the territorial sea, 12 nautical miles (22 km) wide. The mask ends 1 km beyond it, far from any beach or island.
 - **Where two countries claim the same land,** each keeps it in its own mask.
 
-Mainland France and Corsica share the mask `fr`, so that imagery isn't cut between French regions. Each overseas region has its own. `getMaskId()` in `src/country-masks/countries.ts` maps a region to its mask.
+All German states share the mask `de`, and mainland France and Corsica share `fr`, so that imagery isn't cut inside a country. Each French overseas region has its own. `getMaskId()` in `src/country-masks/countries.ts` maps a region to its mask.
+
+## Which regions need one
+
+A region needs a mask if its imagery covers a neighbour. Measured on the files of the release of spring 2026:
+
+- **Up to 20 km:** `nl`. **2–9 km:** `at`, `ch`, `lv`, `pt`, `ro` and most German states along the border.
+- **None needed:** `al`, `be`, `lt`, `cy` and `mt` end at their border or coast. So do the German states without a national border.
+
+If the source fills the area outside its border with white or black, remove the fill with `border` of `runMosaicTile` as well. Otherwise the overlap shows it as a thin line. `de/berlin` has a mask of its own, the city boundary, for the same reason. It's used without an overlap.
 
 ## Building them
 

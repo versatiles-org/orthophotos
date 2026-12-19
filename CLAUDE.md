@@ -113,10 +113,8 @@ The `versatiles` CLI is developed in the sibling repo `versatiles-rs`. If a regi
 
 `generateVPL()` in `src/server/vpl.ts` builds a VPL file that stacks orthophoto layers (via SFTP) over satellite imagery. Regions can opt into border clipping via `raster_mask` by setting `mask` in their metadata:
 
-- `mask: true` — uses the region's MultiPolygon from `data/NUTS_RG_03M_2024_4326.topojson.gz`
-- `mask: 'filename.geojson.gz'` — uses a custom GeoJSON file from `data/`
-
-Regions can also set `maskBuffer` to adjust the mask buffer distance in meters (negative values shrink the mask).
+- `mask: true` — uses the country's mask from `data/masks/`, which cuts at the borders to other countries, but not at the coast (`docs/country-masks.md`)
+- `mask: 'filename.geojson.gz'` — uses a custom GeoJSON file from `data/` as it is
 
 The satellite layer is clipped to OSM's land polygons and faded out, over the land along the coast up to zoom 7 and a few kilometres offshore from zoom 8 (`src/server/coastline.ts`, see "Coastline" in `docs/satellite.md`). Call `ensureCoastline()` before generating a VPL that will be converted.
 

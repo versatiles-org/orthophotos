@@ -70,7 +70,10 @@ export const RELATIONS: Record<string, number> = {
 
 /** The areas of `RELATIONS` that get a mask, `data/masks/<id>.geojson.gz`. */
 export const MASK_IDS: string[] = [
+	'at',
+	'ch',
 	'cz',
+	'de',
 	'dk',
 	'ee',
 	'es',
@@ -96,11 +99,20 @@ export const MASK_IDS: string[] = [
 ];
 
 /**
- * The mask that a region uses. The French regions in Europe share one, so that imagery isn't cut
- * between them.
+ * The mask that a region uses. The French regions in Europe share one, and so do the German states,
+ * so that imagery isn't cut inside a country.
  */
 export function getMaskId(regionId: string): string {
 	const id = regionId.replaceAll('/', '_');
-	if (id.startsWith('fr_') && !(id in RELATIONS)) return 'fr';
-	return id;
+	return id in RELATIONS ? id : regionId.split('/')[0];
+}
+
+/**
+ * Path of the mask of a region with `mask: true`, relative to `data/`.
+ * @throws if there's no mask for its country
+ */
+export function getMaskFile(regionId: string): string {
+	const id = getMaskId(regionId);
+	if (!MASK_IDS.includes(id)) throw new Error(`No country mask for region '${regionId}', see docs/country-masks.md`);
+	return `masks/${id}.geojson.gz`;
 }

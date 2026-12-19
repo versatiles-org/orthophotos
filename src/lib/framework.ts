@@ -38,12 +38,10 @@ interface RegionMetadataBase {
 	date?: string;
 	/**
 	 * GeoJSON mask for clipping raster data at region borders in the VPL.
-	 * - `true`: use the region's MultiPolygon from the NUTS TopoJSON
-	 * - string: path to a `.geojson.gz` file in `data/` (e.g. `'de_berlin.geojson.gz'`)
+	 * - `true`: cut at the borders to other countries, but not at the coast (`docs/country-masks.md`)
+	 * - string: path to a `.geojson.gz` file in `data/` (e.g. `'de_berlin.geojson.gz'`), used as it is
 	 */
 	mask?: boolean | string;
-	/** Override the buffer distance (in meters) for the raster_mask in the VPL. Default: 0 */
-	maskBuffer?: number;
 	/**
 	 * Highest zoom level to tile this region at. Default: `MAX_ZOOM`. Raise it for sources fine
 	 * enough to fill a deeper zoom, lower it for coarse ones, so the top zoom isn't upsampled.

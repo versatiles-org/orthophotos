@@ -102,6 +102,7 @@ export default defineTileRegion({
 		resolution: 20,
 		checked: '2026-11-12',
 		releaseDate: '2026-03-25',
+		mask: true,
 	},
 	init: async (ctx) => {
 		const feedPath = join(ctx.tempDir, 'service.xml');

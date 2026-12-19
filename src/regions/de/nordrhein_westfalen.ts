@@ -37,6 +37,7 @@ export default defineTileRegion({
 		resolution: 10,
 		checked: '2026-11-12',
 		releaseDate: '2026-03-22',
+		mask: true,
 		// 10 cm source pixels, about 0.16 m in Web Mercator at 51° N: zoom 19 (0.15 m) shows the
 		// full resolution, at QUALITY's low quality for zooms 18 and 19 (#26). A test on Cologne
 		// estimated about 127 GB for the region, 5.3 times the zoom-17 release.

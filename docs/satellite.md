@@ -75,7 +75,7 @@ Orthophotos aren't cut at the coast (see [country-masks.md](country-masks.md)), 
 
 - **Source:** NASA's "Blue Marble: Next Generation", a cloud-free MODIS composite at 500 m for each month of 2004, in the version with topography and bathymetry. It's downloaded from `assets.science.nasa.gov` as eight GeoTIFFs of 90° × 90°, 3.3 GB in total, without an account.
 - **Month:** August, as in the previous layer, which was built by hand on the storage box. It also fits the summer mosaic of the satellite layer.
-- **Tiling:** all eight files go through `versatiles mosaic tile` as one virtual mosaic, so there are no seams. Zoom 8 is the first that shows every source pixel.
+- **Tiling:** like the images of a region, each file goes through `versatiles mosaic tile` on its own, and task 2 merges them with `mosaic assemble`. The files meet at multiples of 90°, which are tile edges from zoom 2 on. Zoom 8 is the first that shows every source pixel.
 - **Licence:** not subject to copyright in the United States. [NASA's guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/) ask to name NASA as the source.
 
 ### Levels

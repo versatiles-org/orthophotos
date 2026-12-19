@@ -23,8 +23,8 @@ import { defineTileRegion, getConfig, isValidRaster, runCommand, runMosaicTile, 
 const STAC_SEARCH_URL = 'https://stac.dataspace.copernicus.eu/v1/search';
 const COLLECTION = 'sentinel-2-global-mosaics';
 
-/** First day of the quarter to build. 2025 Q3 is the newest complete summer mosaic (November 2026). */
-export const QUARTER = '2025-07-01';
+/** First day of the quarter to build. 2026 Q3 is the newest complete summer mosaic (December 2026). */
+export const QUARTER = '2026-07-01';
 
 /**
  * Colour stretch from 16-bit reflectance (× 10,000) to 8 bits: `BLACK` → 0, `WHITE` → 255, with a
@@ -36,7 +36,7 @@ const WHITE = 3250;
 const EXPONENT = 0.5;
 
 export interface Sentinel2Item {
-	/** e.g. `2025_Q3_33UUU_0_0` */
+	/** e.g. `2026_Q3_33UUU_0_0` */
 	id: string;
 	/** `/vsis3/` paths of the red, green and blue band. */
 	red: string;
@@ -118,7 +118,7 @@ export default defineTileRegion<Sentinel2Item, { tifPath: string }>({
 		notes: [
 			'Copernicus Sentinel-2 Global Mosaics (quarterly, 10 m) from the Copernicus Data Space Ecosystem.',
 			'Read over S3 with free CDSE credentials.',
-			"Required credit (Sentinel data legal notice, for modified data): 'Contains modified Copernicus Sentinel data 2025'.",
+			`Required credit (Sentinel data legal notice, for modified data): 'Contains modified Copernicus Sentinel data ${QUARTER.slice(0, 4)}'.`,
 		],
 		entries: ['result'],
 		license: {
@@ -132,7 +132,7 @@ export default defineTileRegion<Sentinel2Item, { tifPath: string }>({
 		},
 		date: QUARTER.slice(0, 4),
 		resolution: 1000,
-		checked: '2026-11-12',
+		checked: '2026-12-19',
 		// 10 m source pixels: zoom 13 (about 9.6 m in Web Mercator) matches them.
 		maxZoom: 13,
 	},
@@ -176,6 +176,6 @@ export default defineTileRegion<Sentinel2Item, { tifPath: string }>({
 		// Snow, ice and clouds are white up to the tile edges; that is imagery, not a fill.
 		await runMosaicTile(tifPath, dest, { maxZoom, border: 'mask-none' });
 	},
-	// 29,513 tiles for 2025 Q3.
+	// 29,586 tiles for 2026 Q3.
 	minFiles: 25000,
 });

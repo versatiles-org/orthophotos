@@ -8,7 +8,7 @@ The "Sentinel-2 Global Mosaics" collection of the Copernicus Data Space Ecosyste
 
 - **Mosaics:** one per quarter since 2020, built per pixel and band from the first quartile of three months of cloud-masked Sentinel-2 Level-2A data, so snow and clouds pass through less than in a median or medoid.
 - **Format:** 10 m, in the Sentinel-2 tiling grid (about 100 km per tile, in the tile's UTM zone). Each band is a 16-bit Cloud-Optimized GeoTIFF with nodata −32768, reflectance × 10,000.
-- **Coverage:** the build uses `QUARTER` in `src/satellite/sentinel2.ts`, currently 2025 Q3 (29,513 tiles, all 60 UTM zones). S2GM's newest complete global mosaic was 2024 Q3.
+- **Coverage:** the build uses `QUARTER` in `src/satellite/sentinel2.ts`, currently 2026 Q3 (29,586 tiles, all 60 UTM zones). S2GM's newest complete global mosaic was 2024 Q3.
 - **Licence:** the Copernicus Sentinel data legal notice. For modified data it requires the credit "Contains modified Copernicus Sentinel data [Year]".
 
 ## Access
@@ -71,6 +71,6 @@ Whether the ocean should show bathymetry at all, or a flat colour or a mix, is o
 
 ## Still to do
 
-- **Blue Marble:** its build exists only as scripts on the storage box (`/home/satellite/bluemarble/`); move it here.
+- **Blue Marble:** its build exists only as scripts on the storage box (`/home/satellite/bluemarble/`); move it here (#101).
 - **VPL:** point `src/server/vpl.ts` at the new satellite file once it's built and checked. The coastline mask applies to whichever satellite file it points at, today still S2GM.
 - **Clean up:** archive `versatiles-satellite`, move its open issue (snow becoming nodata, versatiles-satellite#2) here, and close #30.

@@ -17,6 +17,7 @@ npm run format:check       # Check formatting without modifying
 ./run.sh <region> <tasks>         # Run pipeline tasks for a region
 npm run build:stats               # Probe the remote region files into data/region-stats.json (needs SSH)
 npm run build:status              # Scan regions, validate status, export JSON
+npm run build:country-masks       # Build data/masks/ from OSM country borders, see docs/country-masks.md
 npm run build:quality-zones -- <osm.versatiles>  # Build the settlement-proximity PNG, see docs/quality-zones.md
 ./run.sh satellite/sentinel2 1-3          # Build the satellite base layer, see docs/satellite.md
 npm run server                    # Prepare data + start server on port 8080
@@ -53,9 +54,10 @@ Task spec supports: numbers (`2`), names (`fetch`), ranges (`1-3`), comma lists 
   - `src/run/` - CLI args, task implementations, command wrappers
   - `src/regions/` - Region definitions (metadata + fetch pipeline steps)
   - `src/server/` - VPL generation, frontend download
+  - `src/country-masks/` - Builds the country masks in `data/masks/`
   - `src/status/` - Region scanning, status checking, GeoJSON loading
   - `src/lib/` - Utilities (command exec, retry, fs helpers, framework, validators, pipeline, progress)
-- `data/` - NUTS TopoJSON reference data
+- `data/` - NUTS TopoJSON reference data, and country masks in `masks/`
 - `web/` - Frontend assets
 - `wms/` - WMS scraping utility
 

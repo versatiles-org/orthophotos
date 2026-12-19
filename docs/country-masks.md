@@ -1,0 +1,44 @@
+# Country masks
+
+`data/masks/<id>.geojson.gz` holds one mask per country. They cut orthophotos at the borders between countries, but not at the coast. The map doesn't use them yet: `mask: true` still takes the NUTS outlines, see #99.
+
+```
+mask = (buffer(country, 1 km) − all other countries) ∪ country
+```
+
+- **At a land border,** the neighbour's polygon takes the buffer away again, so the mask ends exactly at the border.
+- **At sea,** the country polygon includes the territorial sea, 12 nautical miles (22 km) wide. The mask ends 1 km beyond it, far from any beach or island.
+- **Where two countries claim the same land,** each keeps it in its own mask.
+
+Mainland France and Corsica share the mask `fr`, so that imagery isn't cut between French regions. Each overseas region has its own. `getMaskId()` in `src/country-masks/countries.ts` maps a region to its mask.
+
+## Building them
+
+```bash
+npm run build:country-masks              # all masks, about 2 minutes
+npm run build:country-masks -- hr nl     # only some
+```
+
+It needs GDAL with SpatiaLite and GEOS (Homebrew's has both). The first run also downloads about 930 MB of land polygons. Downloads are kept in `<dir_temp>/country-masks/`; delete that folder to get current borders.
+
+To add a country, add it and all its neighbours, also those across a strait, to `RELATIONS`, and its ID to `MASK_IDS`.
+
+## Source
+
+- **Countries:** OpenStreetMap relations in full detail, from polygons.openstreetmap.fr. Their points are typically 10–100 m apart, compared with 2–4 km in the NUTS outlines at 1:3 million.
+- **Land, only for the checks:** OpenStreetMap's land polygons from osmdata.openstreetmap.de. The detailed version, because the simplified one misses small islands.
+- **Licence:** ODbL. Credit "© OpenStreetMap contributors".
+
+## Checks
+
+The build writes a mask only if it passes all of these (`src/country-masks/check.ts`):
+
+- All of the country lies inside its mask.
+- At most 1 km² of land inside the mask lies outside the country. More means that a neighbour is missing in `RELATIONS`.
+- At most 1 km² of the country's land also belongs to another country. More means that an enclave was filled in.
+- Every part of the mask's edge lies on another country, or at least 990 m away from its own.
+- All geometries are valid, and the measured parts add up. SpatiaLite returns NULL for an empty result and for a failed operation alike, so without this a failure would look like a perfect mask.
+
+Two masks have higher limits. Croatia and Serbia both claim about 107 km² along the Danube, and neither claims Gornja Siga (7 km²). Luxembourg shares its border rivers with Germany (7 km²).
+
+The polygon service returns enclaves such as San Marino or Llívia as a second outer ring inside the surrounding country. `ogr2ogr -makevalid` turns them into holes.

@@ -4,6 +4,7 @@
 	"type": "module",
 	"private": true,
 	"scripts": {
+		"build:country-masks": "node --env-file=config.env --import tsx/esm src/build-country-masks.ts",
 		"build:quality-zones": "node --env-file=config.env --import tsx/esm src/build-quality-zones.ts",
 		"build:stats": "node --env-file=config.env --import tsx/esm src/build-stats.ts",
 		"build:status": "node --env-file=config.env --import tsx/esm src/status-check.ts",

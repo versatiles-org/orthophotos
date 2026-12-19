@@ -92,9 +92,15 @@ export function applyNodata(rgba: Uint8Array, width: number, height: number, nod
 	}
 }
 
+/**
+ * From this value on, R, G and B count as pure white. Lossy JPEG 2000 turns most or all of a white
+ * fill into 254: in 3 of 8 Czech border sheets 78–99% of it (#79, December 2026).
+ */
+const PURE_WHITE = 254;
+
 /** Tests for one fill colour on band-sequential RGBA bytes. */
 interface FillTests {
-	/** Opaque and exactly the fill colour. */
+	/** Opaque and the fill colour: black is exactly 0, white at least `PURE_WHITE`. */
 	pure: (i: number) => boolean;
 	/** Opaque and within the tolerance of the fill colour. */
 	near: (i: number) => boolean;
@@ -105,7 +111,7 @@ function fillTests(rgba: Uint8Array, width: number, height: number, fill: Fill, 
 	if (fill === 'white') {
 		const min = 255 - tolerance;
 		return {
-			pure: (i) => a[i] > 0 && r[i] === 255 && g[i] === 255 && b[i] === 255,
+			pure: (i) => a[i] > 0 && r[i] >= PURE_WHITE && g[i] >= PURE_WHITE && b[i] >= PURE_WHITE,
 			near: (i) => a[i] > 0 && r[i] >= min && g[i] >= min && b[i] >= min,
 		};
 	}

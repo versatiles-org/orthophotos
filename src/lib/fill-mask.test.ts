@@ -14,7 +14,7 @@ function alpha(rgba: Uint8Array): number[] {
 }
 
 const W = [255, 255, 255, 255]; // white fill
-const N = [255, 254, 255, 255]; // near-white noise in the fill
+const N = [255, 252, 255, 255]; // near-white noise in the fill
 const B = [0, 0, 0, 255]; // black fill
 const K = [3, 0, 5, 255]; // near-black noise in the fill
 const G = [60, 90, 50, 255]; // imagery
@@ -87,6 +87,11 @@ describe('findFill with edgeOnly', () => {
 		// The edge area has 3 of 15 pixels: 20%.
 		expect(findFill(image(pixels), 5, 3, { edgeOnly: true, minArea: 0.25 }).every((v) => v === 0)).toBe(true);
 		expect(findFill(image(pixels), 5, 3, { edgeOnly: true, minArea: 0.2 })[0]).toBe(1);
+	});
+
+	test('counts 254 as white, which lossy JPEG 2000 turns a white fill into', () => {
+		const L = [254, 254, 254, 255];
+		expect([...findFill(image([L, L, L, L, G]), 5, 1, BORDER_FILL_OPTIONS)]).toEqual([1, 1, 1, 1, 0]);
 	});
 
 	test('leaves textured areas, such as snow, below minPurity', () => {

@@ -4,11 +4,14 @@ A checklist for rebuilding orthophoto regions and publishing them. Work through 
 
 ## 1. Tools
 
-- [ ] **versatiles with GDAL.** `versatiles mosaic tile` only exists when versatiles is built with the `gdal` feature. The release binaries on GitHub and the Homebrew formula don't have it. Install the release you want on the build machine with the GDAL development files present:
+- [ ] **versatiles with GDAL.** `versatiles mosaic tile` only exists when versatiles is built with the `gdal` feature. The release binaries on GitHub and the Homebrew formula don't have it. Build it from source on the build machine, with the scripts in a checkout of `versatiles-rs`:
 
       ```bash
-      cargo install versatiles --version <x.y.z> --features gdal
+      ./scripts/install-gdal.sh                  # GDAL development files
+      ./scripts/install-from-source.sh           # the latest release, or e.g. v5.19.0 as an argument
       ```
+
+      On our Hetzner servers, `./server-run versatiles-from-source <server>` in the `hetzner` repo does both, always with the latest release. Don't use `cargo install versatiles` from crates.io: that version doesn't build against GDAL 3.13.
 
       Check with `versatiles --version` and `versatiles mosaic --help`, which must list `tile`. Make sure no older `versatiles` comes earlier in `PATH`. `./run.sh` stops at "Checking required commands" if `mosaic tile` is missing.
 

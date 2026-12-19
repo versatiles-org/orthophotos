@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { getMaskFile } from '../country-masks/index.ts';
 import { getConfig } from '../lib/index.ts';
 import { getAllRegionMetadata } from '../regions/index.ts';
-import { getCoastlineLayer, getCoastlinePath } from './coastline.ts';
+import { getCoastlineFiles, getCoastlineLayer, getOrthophotoLayer, type CoastlineFiles } from './coastline.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = resolve(__dirname, '../../data');
@@ -37,8 +37,8 @@ export interface VPLOptions {
 	debug?: boolean;
 	/** When set, VPL references local files instead of SFTP URLs. Orthophoto sources at {localDir}/regions/, satellite at {localDir}/satellite/. */
 	localDir?: string;
-	/** Land polygons for the coastline mask of the satellite layer. Defaults to `getCoastlinePath()`; call `ensureCoastline()` before converting the VPL. */
-	coastline?: string;
+	/** Files for the masks along the coast. Defaults to `getCoastlineFiles()`; call `ensureCoastline()` before converting the VPL. */
+	coastline?: CoastlineFiles;
 	/** IDs of released regions to leave out, because their files are missing. */
 	skipRegions?: Iterable<string>;
 }
@@ -68,7 +68,7 @@ export function getRegionPath(id: string): string {
 export function generateVPL(outputDir: string, filename: string, options: VPLOptions | boolean = {}): void {
 	// Support legacy boolean parameter for debug
 	if (typeof options === 'boolean') options = { debug: options };
-	const { debug = false, localDir, coastline = getCoastlinePath() } = options;
+	const { debug = false, localDir, coastline = getCoastlineFiles() } = options;
 
 	const skipRegions = new Set(options.skipRegions);
 
@@ -80,7 +80,7 @@ export function generateVPL(outputDir: string, filename: string, options: VPLOpt
 	const masksDir = resolve(outputDir, 'masks');
 	mkdirSync(masksDir, { recursive: true });
 
-	const layers: string[] = [];
+	const orthophotos: string[] = [];
 	const allMetadata = getAllRegionMetadata();
 	const levelMin = debug ? 0 : 11;
 
@@ -101,10 +101,10 @@ export function generateVPL(outputDir: string, filename: string, options: VPLOpt
 		}
 
 		layer += ` | filter level_min=${levelMin}`;
-		layers.push(layer);
+		orthophotos.push(layer);
 	}
 
-	const orthophotoCount = layers.length;
+	const layers = orthophotos.length > 0 ? [getOrthophotoLayer(orthophotos, resolve(coastline.shore))] : [];
 
 	// Add satellite base layers
 	const s2gmPath = localDir
@@ -114,7 +114,7 @@ export function generateVPL(outputDir: string, filename: string, options: VPLOpt
 		? 'satellite/bluemarble/bluemarble.versatiles'
 		: '/home/satellite/bluemarble/bluemarble.versatiles';
 	// The satellite layer shows on land and in a strip of coastal water; Blue Marble shows the sea.
-	const coastlinePath = resolve(coastline);
+	const coastlinePath = resolve(coastline.land);
 	layers.push(getCoastlineLayer(sourceUrl(s2gmPath), coastlinePath));
 	// Blue Marble with separate levels for land and sea, see "Blue Marble's levels" in docs/satellite.md.
 	const bluemarble = `from_container filename="${sourceUrl(bluemarblePath)}"`;
@@ -135,5 +135,5 @@ export function generateVPL(outputDir: string, filename: string, options: VPLOpt
 `;
 
 	writeFileSync(resolve(outputDir, filename), vpl);
-	console.log(`Wrote VPL with ${orthophotoCount} orthophoto layers to ${filename}`);
+	console.log(`Wrote VPL with ${orthophotos.length} orthophoto layers to ${filename}`);
 }

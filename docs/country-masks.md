@@ -8,7 +8,7 @@ mask = (buffer(country, 1 km) − all other countries) ∪ country
 
 - **At a land border,** the neighbour's polygon takes the buffer away again, so the mask ends exactly at the border.
 - **In the map,** `generateVPL()` lets the imagery overlap by another 30 m, so that no see-through line appears between neighbours.
-- **At sea,** the country polygon includes the territorial sea, 12 nautical miles (22 km) wide. The mask ends 1 km beyond it, far from any beach or island.
+- **At sea,** the country polygon includes the territorial sea, 12 nautical miles (22 km) wide. The mask ends 1 km beyond it, far from any beach or island. The map fades all orthophotos out closer to the shore, see "Orthophotos at sea" in [satellite.md](satellite.md).
 - **Where two countries claim the same land,** each keeps it in its own mask.
 
 All German states share the mask `de`, and mainland France and Corsica share `fr`, so that imagery isn't cut inside a country. Each French overseas region has its own. `getMaskId()` in `src/country-masks/countries.ts` maps a region to its mask.

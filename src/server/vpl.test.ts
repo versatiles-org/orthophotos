@@ -2,11 +2,14 @@ import { expect, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { getAllRegionMetadata } from '../regions/index.ts';
 import { BLUEMARBLE_LAND_LEVELS, BLUEMARBLE_OCEAN_LEVELS, generateVPL } from './vpl.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const TEST_DIR = resolve(__dirname, '../../test-data/vpl');
-const COASTLINE = resolve(TEST_DIR, 'coastline/land-polygons.geojson');
+const LAND = resolve(TEST_DIR, 'coastline/land-polygons.geojson');
+const SHORE = resolve(TEST_DIR, 'coastline/land-islands-flats.geojson');
+const COASTLINE = { land: LAND, shore: SHORE };
 
 test('generateVPL - masks the satellite layer with the coastline', () => {
 	generateVPL(TEST_DIR, 'coast.vpl', { coastline: COASTLINE });
@@ -14,7 +17,28 @@ test('generateVPL - masks the satellite layer with the coastline', () => {
 
 	const masked = vpl.split('\n').filter((line) => line.includes('s2gm_overview.versatiles'));
 	expect(masked).toHaveLength(1);
-	expect(masked[0]).toContain(`raster_mask geojson="${COASTLINE}"`);
+	expect(masked[0]).toContain(`raster_mask geojson="${LAND}"`);
+});
+
+test('generateVPL - fades all orthophotos out at sea with a single mask', () => {
+	generateVPL(TEST_DIR, 'shore.vpl', { coastline: COASTLINE });
+	const vpl = readFileSync(resolve(TEST_DIR, 'shore.vpl'), 'utf-8');
+
+	const mask = `] | raster_mask geojson="${SHORE}" buffer=750 blur=250 blur_function=cosine`;
+	expect(vpl.split(SHORE)).toHaveLength(2);
+	expect(vpl).toContain(mask);
+	// Every region lies inside the masked stack, the satellite layers below it.
+	expect(vpl.lastIndexOf('filter level_min=11')).toBeLessThan(vpl.indexOf(mask));
+	expect(vpl.indexOf('s2gm_overview.versatiles')).toBeGreaterThan(vpl.indexOf(mask));
+});
+
+test('generateVPL - works without any region', () => {
+	const skipRegions = [...getAllRegionMetadata()].map(([id]) => id);
+	generateVPL(TEST_DIR, 'empty.vpl', { coastline: COASTLINE, skipRegions });
+	const vpl = readFileSync(resolve(TEST_DIR, 'empty.vpl'), 'utf-8');
+
+	expect(vpl).not.toContain(SHORE);
+	expect(vpl.match(/from_stacked_raster/g)).toHaveLength(1);
 });
 
 test('generateVPL - creates valid VPL with sftp orthophoto layers', () => {
@@ -72,7 +96,7 @@ test('generateVPL - tones bluemarble separately on land and at sea', () => {
 	expect(bluemarble).toHaveLength(2);
 	const [land, ocean] = bluemarble;
 	// Land above the ocean, so it shows where the satellite layer has no data, like Antarctica.
-	expect(land).toContain(`| raster_mask geojson="${COASTLINE}" blur=1000 blur_function=cosine`);
+	expect(land).toContain(`| raster_mask geojson="${LAND}" blur=1000 blur_function=cosine`);
 	expect(land).toContain(`| raster_levels ${BLUEMARBLE_LAND_LEVELS}`);
 	expect(ocean).toContain(`bluemarble.versatiles" | raster_levels ${BLUEMARBLE_OCEAN_LEVELS}`);
 	expect(ocean).not.toContain('raster_mask');

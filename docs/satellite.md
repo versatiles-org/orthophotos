@@ -52,6 +52,17 @@ Sentinel-2 looks good on land and in a narrow strip of coastal water. Further ou
 
 The prototype for this was built around Lisbon, comparing it with masks from the Sentinel-2 coverage and from `coastline-fade-mask`'s land buffered by 10 km. Both left a wide band of grey or dark sea along the coast.
 
+### Orthophotos at sea
+
+Orthophotos aren't cut at the coast (see [country-masks.md](country-masks.md)), so they end wherever their source does: in a staircase of blocks, or with a watermark repeated across the open sea. `getOrthophotoLayer()` therefore stacks all regions and fades them out together (#103): fully visible up to 500 m from the shore, gone at 1 km.
+
+- **Why not wider:** Denmark's blocks around Samsø end about 1 km from the beach, so a strip of 2 km shows the staircase again.
+- **Where an agency's imagery ends closer to the coast** than that, the edge stays visible.
+- **Shore:** `land-islands-flats.geojson` adds to the simplified land what such a narrow strip would cut off, both from OpenStreetMap (ODbL):
+  - **Small islands** from the detailed land polygons. In Denmark alone, 519 islands lie more than 1 km from any simplified land.
+  - **Tidal flats** (`wetland=tidalflat`), because OSM's coastline is the high-water line, so the Wadden Sea would disappear. They come from [QLever](https://qlever.dev/osm-planet) of the University of Freiburg. Water between them counts as shore as well, if it's less than about 10 km wide, so that the deep channels aren't cut out. One patch of deep water at the Afsluitdijk still is.
+- **Cost:** `ensureCoastline()` builds the file once, downloading about 1.1 GB. It's 240 MB, and the pipeline takes about 8 s and 2 GB of memory to load it. That's why there is one mask for all regions, and why the satellite layers keep using the small file.
+
 ## Blue Marble's levels
 
 Blue Marble shows at sea and where the satellite layer has no data: Antarctica (Sentinel-2 ends at 56.7° S) and the far north. The two need different levels (`src/server/vpl.ts`), so Blue Marble is stacked twice:

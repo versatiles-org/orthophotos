@@ -36,14 +36,14 @@ export default defineTileRegion({
 			'Atom feed provides only proprietary data formats.',
 			'Only WMS is usable.',
 			'Server is very, very slow.',
-			'No license information found.',
+			'License requires attribution. The WMS names no licence, but the dataset is CC BY 4.0: https://data.gov.lt/datasets/2564/',
 			'The national mosaic ORT10LT is patched every year: aerial imagery from 2022 to 2026, partly satellite imagery from 2024 to 2026 (per the flight-date layers of the same service).',
 		],
 		entries: ['result'],
 		license: {
-			name: 'CC0',
-			url: 'https://creativecommons.org/publicdomain/zero/1.0/',
-			requiresAttribution: false,
+			name: 'CC BY 4.0',
+			url: 'https://creativecommons.org/licenses/by/4.0/',
+			requiresAttribution: true,
 		},
 		creator: {
 			name: 'Nacionalinė žemės tarnyba prie Aplinkos ministerijos',

@@ -35,14 +35,14 @@ export default defineTileRegion<CyItem, { srcPath: string }>({
 			'Source data: 50 cm aerial photography from 2014.',
 			'WMS only — no documented open download service for the rasters themselves.',
 			'GetCapabilities advertises EPSG:4326 / EPSG:3048 (UTM 36N on ED50); the server also accepts EPSG:3857 in practice (verified by smoke-test).',
-			'No explicit licence terms published with the WMS — treated as freely usable per the INSPIRE Directive convention used elsewhere in this project (see `lt`).',
+			'License requires attribution. The WMS names no licence, but the dataset is CC BY 4.0: https://data.gov.cy/el/dataset/orthofotografia-orthoimagery-inspire',
 			'Coverage: Republic of Cyprus only (lat 34.55–35.21, lon 32.26–34.10). Excludes the unrecognised TRNC in the north.',
 		],
 		entries: ['result'],
 		license: {
-			name: 'CC0',
-			url: 'https://creativecommons.org/publicdomain/zero/1.0/',
-			requiresAttribution: false,
+			name: 'CC BY 4.0',
+			url: 'https://creativecommons.org/licenses/by/4.0/',
+			requiresAttribution: true,
 		},
 		creator: {
 			name: 'Department of Lands and Surveys, Cyprus',

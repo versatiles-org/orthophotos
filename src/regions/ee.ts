@@ -1,7 +1,20 @@
 import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { defineTileRegion, downloadFile, extractZipFile, runCommand, runMosaicTile, withRetry } from '../lib/index.ts';
+import {
+	BORDER_FILL_OPTIONS,
+	compositeRastersWithAlpha,
+	defineTileRegion,
+	downloadFile,
+	extractZipFile,
+	maskFillFile,
+	measureBorderFill,
+	PATIENT_RETRY,
+	runCommand,
+	runMosaicTile,
+	safeRm,
+	withRetry,
+} from '../lib/index.ts';
 
 // The geoportal moved from geoportaal.maaamet.ee to geoportaal.maaruum.ee in 2026.
 const BASE_URL = 'https://geoportaal.maaruum.ee';
@@ -10,28 +23,41 @@ const API_URL = `${BASE_URL}/index.php?lang_id=2&plugin_act=otsing&page_id=662`;
 const DL_BASE = `${API_URL}&dl=1`;
 
 /**
- * Picks the newest RGB GeoTIFF from the download API's answer for a sheet. The answer
- * lists every year (e.g. `54494_OF_RGB_GeoTIFF_2025_07_18.zip` down to `…_1995.zip`);
- * the date in the name sorts as text, so the newest is the largest name.
+ * At most this many flights are fetched per sheet. A flight covers only part of the sheets along
+ * its edge and leaves the rest black, so older flights fill them up (#57). Along the coast and the
+ * border no flight is complete.
  */
-export function pickLatestFilename(html: string): string | null {
+const MAX_FLIGHTS = 4;
+
+/** Fast to write and read again; a composite of a whole sheet has 625 million pixels. */
+const COMPOSITE_CO = ['TILED=YES', 'COMPRESS=ZSTD', 'ZSTD_LEVEL=1', 'PREDICTOR=2', 'BIGTIFF=IF_SAFER'];
+
+/** A sheet with less black than this along its edge counts as complete. */
+const COMPLETE_LIMIT = 0.001;
+
+/**
+ * All RGB GeoTIFFs in the download API's answer for a sheet, newest first. The answer lists every
+ * flight (e.g. `54494_OF_RGB_GeoTIFF_2025_07_18.zip` down to `…_1995.zip`); the date in the name
+ * sorts as text.
+ */
+export function listFilenames(html: string): string[] {
 	const names = [...html.matchAll(/f=(\d+_OF_RGB_GeoTIFF_[^&"]+\.zip)/g)].map((m) => m[1]);
-	return names.length > 0 ? names.sort().at(-1)! : null;
+	return [...new Set(names)].sort().reverse();
 }
 
 /**
- * Query the download API for the latest RGB GeoTIFF filename for a sheet.
+ * Query the download API for the RGB GeoTIFF filenames of a sheet, newest first.
  *
- * `--fail` makes HTTP errors throw instead of silently returning `null` — important
- * because callers treat `null` as "no data" and persist a `.skip` marker, so a
+ * `--fail` makes HTTP errors throw instead of silently returning nothing — important
+ * because callers treat an empty list as "no data" and persist a `.skip` marker, so a
  * transient API outage would otherwise permanently mask legitimate sheets. `--location`
  * follows redirects for the same reason: after the 2026 domain move, the old domain
  * answered with an empty 302, which `--fail` lets through.
  */
-async function getLatestFilename(nr: number): Promise<string | null> {
+async function getFilenames(nr: number): Promise<string[]> {
 	const url = `${API_URL}&kaardiruut=${nr}&andmetyyp=ortofoto_eesti_rgb`;
 	const result = await runCommand('curl', ['-sSfL', '--max-time', '15', url], { quiet: true });
-	return pickLatestFilename(new TextDecoder().decode(result.stdout));
+	return listFilenames(new TextDecoder().decode(result.stdout));
 }
 
 /** Extract sheet numbers from the shapefile index via ogr2ogr. */
@@ -54,7 +80,10 @@ interface EeItem {
 }
 
 interface EeDownload {
-	zipPath: string;
+	/** The sheet's flights, newest first, up to the first complete one. */
+	rasters: string[];
+	/** Whether the last flight covers the whole sheet. */
+	complete: boolean;
 	nr: number;
 }
 
@@ -62,7 +91,11 @@ export default defineTileRegion<EeItem, EeDownload>({
 	name: 'ee',
 	meta: {
 		status: 'released',
-		notes: ['Direct GeoTIFF download per map sheet.', 'License requires attribution.'],
+		notes: [
+			'Direct GeoTIFF download per map sheet.',
+			'License requires attribution.',
+			'Mostly flights of 2024 and 2025. Sheets that the newest flight covers only in part are filled up with older ones (#57).',
+		],
 		entries: ['result'],
 		license: {
 			name: 'CC BY 4.0',
@@ -73,7 +106,7 @@ export default defineTileRegion<EeItem, EeDownload>({
 			name: 'Maa- ja Ruumiamet (Estonian Land and Spatial Development Board)',
 			url: 'https://geoportaal.maaruum.ee/eng/spatial-data/orthophotos-p309.html',
 		},
-		date: '2024',
+		date: '2020-2025',
 		resolution: 20,
 		checked: '2026-11-12',
 		releaseDate: '2026-05-04',
@@ -96,32 +129,66 @@ export default defineTileRegion<EeItem, EeDownload>({
 
 		return sheetNumbers.map((nr) => ({ id: String(nr), nr }));
 	},
+	// After about 200 quick requests the server answers 429 and asks for up to 5 minutes' wait
+	// (December 2026), so every request uses PATIENT_RETRY.
 	downloadLimit: 2,
 	download: async (item, ctx) => {
-		const filename = await withRetry(() => getLatestFilename(item.nr), { maxAttempts: 3 });
-		if (!filename) {
+		const filenames = await withRetry(() => getFilenames(item.nr), PATIENT_RETRY);
+		if (filenames.length === 0) {
 			// Persist a `.skip` marker — the API result for this sheet won't change between runs.
 			writeFileSync(ctx.skipDest, '');
 			return 'empty';
 		}
 
-		const zipPath = ctx.tempFile(join(ctx.tempDir, `${item.id}.zip`));
-		const url = `${DL_BASE}&kaardiruut=${item.nr}&andmetyyp=ortofoto_eesti_rgb&f=${filename}`;
+		const rasters: string[] = [];
+		let complete = false;
+		for (const [i, filename] of filenames.slice(0, MAX_FLIGHTS).entries()) {
+			const base = join(ctx.tempDir, `${item.id}_${i}`);
+			const zipPath = ctx.tempFile(`${base}.zip`);
+			const url = `${DL_BASE}&kaardiruut=${item.nr}&andmetyyp=ortofoto_eesti_rgb&f=${filename}`;
+			await withRetry(() => downloadFile(url, zipPath), PATIENT_RETRY);
 
-		await withRetry(() => downloadFile(url, zipPath), { maxAttempts: 3 });
+			const extractDir = ctx.tempFile(`${base}_extract`);
+			await extractZipFile(zipPath, extractDir);
+			safeRm(zipPath);
+			const tifFile = readdirSync(extractDir).find((f) => f.endsWith('.tif'));
+			if (!tifFile) throw new Error(`No .tif found in ${filename}`);
+			// The files' own mask also marks dark shadows in forests as transparent. Without it, the area
+			// the flight doesn't cover is plain black.
+			const vrtPath = ctx.tempFile(`${base}.vrt`);
+			await runCommand('gdal_translate', ['-q', '-of', 'VRT', '-mask', 'none', join(extractDir, tifFile), vrtPath]);
+			rasters.push(vrtPath);
 
-		return { zipPath, nr: item.nr };
+			const fill = await measureBorderFill(vrtPath, `${base}_sample`);
+			complete = fill !== undefined && fill < COMPLETE_LIMIT;
+			if (complete) break;
+		}
+
+		return { rasters, complete, nr: item.nr };
 	},
-	convert: async (data, ctx) => {
-		const extractDir = ctx.tempFile(join(ctx.tempDir, `${data.nr}_extract`));
-		await extractZipFile(data.zipPath, extractDir);
-
-		// Find the .tif file in the extracted directory
-		const tifFile = readdirSync(extractDir).find((f) => f.endsWith('.tif'));
-		if (!tifFile) throw new Error(`No .tif found in ZIP for sheet ${data.nr}`);
-		const tifPath = join(extractDir, tifFile);
-
-		await runMosaicTile(tifPath, ctx.dest, { maxZoom: ctx.maxZoom, crs: '3301' });
+	convert: async ({ rasters, complete, nr }, ctx) => {
+		const options = { maxZoom: ctx.maxZoom, crs: '3301' };
+		if (rasters.length === 1) {
+			await runMosaicTile(rasters[0], ctx.dest, { ...options, border: complete ? 'mask-none' : 'mask-black' });
+			return;
+		}
+		const masked: string[] = [];
+		for (const [i, raster] of rasters.entries()) {
+			if (complete && i === rasters.length - 1) {
+				// Nothing to mask, which saves half a minute; compositing only needs an alpha band.
+				const path = ctx.tempFile(join(ctx.tempDir, `${nr}_${i}_opaque.vrt`));
+				const bands = ['-b', '1', '-b', '2', '-b', '3', '-b', 'mask', '-colorinterp_4', 'alpha'];
+				await runCommand('gdal_translate', ['-q', '-of', 'VRT', ...bands, raster, path]);
+				masked.push(path);
+			} else {
+				const path = ctx.tempFile(join(ctx.tempDir, `${nr}_${i}_masked.tif`));
+				await maskFillFile(raster, path, { ...BORDER_FILL_OPTIONS, fills: ['black'] });
+				masked.push(path);
+			}
+		}
+		const composite = ctx.tempFile(join(ctx.tempDir, `${nr}_composite.tif`));
+		await compositeRastersWithAlpha(masked.reverse(), composite, { creationOptions: COMPOSITE_CO });
+		await runMosaicTile(composite, ctx.dest, { ...options, border: 'mask-none' });
 	},
 	minFiles: 2000,
 });

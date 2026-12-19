@@ -14,11 +14,13 @@ import {
 } from '../lib/index.ts';
 
 /**
- * The INSPIRE feed serves the 2nd cycle of the orthophoto mosaic (2020–2022, 20 cm). A 3rd cycle
- * exists (2023–2025, 15 cm, EPSG:5514: six archives `Ortofoto_<year>_<part>_rgb_<n>.zip` in
- * https://opendata.skgeodesy.sk/static/Ortofotomozaika_SR/3_cyklus_2023-2025/, about 920 GB), but
- * it has "© GKÚ, NLC" and the year printed into the imagery as a repeating watermark, so we keep
- * the clean 2nd cycle (decided November 2026).
+ * The INSPIRE feed serves the newest complete cycle of the orthophoto mosaic under the same
+ * addresses: since September 2026 the 3rd one (2023 in the west, 2024 in the centre, 2025 in the
+ * east; 15 cm, about 1.1 TB), before that the 2nd (2020–2022, 20 cm).
+ *
+ * Both cycles have a faint "© GKÚ, NLC" and the year printed into the imagery as a repeating
+ * watermark, so there is no clean version to prefer (checked December 2026). Earlier cycles:
+ * https://www.skgeodesy.sk/geoportal-en/zbgis/orthophotomosaic
  */
 const ATOM_URL = 'https://inspirews.skgeodesy.sk/atom/7efad194-3006-408f-9e6c-c06dc79703bd_dataFeed.atom';
 
@@ -55,6 +57,7 @@ export default defineTileRegion<SkItem, { tifPath: string }>({
 			'Images are unnecessarily packed into container files, such as ZIP.',
 			'Filenames do not follow a positional naming convention.',
 			'License requires attribution.',
+			'The imagery has a faint, repeating watermark (© GKÚ, NLC and the year).',
 		],
 		entries: ['result'],
 		license: {
@@ -66,9 +69,9 @@ export default defineTileRegion<SkItem, { tifPath: string }>({
 			name: 'GKÚ',
 			url: 'https://rpi.gov.sk/metadata/3b046df1-7867-4377-b15b-6ae6bac999da',
 		},
-		date: '2020-2022',
-		resolution: 20,
-		checked: '2026-11-12',
+		date: '2023-2025',
+		resolution: 15,
+		checked: '2026-12-19',
 		releaseDate: '2026-03-28',
 		// Clips the imagery at the national border. The black and lossy white fill outside Slovakia is
 		// removed by `border: 'mask-both'`, which also takes its near-white fringe (#59, #79).

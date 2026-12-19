@@ -13,4 +13,5 @@ export {
 	runSshCommand,
 } from './commands.ts';
 export { runRegions, type RegionFailure } from './regions.ts';
+export { startRunReport, STATUS_DIR, type RunReporter, type RunState, type RunStatus } from './status.ts';
 export { formatUnknownRegionError, runTask, type TaskContext } from './tasks.ts';

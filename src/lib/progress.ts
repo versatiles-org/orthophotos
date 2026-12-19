@@ -36,6 +36,24 @@ export interface Progress {
 	done(): void;
 }
 
+/** The state of a progress bar at one moment. */
+export interface ProgressSnapshot {
+	done: number;
+	total: number;
+	/** Seconds left at the average speed so far; undefined until something is done. */
+	secondsLeft?: number;
+}
+
+let progressListener: ((snapshot: ProgressSnapshot) => void) | undefined;
+
+/**
+ * Calls `listener` whenever a bar with `report: true` is drawn (at most once per second), so that
+ * `./run.sh` can save the progress for `npm run workers`. `undefined` removes the listener.
+ */
+export function setProgressListener(listener: ((snapshot: ProgressSnapshot) => void) | undefined): void {
+	progressListener = listener;
+}
+
 export interface ProgressOptions {
 	/** Labels to display, in order. */
 	labels: string[];
@@ -45,6 +63,13 @@ export interface ProgressOptions {
 	logInterval?: number;
 	/** Emit OSC 9;4 terminal progress sequences (for tab/titlebar progress). Default: false. */
 	terminalProgress?: boolean;
+	/**
+	 * Items that were finished before this run, per label. They count as done, but not as work of
+	 * this run, so the ETA of a resumed run is right. `total` includes them.
+	 */
+	initial?: Record<string, number>;
+	/** Whether this bar stands for the running task and is passed to `setProgressListener`. Default: false. */
+	report?: boolean;
 	/** Title prefix shown in the terminal window title (e.g., region code). Only used when terminalProgress is true. */
 	title?: string;
 }
@@ -52,7 +77,8 @@ export interface ProgressOptions {
 export function createProgress(total: number, options: ProgressOptions): Progress {
 	const { labels, barWidth = 30, logInterval = 100, terminalProgress = false } = options;
 	const counts = new Map<string, number>();
-	for (const l of labels) counts.set(l, 0);
+	for (const l of labels) counts.set(l, options.initial?.[l] ?? 0);
+	const initiallyDone = [...counts.values()].reduce((sum, n) => sum + n, 0);
 
 	const startTime = performance.now();
 	const isTTY = process.stderr.isTTY ?? false;
@@ -62,11 +88,11 @@ export function createProgress(total: number, options: ProgressOptions): Progres
 		for (const v of counts.values()) done += v;
 		const remaining = total - done;
 		const elapsedMs = performance.now() - startTime;
-		const avgMs = done > 0 ? elapsedMs / done : 0;
-		const etaSec = (avgMs * remaining) / 1000;
+		const doneNow = done - initiallyDone;
+		const secondsLeft = doneNow > 0 ? ((elapsedMs / doneNow) * remaining) / 1000 : undefined;
 		const percent = total > 0 ? Math.min(done / total, 1) * 100 : 0;
-		const eta = done > 0 ? formatDuration(etaSec) : '';
-		return { done, percent, eta };
+		const eta = secondsLeft === undefined ? '' : formatDuration(secondsLeft);
+		return { done, percent, eta, secondsLeft };
 	}
 
 	function render(): string {
@@ -157,8 +183,15 @@ export function createProgress(total: number, options: ProgressOptions): Progres
 		drawNow();
 	}
 
+	function notifyListener() {
+		if (!options.report) return;
+		const { done, secondsLeft } = getState();
+		progressListener?.({ done, total, secondsLeft });
+	}
+
 	function drawNow() {
 		lastDrawTime = performance.now();
+		notifyListener();
 		const line = render();
 		if (isTTY) {
 			// \x1b[K clears from cursor to end of line, so shorter re-renders don't
@@ -192,6 +225,7 @@ export function createProgress(total: number, options: ProgressOptions): Progres
 				clearTimeout(pendingTimer);
 				pendingTimer = null;
 			}
+			notifyListener();
 			clearTerminal();
 			if (isTTY) process.stderr.write(`\r\x1b[K`);
 			const stats = labels.map((l) => `${counts.get(l) ?? 0} ${l}`).join(', ');

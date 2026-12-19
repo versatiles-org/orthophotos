@@ -16,6 +16,7 @@ npm run format:check       # Check formatting without modifying
 
 ./run.sh <region> <tasks>         # Run pipeline tasks for a region
 npm run build:stats               # Probe the remote region files into data/region-stats.json (needs SSH)
+npm run workers                   # Show what the build servers in config.env are doing (read-only, via SSH)
 npm run build:status              # Scan regions, validate status, export JSON
 npm run build:country-masks       # Build data/masks/ from OSM country borders, see docs/country-masks.md
 npm run build:quality-zones -- <osm.versatiles>  # Build the settlement-proximity PNG, see docs/quality-zones.md
@@ -55,6 +56,7 @@ Task spec supports: numbers (`2`), names (`fetch`), ranges (`1-3`), comma lists 
   - `src/regions/` - Region definitions (metadata + fetch pipeline steps)
   - `src/server/` - VPL generation, frontend download
   - `src/country-masks/` - Builds the country masks in `data/masks/`
+  - `src/workers/` - Overview of the build servers, from the status files that `src/run/status.ts` writes to `<dir_data>/.status/`
   - `src/status/` - Region scanning, status checking, GeoJSON loading
   - `src/lib/` - Utilities (command exec, retry, fs helpers, framework, validators, pipeline, progress)
 - `data/` - NUTS TopoJSON reference data, and country masks in `masks/`
@@ -72,6 +74,7 @@ Environment variables loaded from `config.env`, accessed via `getConfig()` from 
 - `dir_data` - Directory for large datasets and outputs (required)
 - `dir_temp` - Directory for temporary processing files (required)
 - `ssh_host`, `ssh_port`, `ssh_id`, `ssh_dir` - Remote storage SSH connection and base path (optional, required for merge + server)
+- `workers` - SSH addresses of build servers for `npm run workers` (optional)
 
 ### Region Statuses
 

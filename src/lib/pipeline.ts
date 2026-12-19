@@ -130,6 +130,7 @@ interface StageDescriptor {
 }
 
 interface PipelineOptions {
+	/** Progress bar over all items, plus the ones finished before (`initial`), which aren't in `items`. */
 	progress?: ProgressOptions;
 	/** Log errors immediately when they occur. Default: true */
 	logErrors?: boolean;
@@ -160,9 +161,11 @@ class PipelineBuilder<T> {
 	private async execute(): Promise<void> {
 		const { items, stages, options } = this;
 
+		const initiallyDone = Object.values(options.progress?.initial ?? {}).reduce((sum, n) => sum + n, 0);
+
 		if (items.length === 0) {
 			if (options.progress) {
-				const progress = createProgress(0, options.progress);
+				const progress = createProgress(initiallyDone, options.progress);
 				progress.done();
 			}
 			return;
@@ -170,7 +173,7 @@ class PipelineBuilder<T> {
 
 		if (stages.length === 0) return;
 
-		const progress = options.progress ? createProgress(items.length, options.progress) : undefined;
+		const progress = options.progress ? createProgress(items.length + initiallyDone, options.progress) : undefined;
 
 		// Create channels: one between each pair of stages, plus input channel
 		const channels: BoundedChannel<unknown>[] = [];

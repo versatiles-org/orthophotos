@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { getConfig } from './config.ts';
+import { getConfig, parseWorkers } from './config.ts';
 
 test('getConfig - dirData is set from env', () => {
 	const config = getConfig();
@@ -26,5 +26,20 @@ test('getConfig - ssh is undefined when ssh_host is not set', () => {
 	const config = getConfig();
 	if (!process.env['ssh_host']) {
 		expect(config.ssh).toBeUndefined();
+	}
+});
+
+test('parseWorkers - splits addresses and folders', () => {
+	expect(parseWorkers('')).toEqual([]);
+	expect(parseWorkers(' root@a.example.org, b:/srv/ortho\nroot@192.0.2.1 ')).toEqual([
+		{ address: 'root@a.example.org', dir: 'orthophotos' },
+		{ address: 'b', dir: '/srv/ortho' },
+		{ address: 'root@192.0.2.1', dir: 'orthophotos' },
+	]);
+});
+
+test('parseWorkers - rejects what could be an ssh option or a shell command', () => {
+	for (const entry of ['-oProxyCommand=x', 'root@-x', "a:/b';id", 'a:$(id)', 'a;id', 'a:']) {
+		expect(() => parseWorkers(entry)).toThrow('Invalid entry');
 	}
 });

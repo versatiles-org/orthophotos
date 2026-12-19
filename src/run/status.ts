@@ -1,0 +1,138 @@
+/**
+ * Saves what a run of `./run.sh` is doing to `<dir_data>/.status/<pid>.json`, for `npm run workers`.
+ *
+ * A build must never stop because of its status file, so errors while writing it are only reported once.
+ */
+
+import { mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { safeRm, setProgressListener } from '../lib/index.ts';
+import { TASK_NUMBER_TO_NAME } from './tasks.constants.ts';
+
+/** Folder of the status files in `dir_data`. `src/workers/probe.sh` reads it, too. */
+export const STATUS_DIR = '.status';
+
+/** Progress is saved at most this often. */
+const SAVE_INTERVAL_MS = 10_000;
+
+/** `stopped`: ended before it was finished, e.g. with Ctrl+C. A crashed process leaves `running` behind. */
+export type RunState = 'running' | 'finished' | 'failed' | 'stopped';
+
+/** All times are milliseconds since 1970. */
+export interface RunStatus {
+	state: RunState;
+	startedAt: number;
+	updatedAt: number;
+	/** The running region, or the last one. */
+	region?: string;
+	/** Regions after the running one. */
+	waiting: number;
+	/** Name of the running task, e.g. `fetch`. */
+	task?: string;
+	done?: number;
+	total?: number;
+	/** When `done` last changed, or the task started. */
+	progressAt?: number;
+	/** Estimated end of the running task. */
+	finishesAt?: number;
+	/** Regions of the batch that failed so far. */
+	failed: string[];
+}
+
+export interface RunReporter {
+	startRegion(region: string, waiting: number): void;
+	startTask(taskNumber: number): void;
+	failRegion(region: string): void;
+	end(state: RunState): void;
+}
+
+/** Whether a process with this ID exists, including those of other users. */
+function isAlive(pid: number): boolean {
+	try {
+		process.kill(pid, 0);
+		return true;
+	} catch (err) {
+		return (err as NodeJS.ErrnoException).code === 'EPERM';
+	}
+}
+
+/**
+ * Starts reporting this process. Removes the status files of earlier runs that have ended, so the
+ * result of the last run stays visible until the next one starts.
+ */
+export function startRunReport(dirData: string): RunReporter {
+	const dir = join(dirData, STATUS_DIR);
+	const path = join(dir, `${process.pid}.json`);
+	const status: RunStatus = { state: 'running', startedAt: Date.now(), updatedAt: 0, waiting: 0, failed: [] };
+	let warned = false;
+
+	const attempt = (action: () => void): void => {
+		try {
+			action();
+		} catch (err) {
+			if (!warned) console.warn(`Could not save the status for "npm run workers": ${String(err)}`);
+			warned = true;
+		}
+	};
+
+	const save = (): void => {
+		status.updatedAt = Date.now();
+		attempt(() => {
+			// Renamed into place, so nobody reads half a file.
+			writeFileSync(`${path}.tmp`, JSON.stringify(status) + '\n');
+			renameSync(`${path}.tmp`, path);
+		});
+	};
+
+	attempt(() => {
+		mkdirSync(dir, { recursive: true });
+		for (const file of readdirSync(dir)) {
+			const pid = Number(/^(\d+)\.json(\.tmp)?$/.exec(file)?.[1]);
+			if (pid && !isAlive(pid)) safeRm(join(dir, file));
+		}
+	});
+	save();
+
+	setProgressListener(({ done, total, secondsLeft }) => {
+		const now = Date.now();
+		// The first progress and the first estimate are worth knowing at once.
+		const isNews = status.total === undefined || (status.finishesAt === undefined && secondsLeft !== undefined);
+		if (status.done !== done) status.progressAt = now;
+		status.done = done;
+		status.total = total;
+		status.finishesAt = secondsLeft === undefined ? undefined : now + Math.round(secondsLeft * 1000);
+		if (isNews || done >= total || now - status.updatedAt >= SAVE_INTERVAL_MS) save();
+	});
+
+	const end = (state: RunState): void => {
+		if (status.state !== 'running') return;
+		status.state = state;
+		status.finishesAt = undefined;
+		save();
+	};
+
+	// Without a handler, Ctrl+C ends the process without the `exit` event.
+	process.once('SIGINT', () => process.exit(130));
+	process.once('SIGTERM', () => process.exit(143));
+	process.once('exit', () => end('stopped'));
+
+	const startTask = (task: string | undefined): void => {
+		Object.assign(status, { task, done: undefined, total: undefined, finishesAt: undefined, progressAt: Date.now() });
+		save();
+	};
+
+	return {
+		startRegion(region, waiting) {
+			Object.assign(status, { region, waiting });
+			startTask(undefined);
+		},
+		startTask(taskNumber) {
+			startTask(TASK_NUMBER_TO_NAME[taskNumber]);
+		},
+		failRegion(region) {
+			status.failed.push(region);
+			save();
+		},
+		end,
+	};
+}

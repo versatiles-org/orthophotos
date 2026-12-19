@@ -170,6 +170,10 @@ async function processTiles<T extends TileItem, D>(
 	const isSkipped = (item: T): boolean => existsSync(destFor(item)) || existsSync(skipDestFor(item));
 	const maxZoom = getMaxZoom(options.meta);
 
+	// Finished in an earlier run. Taken out here, so that they don't count as work of this run and
+	// the ETA is right from the start.
+	const open = ordered.filter((item) => !isSkipped(item));
+
 	const makeCtx = (item: T): { tileCtx: TileContext; runCleanup: () => void } => {
 		const cleanupPaths: string[] = [];
 		const tileCtx: TileContext = {
@@ -195,8 +199,17 @@ async function processTiles<T extends TileItem, D>(
 
 	const { download, convert } = options;
 	let failedDownloads = 0;
-	await pipeline(ordered, { progress: { labels: [...LABELS], terminalProgress: true, title: options.name } })
+	await pipeline(open, {
+		progress: {
+			labels: [...LABELS],
+			initial: { skipped: ordered.length - open.length },
+			terminalProgress: true,
+			title: options.name,
+			report: true,
+		},
+	})
 		.map(dlConcurrency, async (item: T) => {
+			// Again, because two items can share an ID.
 			if (isSkipped(item)) return skip('skipped');
 			const { tileCtx, runCleanup } = makeCtx(item);
 			try {

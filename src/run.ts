@@ -26,9 +26,14 @@ import {
 	runRegions,
 	runSshCommand,
 	runTask,
+	startRunReport,
+	type RunReporter,
 	type TaskContext,
 } from './run/index.ts';
 import { getAllRegionMetadata, getRegionPipeline } from './regions/index.ts';
+
+/** Saves the progress for `npm run workers`, from the moment the build starts. */
+let report: RunReporter | undefined;
 
 async function checkRemoteServer(): Promise<void> {
 	console.log('Checking remote server...');
@@ -79,23 +84,28 @@ async function main(): Promise<void> {
 
 	const ssh = getConfig().ssh;
 	const requestedTasks = args.tasks;
+	report = startRunReport(getConfig().dirData);
 
 	// In a batch, a failing region is reported and skipped (including its remaining tasks,
 	// so a failed fetch is never followed by merge or delete), and the batch goes on.
 	const failures = await runRegions(names, runRegion, (name, error) => {
 		console.error(`\nError in region ${name}: ${formatErrorChain(error)}`);
 		console.error('Continuing with the next region.');
+		report?.failRegion(name);
 	});
 
 	if (failures.length > 0) {
 		console.error(`\n${failures.length} of ${names.length} regions failed: ${failures.map((f) => f.name).join(', ')}`);
+		report.end('failed');
 		process.exit(1);
 	}
 
+	report.end('finished');
 	console.log('\nDone.');
 
 	async function runRegion(name: string): Promise<void> {
 		if (names.length > 1) console.log(`\n=== Region: ${name} ===`);
+		report?.startRegion(name, names.length - names.indexOf(name) - 1);
 
 		let tasks = [...requestedTasks];
 
@@ -120,6 +130,7 @@ async function main(): Promise<void> {
 
 		console.log(`Running tasks: ${tasks.join(' ')}`);
 		for (const taskNum of tasks) {
+			report?.startTask(taskNum);
 			await runTask(taskNum, ctx);
 		}
 	}
@@ -127,6 +138,7 @@ async function main(): Promise<void> {
 
 // Run main
 main().catch((error) => {
+	report?.end('failed');
 	console.error(`Error: ${formatErrorChain(error)}`);
 	process.exit(1);
 });

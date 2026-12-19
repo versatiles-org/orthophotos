@@ -8,6 +8,15 @@ export interface Config {
 	ssh?: SshConfig;
 	/** S3 credentials of the Copernicus Data Space Ecosystem, for the satellite pipeline. */
 	cdse?: CdseConfig;
+	/** Build servers for `npm run workers`. */
+	workers: WorkerConfig[];
+}
+
+export interface WorkerConfig {
+	/** SSH address, e.g. `root@worker-1.example.org`. */
+	address: string;
+	/** Folder of the orthophotos checkout on the server, absolute or relative to the home folder. */
+	dir: string;
 }
 
 export interface CdseConfig {
@@ -34,6 +43,23 @@ function getOptionalEnv(name: string): string | undefined {
 	return process.env[name];
 }
 
+/**
+ * Parses the setting `workers`: SSH addresses separated by spaces or commas, each with an optional
+ * folder of the checkout (`root@host:/path`). Without one it's `orthophotos` in the home folder.
+ */
+export function parseWorkers(value: string): WorkerConfig[] {
+	return value
+		.split(/[\s,]+/)
+		.filter(Boolean)
+		.map((entry) => {
+			// The address and the folder end up in an ssh command, so only harmless characters may pass.
+			const match = /^((?:\w[\w.-]*@)?\w[\w.-]*)(?::([\w/][\w./-]*))?$/.exec(entry);
+			if (!match)
+				throw new Error(`Invalid entry in "workers": ${JSON.stringify(entry)}. Use user@host or user@host:/path.`);
+			return { address: match[1], dir: match[2] ?? 'orthophotos' };
+		});
+}
+
 let cachedConfig: Config | undefined;
 
 export function getConfig(): Config {
@@ -42,6 +68,7 @@ export function getConfig(): Config {
 	cachedConfig = {
 		dirData: getRequiredEnv('dir_data'),
 		dirTemp: getRequiredEnv('dir_temp'),
+		workers: parseWorkers(getOptionalEnv('workers') ?? ''),
 	};
 
 	const sshHost = getOptionalEnv('ssh_host');

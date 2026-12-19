@@ -34,7 +34,13 @@ export { extractZipFile, safeRm } from './fs.ts';
 export { pipeline, skip, type Skip } from './pipeline.ts';
 export { getQualityMapPath, QUALITY_MAP_FILE, requireQualityMap } from './quality-map.ts';
 export { defineTileRegion, type TileContext, type TileInitContext, type TileItem } from './process_tiles.ts';
-export { createProgress, type Progress, type ProgressOptions } from './progress.ts';
+export {
+	createProgress,
+	setProgressListener,
+	type Progress,
+	type ProgressOptions,
+	type ProgressSnapshot,
+} from './progress.ts';
 export { fetchWithInterval, type FetchWithIntervalOptions } from './rate-limit.ts';
 export { listRemoteVersatilesFiles, type RemoteFile } from './remote-listing.ts';
 export {
@@ -89,7 +95,7 @@ export { runMosaicAssemble, runMosaicTile, type BorderFill } from './versatiles.
 // each subsystem's own index.ts so the directional dependency stays
 // `lib → status` / `lib → config` only at the barrel level.
 export { loadKnownRegions, type KnownRegion } from '../status/index.ts';
-export { getConfig } from './config.ts';
+export { getConfig, type WorkerConfig } from './config.ts';
 export {
 	BORDER_FILL_OPTIONS,
 	maskFill,

@@ -54,6 +54,7 @@ Before a large region runs for hours or days, tile a few neighbouring source ima
 
       Task 1 fetches and tiles, task 2 assembles and uploads, task 3 deletes the local files.
 
+- [ ] **Progress of the build servers.** `npm run workers` shows what each server is doing, when its task finishes, and whether a build crashed, see "Several build servers" in the [README](../README.md).
 - [ ] **Progress on the status page.** Run `npm run build:stats` now and then, and commit `data/region-stats.json`. The status page compares that listing with the code: a released region without a file on the storage box shows as "Outdated" (not rebuilt yet), and a region with a file as "Released", even before its `releaseDate` is set. Regions that stand for several parts, like `fr`, list their parts with their status in the row details and on the map. The rules are in `src/status/current.ts`.
 
 ## 6. Check and publish

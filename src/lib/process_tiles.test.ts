@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { type ProgressSnapshot, setProgressListener } from './progress.ts';
 import { MAX_ZOOM } from './constants.ts';
 import type { StepContext } from './framework.ts';
 import { defineTileRegion, MAX_FAILED_DOWNLOADS, orderTileIds } from './process_tiles.ts';
@@ -114,6 +115,29 @@ describe('defineTileRegion', () => {
 			minFiles: 0,
 		});
 		expect(seen).toEqual([19, 19]);
+	});
+
+	it('reports a resumed run with the finished items as already done', async () => {
+		const tilesDir = join(ctx.dataDir, 'tiles');
+		mkdirSync(tilesDir, { recursive: true });
+		writeFileSync(join(tilesDir, 'a.versatiles'), '');
+		writeFileSync(join(tilesDir, 'b.skip'), '');
+		const snapshots: ProgressSnapshot[] = [];
+		setProgressListener((snapshot) => snapshots.push(snapshot));
+		try {
+			await runTileRegion(ctx, {
+				name: 'test/resumed',
+				meta: baseMeta,
+				init: () => [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+				download: async () => ({}),
+				convert: async (_data, { dest }) => writeFileSync(dest, ''),
+				minFiles: 0,
+			});
+		} finally {
+			setProgressListener(undefined);
+		}
+		expect(snapshots[0]).toEqual({ done: 2, total: 3, secondsLeft: undefined });
+		expect(snapshots.at(-1)).toMatchObject({ done: 3, total: 3 });
 	});
 
 	it('skips existing dest files', async () => {

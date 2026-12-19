@@ -24,7 +24,8 @@
 		"test:coverage": "vitest run --coverage",
 		"test": "vitest run",
 		"typecheck": "npx tsc --noEmit",
-		"upgrade": "vrt deps-upgrade"
+		"upgrade": "vrt deps-upgrade",
+		"workers": "node --env-file=config.env --import tsx/esm src/workers.ts"
 	},
 	"dependencies": {
 		"fast-xml-parser": "^5.12.1",

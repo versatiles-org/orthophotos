@@ -212,7 +212,7 @@ export async function runScpUpload(localPath: string, remotePath: string): Promi
 	if (keyFile) scpArgs.push('-i', keyFile);
 
 	const totalMiB = Math.ceil(statSync(localPath).size / MIB);
-	const progress = createProgress(totalMiB, { labels: ['MiB uploaded'], logInterval: 1024 });
+	const progress = createProgress(totalMiB, { labels: ['MiB uploaded'], logInterval: 1024, report: true });
 	let reportedMiB = 0;
 	let finished = false;
 	function report(mib: number): void {

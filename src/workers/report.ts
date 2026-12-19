@@ -1,0 +1,94 @@
+/**
+ * Evaluates the output of `probe.sh`: what every build on a worker is doing.
+ */
+
+import type { RunStatus } from '../run/index.ts';
+
+export interface Build {
+	/** `crashed`: the process is gone, but its status still says it's running. */
+	state: RunStatus['state'] | 'crashed';
+	region?: string;
+	/** `upload` is the second half of the task `merge`. */
+	task?: string;
+	/** Share of the items of this task that are done, 0 to 1. */
+	progress?: number;
+	/** Estimated end of the task, in milliseconds since 1970. */
+	finishesAt?: number;
+	/** The finish time comes from counting files, not from the build itself. */
+	isRough?: boolean;
+	/** When the last item was finished, in milliseconds since 1970. */
+	progressAt?: number;
+	/** When the build ended, or last saved its status if it crashed. */
+	endedAt?: number;
+	/** Number of regions after this one. */
+	waiting: number;
+	failed: string[];
+}
+
+/** Regions a region pattern stands for, in the order they're built. */
+type ExpandPattern = (pattern: string) => string[];
+
+export function parseProbe(output: string, expandPattern: ExpandPattern): Build[] {
+	const lines = output
+		.split('\n')
+		.filter(Boolean)
+		.map((line) => line.split('\t'));
+	const rows = (type: string): string[][] => lines.filter((line) => line[0] === type).map((line) => line.slice(1));
+
+	const error = rows('error')[0];
+	if (error) throw new Error(error[0]);
+	const now = Number(rows('now')[0]?.[0]) * 1000;
+	if (!now) throw new Error('unexpected answer');
+
+	const running = new Map(rows('process').map(([pid, args]) => [pid, args ?? '']));
+	const statuses = new Map(rows('status').map(([pid, json]) => [pid, JSON.parse(json) as RunStatus]));
+	const files = new Map(rows('files').map(([pid, ...fields]) => [pid, fields]));
+
+	const builds: Build[] = [];
+	for (const [pid, args] of running) {
+		if (statuses.has(pid)) continue;
+		builds.push(fromFiles(args, files.get(pid), now, expandPattern));
+	}
+	for (const [pid, status] of statuses) builds.push(fromStatus(status, running.has(pid)));
+
+	// Ended builds only matter while nothing else is running.
+	const active = builds.filter((build) => build.state === 'running');
+	if (active.length > 0) return active;
+	return builds.sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0)).slice(0, 1);
+}
+
+function fromStatus(status: RunStatus, isRunning: boolean): Build {
+	const { region, waiting, failed, done, total, finishesAt, progressAt } = status;
+	const state = status.state === 'running' && !isRunning ? 'crashed' : status.state;
+	const hasProgress = done !== undefined && total !== undefined;
+	const build: Build = {
+		state,
+		region,
+		// Merging has no progress; as soon as there is one, the result is being uploaded.
+		task: status.task === 'merge' && hasProgress ? 'upload' : status.task,
+		progress: hasProgress && total > 0 ? done / total : undefined,
+		waiting,
+		failed,
+	};
+	if (state === 'running') return { ...build, finishesAt, progressAt };
+	return { ...build, endedAt: status.updatedAt };
+}
+
+/** A build that was started before status files existed: only its arguments and its files are known. */
+function fromFiles(args: string, fields: string[] | undefined, now: number, expandPattern: ExpandPattern): Build {
+	const names = expandPattern(args.split(' ')[0]);
+	const build: Build = { state: 'running', waiting: names.length - 1, failed: [] };
+	if (!fields) return { ...build, region: names.length === 1 ? names[0] : undefined };
+
+	const [region, task, ...numbers] = fields;
+	const [total, done, recent, seconds] = numbers.map(Number);
+	build.region = region;
+	build.task = task;
+	build.waiting = Math.max(0, names.length - names.indexOf(region) - 1);
+	if (task === 'fetch' && total > 0) {
+		build.progress = Math.min(1, done / total);
+		build.isRough = true;
+		if (recent > 0) build.finishesAt = now + (Math.max(0, total - done) / recent) * seconds * 1000;
+	}
+	return build;
+}

@@ -42,6 +42,7 @@ ssh_host=your.ssh.host        # Hostname for remote storage
 ssh_port=22                   # SSH port
 ssh_id=/root/.ssh/id           # Path to SSH private key
 ssh_dir=/path/to/remote/data   # Remote base directory for uploads
+workers="root@worker-1.example.org" # Optional: build servers for `npm run workers`
 ```
 
 ## Running the Pipeline
@@ -67,6 +68,18 @@ Task spec supports: numbers (`2`), names (`fetch`), ranges (`1-3`), comma lists 
 ./run.sh de/berlin 1-2       # Fetch and merge
 ./run.sh de/berlin all       # Full pipeline: fetch, merge, delete
 ```
+
+### Several build servers
+
+`npm run workers` shows what your build servers are doing and when they finish. List their SSH addresses, separated by spaces, as `workers` in the `config.env` of your local machine. If the checkout isn't in `~/orthophotos`, add its folder: `root@worker-1.example.org:/path/to/orthophotos`. Your SSH key must give access to the servers without a password.
+
+```
+WORKER    REGION       TASK   DONE  TASK FINISHES            THEN
+worker-1  fr/bretagne  fetch  64 %  today, 23:40             5 more regions
+worker-2  hr           fetch  31 %  crashed today, 18:02     –
+```
+
+The time is the end of the current task; merging and the waiting regions can't be estimated. A `~` marks a rough estimate for a build that was started before it could report its progress.
 
 Before rebuilding regions for a release, work through [docs/building-a-release.md](docs/building-a-release.md).
 
@@ -146,7 +159,7 @@ C["current.ts"]
 D["stats.ts"]
 E["regions.ts"]
 F["style.ts"]
-24["status.ts"]
+25["status.ts"]
 end
 15["build-quality-zones.ts"]
 subgraph 16["quality-zones"]
@@ -174,20 +187,27 @@ subgraph 1M["run"]
 1P["tasks.constants.ts"]
 1Q["commands.ts"]
 1R["regions.ts"]
-1S["tasks.ts"]
+1S["status.ts"]
+1T["tasks.ts"]
 end
-subgraph 1T["server"]
-1U["index.ts"]
-1V["availability.ts"]
-1W["vpl.ts"]
-1X["coastline.ts"]
-1Y["frontend.ts"]
+subgraph 1U["server"]
+1V["index.ts"]
+1W["availability.ts"]
+1X["vpl.ts"]
+1Y["coastline.ts"]
+1Z["frontend.ts"]
 end
-1Z["publish-hashes.ts"]
-20["publish-world-local.ts"]
-21["publish-world.ts"]
-22["run.ts"]
-23["status-check.ts"]
+20["publish-hashes.ts"]
+21["publish-world-local.ts"]
+22["publish-world.ts"]
+23["run.ts"]
+24["status-check.ts"]
+26["workers.ts"]
+subgraph 27["workers"]
+28["index.ts"]
+29["report.ts"]
+2A["table.ts"]
+end
 end
 1-->3
 1-->6
@@ -284,44 +304,53 @@ Y-->L
 1K-->N
 1L-->6
 1L-->1N
-1L-->1U
+1L-->1V
 1N-->1O
 1N-->1Q
 1N-->1R
 1N-->1S
+1N-->1T
 1O-->1P
 1Q-->6
 1S-->6
-1S-->1E
-1S-->1Q
 1S-->1P
-1U-->1V
-1U-->1X
-1U-->1Y
-1U-->1W
-1V-->6
-1V-->1E
+1T-->6
+1T-->1E
+1T-->1Q
+1T-->1P
 1V-->1W
-1W-->3
+1V-->1Y
+1V-->1Z
+1V-->1X
 1W-->6
 1W-->1E
 1W-->1X
+1X-->3
 1X-->6
+1X-->1E
+1X-->1Y
 1Y-->6
 1Z-->6
 20-->6
-20-->1N
-20-->1U
 21-->6
 21-->1N
-21-->1U
+21-->1V
 22-->6
-22-->1E
 22-->1N
+22-->1V
+23-->6
 23-->1E
-23-->8
+23-->1N
+24-->1E
+24-->8
+26-->6
+26-->1E
+26-->28
+28-->1N
+28-->29
+28-->2A
 
-class 0,2,5,7,16,1C,1D,1F,1M,1T subgraphs;
+class 0,2,5,7,16,1C,1D,1F,1M,1U,27 subgraphs;
 classDef subgraphs fill-opacity:0.1, fill:#888, color:#888, stroke:#888;
 ```
 

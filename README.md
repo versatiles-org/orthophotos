@@ -81,6 +81,15 @@ worker-2  hr           fetch  31 %  crashed today, 18:02     –
 
 The time is the end of the current task; merging and the waiting regions can't be estimated. A `~` marks a rough estimate for a build that was started before it could report its progress.
 
+Two more commands save logging in to the servers:
+
+```bash
+npm run workers update worker-1               # git pull and npm install
+npm run workers run worker-1 'fr/*' 1-2       # start a build in the tmux session "orthophotos"
+```
+
+Both refuse while the worker is busy. `run` also refuses if another worker is building one of the regions, or can't be reached to check that; `npm run workers -- run … --force` ignores an unreachable one. Task 3 can't be started this way, because it deletes the tiles: check the result first, then run it on the worker.
+
 Before rebuilding regions for a release, work through [docs/building-a-release.md](docs/building-a-release.md).
 
 ## Preview Server
@@ -204,8 +213,10 @@ end
 25["workers.ts"]
 subgraph 26["workers"]
 27["index.ts"]
-28["report.ts"]
-29["table.ts"]
+28["command.ts"]
+29["report.ts"]
+2A["ssh.ts"]
+2B["table.ts"]
 end
 end
 1-->3
@@ -303,6 +314,7 @@ Y-->L
 1J-->1G
 1K-->6
 1K-->1N
+1K-->1F
 1K-->1H
 1K-->1G
 1N-->1P
@@ -332,7 +344,6 @@ Y-->L
 20-->1E
 20-->1T
 21-->6
-21-->1N
 21-->1E
 22-->1N
 22-->8
@@ -341,10 +352,14 @@ Y-->L
 23-->8
 25-->6
 25-->1N
+25-->1E
 25-->27
 27-->1E
 27-->28
 27-->29
+27-->2A
+27-->2B
+28-->1E
 
 class 0,2,5,7,16,1D,1L,1M,1O,1S,26 subgraphs;
 classDef subgraphs fill-opacity:0.1, fill:#888, color:#888, stroke:#888;

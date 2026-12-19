@@ -22,6 +22,8 @@ export interface Build {
 	endedAt?: number;
 	/** Number of regions after this one. */
 	waiting: number;
+	/** IDs of the regions a running build still works on, including this one. */
+	remaining?: string[];
 	failed: string[];
 }
 
@@ -35,8 +37,6 @@ export function parseProbe(output: string, expandPattern: ExpandPattern): Build[
 		.map((line) => line.split('\t'));
 	const rows = (type: string): string[][] => lines.filter((line) => line[0] === type).map((line) => line.slice(1));
 
-	const error = rows('error')[0];
-	if (error) throw new Error(error[0]);
 	const now = Number(rows('now')[0]?.[0]) * 1000;
 	if (!now) throw new Error('unexpected answer');
 
@@ -49,12 +49,22 @@ export function parseProbe(output: string, expandPattern: ExpandPattern): Build[
 		if (statuses.has(pid)) continue;
 		builds.push(fromFiles(args, files.get(pid), now, expandPattern));
 	}
-	for (const [pid, status] of statuses) builds.push(fromStatus(status, running.has(pid)));
+	for (const [pid, status] of statuses) {
+		const build = fromStatus(status, running.has(pid));
+		if (build.state === 'running') build.remaining = getRemaining(running.get(pid)!, build.region, expandPattern);
+		builds.push(build);
+	}
 
 	// Ended builds only matter while nothing else is running.
 	const active = builds.filter((build) => build.state === 'running');
 	if (active.length > 0) return active;
 	return builds.sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0)).slice(0, 1);
+}
+
+/** The regions of a build from the running one on; all of them if it isn't known which one is running. */
+function getRemaining(args: string, region: string | undefined, expandPattern: ExpandPattern): string[] {
+	const names = expandPattern(args.split(' ')[0]);
+	return region === undefined ? names : names.slice(Math.max(0, names.indexOf(region)));
 }
 
 function fromStatus(status: RunStatus, isRunning: boolean): Build {
@@ -77,14 +87,15 @@ function fromStatus(status: RunStatus, isRunning: boolean): Build {
 /** A build that was started before status files existed: only its arguments and its files are known. */
 function fromFiles(args: string, fields: string[] | undefined, now: number, expandPattern: ExpandPattern): Build {
 	const names = expandPattern(args.split(' ')[0]);
-	const build: Build = { state: 'running', waiting: names.length - 1, failed: [] };
+	const build: Build = { state: 'running', waiting: names.length - 1, failed: [], remaining: names };
 	if (!fields) return { ...build, region: names.length === 1 ? names[0] : undefined };
 
 	const [region, task, ...numbers] = fields;
 	const [total, done, recent, seconds] = numbers.map(Number);
 	build.region = region;
 	build.task = task;
-	build.waiting = Math.max(0, names.length - names.indexOf(region) - 1);
+	build.remaining = getRemaining(args, region, expandPattern);
+	build.waiting = build.remaining.length - 1;
 	if (task === 'fetch' && total > 0) {
 		build.progress = Math.min(1, done / total);
 		build.isRough = true;

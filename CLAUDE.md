@@ -15,6 +15,8 @@ npm run format             # Auto-format with Prettier
 npm run format:check       # Check formatting without modifying
 
 ./run.sh <region> <tasks>         # Run pipeline tasks for a region
+npm run workers update <worker>   # git pull + npm install on an idle build server
+npm run workers run <worker> <region> <tasks>  # Start a build there in tmux (tasks 1-2 only)
 npm run status:fetch              # Probe the remote region files into data/region-stats.json (needs SSH)
 npm run workers                   # Show what the build servers in config.env are doing (read-only, via SSH)
 npm run status:build              # Scan regions, validate status, export JSON
@@ -57,7 +59,7 @@ Task spec supports: numbers (`2`), names (`fetch`), ranges (`1-3`), comma lists 
   - `src/regions/` - Region definitions (metadata + fetch pipeline steps)
   - `src/server/` - VPL generation, frontend download
   - `src/country-masks/` - Builds the country masks in `data/masks/`
-  - `src/workers/` - Overview of the build servers, from the status files that `src/run/status.ts` writes to `<dir_data>/.status/`
+  - `src/workers/` - Overview and control of the build servers: shell scripts sent over SSH, and the status files that `src/run/status.ts` writes to `<dir_data>/.status/`
   - `src/status/` - Region scanning, status checking, GeoJSON loading
   - `src/lib/` - Utilities (command exec, retry, fs helpers, framework, validators, pipeline, progress)
 - `data/` - NUTS TopoJSON reference data, and country masks in `masks/`

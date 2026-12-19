@@ -2,18 +2,40 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { getWorkerName } from './index.ts';
+import { findWorker, getWorkerName } from './index.ts';
+import { loadScript, runScript } from './ssh.ts';
 
-const PROBE = fileURLToPath(new URL('./probe.sh', import.meta.url));
-const probe = (dir: string) => execFileSync('sh', [PROBE, dir], { encoding: 'utf-8' });
+const probe = (dir: string) => execFileSync('sh', ['-s', '--', dir], { encoding: 'utf-8', input: loadScript('probe') });
 
 describe('getWorkerName', () => {
 	it('shortens host names, but not IP addresses', () => {
 		expect(getWorkerName('root@worker-1.example.org')).toBe('worker-1');
 		expect(getWorkerName('worker-1')).toBe('worker-1');
 		expect(getWorkerName('root@192.0.2.1')).toBe('192.0.2.1');
+	});
+});
+
+describe('findWorker', () => {
+	const worker = (address: string) => ({ address, dir: 'orthophotos' });
+	const workers = [worker('root@a.example.org'), worker('root@b.example.org'), worker('root@b.example.com')];
+
+	it('finds a worker by name or address', () => {
+		expect(findWorker(workers, 'a')).toBe(workers[0]);
+		expect(findWorker(workers, 'root@a.example.org')).toBe(workers[0]);
+	});
+
+	it('refuses unknown and ambiguous workers', () => {
+		expect(() => findWorker(workers, 'c')).toThrow('Unknown worker "c". The workers in config.env are: a, b, b');
+		expect(() => findWorker(workers, 'b')).toThrow('Several workers');
+		expect(() => findWorker(workers, 'root@b.example.com')).toThrow('Several workers');
+	});
+});
+
+describe('runScript', () => {
+	it('refuses arguments that would end the quotes', () => {
+		const worker = { address: 'a', dir: 'orthophotos' };
+		expect(() => runScript(worker, 'start', { args: ["x'; id; '"], timeoutSeconds: 1 })).toThrow('quote');
 	});
 });
 
@@ -32,7 +54,7 @@ describe('probe.sh', () => {
 
 	it('explains a missing checkout or configuration', () => {
 		const dir = mkdtempSync(join(tmpdir(), 'probe-'));
-		expect(probe(join(dir, 'none'))).toBe(`error\tno folder "${join(dir, 'none')}"\n`);
-		expect(probe(dir)).toBe('error\tno dir_data in config.env\n');
+		expect(() => probe(join(dir, 'none'))).toThrow(`no folder "${join(dir, 'none')}"`);
+		expect(() => probe(dir)).toThrow('no dir_data in config.env');
 	});
 });

@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import { findStartProblem, parseCommand } from './command.ts';
+import type { Build } from './report.ts';
+
+const parse = (line: string) => parseCommand(line.split(' ').filter(Boolean));
+
+describe('parseCommand', () => {
+	it('reads the commands', () => {
+		expect(parse('')).toEqual({ name: 'status' });
+		expect(parse('--help')).toEqual({ name: 'help' });
+		expect(parse('update a')).toEqual({ name: 'update', worker: 'a' });
+		expect(parse('run a fr/* 1-2')).toEqual({
+			name: 'run',
+			worker: 'a',
+			region: 'fr/*',
+			tasks: [1, 2],
+			force: false,
+		});
+		expect(parse('run a hr fetch --force')).toMatchObject({ tasks: [1], force: true });
+	});
+
+	it.each(['all', '3', '1-3', 'delete', 'fetch,2-3'])('refuses to delete tiles with "%s"', (tasks) => {
+		expect(() => parse(`run a hr ${tasks}`)).toThrow('Task 3 deletes');
+	});
+
+	it.each(['update', 'update a b', 'update a --force', 'run a hr', 'run a fr/x fr/y 1', 'stop a', 'run a hr 1 --foo'])(
+		'rejects "%s"',
+		(line) => {
+			expect(() => parse(line)).toThrow('Usage:');
+		},
+	);
+
+	it('rejects region names that could be shell code', () => {
+		expect(() => parse("run a hr';id 1")).toThrow('Invalid region name');
+	});
+});
+
+describe('findStartProblem', () => {
+	const running = (...remaining: string[]): Build => ({
+		state: 'running',
+		region: remaining[0],
+		waiting: remaining.length - 1,
+		failed: [],
+		remaining,
+	});
+	const idle = { name: 'a', builds: [] };
+	const check = (others: Parameters<typeof findStartProblem>[0], regions: string[], force = false) =>
+		findStartProblem([idle, ...others], 'a', regions, force);
+
+	it('allows an idle worker, also after a build that ended', () => {
+		const crashed: Build = { state: 'crashed', region: 'hr', waiting: 0, failed: [] };
+		expect(check([{ name: 'b', builds: [running('ee')] }], ['hr'])).toBeUndefined();
+		expect(check([{ name: 'b', builds: [crashed] }], ['hr'])).toBeUndefined();
+		expect(findStartProblem([{ name: 'a', builds: [crashed] }], 'a', ['hr'], false)).toBeUndefined();
+	});
+
+	it('refuses a busy or unreachable worker, even with force', () => {
+		expect(findStartProblem([{ name: 'a', builds: [running('ee')] }], 'a', ['hr'], true)).toBe('a is busy with ee');
+		expect(findStartProblem([{ name: 'a', builds: [], error: 'not reachable' }], 'a', ['hr'], true)).toBe(
+			'a: not reachable',
+		);
+	});
+
+	it('refuses a region another worker is building or will build, even with force', () => {
+		const other = { name: 'b', builds: [running('de/b', 'de/c')] };
+		expect(check([other], ['de/a', 'de/b', 'de/c'], true)).toContain('b is already building de/b, de/c');
+		expect(check([other], ['de/a'])).toBeUndefined();
+	});
+
+	it('refuses if another worker cannot be asked, unless forced', () => {
+		const other = { name: 'b', builds: [], error: 'not reachable: timeout' };
+		expect(check([other], ['hr'])).toContain('b: not reachable: timeout');
+		expect(check([other], ['hr'], true)).toBeUndefined();
+	});
+});

@@ -17,11 +17,10 @@ import { mkdirSync } from 'node:fs';
 import { formatErrorChain, getConfig, QUALITY_MAP_ENABLED, requireQualityMap } from './lib/index.ts';
 import {
 	checkRequiredCommands,
-	expandRegionPattern,
-	formatUnknownRegionError,
 	getHelpText,
 	parseArgs,
 	remoteFileExists,
+	resolveRegionNames,
 	runRegions,
 	runSshCommand,
 	runTask,
@@ -29,7 +28,6 @@ import {
 	type RunReporter,
 	type TaskContext,
 } from './run/index.ts';
-import { getAllRegionMetadata, getRegionPipeline } from './regions/index.ts';
 
 /** Saves the progress for `npm run workers`, from the moment the build starts. */
 let report: RunReporter | undefined;
@@ -56,16 +54,7 @@ async function main(): Promise<void> {
 		process.exit(0);
 	}
 
-	// Resolve the region pattern against the registry. Single names stay as-is;
-	// glob patterns like "fr/*" expand to every matching registered ID.
-	const allIds = [...getAllRegionMetadata().keys()];
-	const names = expandRegionPattern(args.name, allIds);
-	if (names.length === 0) {
-		throw new Error(formatUnknownRegionError(args.name));
-	}
-	for (const name of names) {
-		if (!getRegionPipeline(name)) throw new Error(formatUnknownRegionError(name));
-	}
+	const names = resolveRegionNames(args.name);
 
 	// Check required commands once for the whole batch.
 	console.log('Checking required commands...');

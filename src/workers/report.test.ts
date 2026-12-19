@@ -11,7 +11,7 @@ const status = (values: object) =>
 describe('parseProbe', () => {
 	it('reads the status of a running build', () => {
 		const json = status({ region: 'fr/x', task: 'fetch', done: 30, total: 120, finishesAt: 9000, progressAt: 4000 });
-		expect(parse(['process', '7', 'fr/* 1-2'], ['status', '7', json])).toEqual([
+		expect(parse(['process', '7', 'fr/x 1-2'], ['status', '7', json])).toEqual([
 			{
 				state: 'running',
 				region: 'fr/x',
@@ -21,6 +21,7 @@ describe('parseProbe', () => {
 				progressAt: 4000,
 				waiting: 2,
 				failed: [],
+				remaining: ['fr/x'],
 			},
 		]);
 	});
@@ -62,16 +63,23 @@ describe('parseProbe', () => {
 				finishesAt: (NOW + 7200) * 1000,
 				waiting: 1,
 				failed: [],
+				remaining: ['de/b', 'de/c'],
 			},
 		]);
 		expect(parse(['process', '7', 'de/* all'], ['files', '7', 'de/c', 'merge', '9', '9', '1', '60'])).toEqual([
-			{ state: 'running', region: 'de/c', task: 'merge', waiting: 0, failed: [] },
+			{ state: 'running', region: 'de/c', task: 'merge', waiting: 0, failed: [], remaining: ['de/c'] },
 		]);
 		expect(parse(['process', '7', 'ee 1'])).toMatchObject([{ state: 'running', region: 'ee', waiting: 0 }]);
 	});
 
-	it('throws on errors', () => {
-		expect(() => parseProbe('error\tno folder "x"\n', expand)).toThrow('no folder "x"');
+	it('knows all regions a build still works on', () => {
+		const remaining = (region?: string) =>
+			parse(['process', '7', 'de/* 1-2'], ['status', '7', status({ region })])[0].remaining;
+		expect(remaining('de/b')).toEqual(['de/b', 'de/c']);
+		expect(remaining()).toEqual(['de/a', 'de/b', 'de/c']);
+	});
+
+	it('throws on unexpected output', () => {
 		expect(() => parseProbe('Welcome!\n', expand)).toThrow('unexpected answer');
 	});
 });

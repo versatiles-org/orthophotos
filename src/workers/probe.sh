@@ -1,26 +1,18 @@
 #!/bin/sh
-# Prints what a build server is doing, for `npm run workers`. Runs there as `sh -s -- <checkout>` with this
-# file as input, so it also works with checkouts older than this file. It only reads.
+# Prints what a build server is doing, for `npm run workers`. Argument: the folder of the checkout. It only reads.
 #
 # Output: one fact per line, fields separated by tabs.
-#   error    <message>
 #   now      <unix time>
 #   process  <pid> <arguments of run.ts>                               a running build
 #   status   <pid> <JSON of src/run/status.ts>                         a build that saves its status, running or not
 #   files    <pid> <region> <task> <total> <done> <recent> <seconds>   a running build that doesn't save its status:
 #            `recent` of the `done` items were finished in the last `seconds`
 
-cd "$1" 2>/dev/null || {
-	printf 'error\tno folder "%s"\n' "$1"
-	exit 0
-}
+enter_checkout "$1"
 # Only this setting is read: the file also holds credentials.
 data=$(sed -n 's/^dir_data=//p' config.env 2>/dev/null | tail -n 1 |
 	sed -e 's/[[:space:]]#.*$//' -e 's/[[:space:]]*$//' -e "s/^[\"']//" -e "s/[\"']\$//")
-[ -d "$data" ] || {
-	printf 'error\tno dir_data in config.env\n'
-	exit 0
-}
+[ -d "$data" ] || refuse 'no dir_data in config.env'
 
 now=$(date +%s)
 printf 'now\t%s\n' "$now"
@@ -31,10 +23,7 @@ for file in "$data"/.status/*.json; do
 	printf 'status\t%s\t%s\n' "${pid%.json}" "$(cat "$file")"
 done
 
-for pid in $(pgrep -f 'src/run\.ts'); do
-	command=$(ps -o args= -p "$pid") || continue
-	# Not the shell or npm around it.
-	case "$command" in node\ * | */node\ *) ;; *) continue ;; esac
+node_processes 'src/run\.ts' | while read -r pid command; do
 	arguments=${command#*src/run.ts}
 	arguments=${arguments# }
 	printf 'process\t%s\t%s\n' "$pid" "$arguments"

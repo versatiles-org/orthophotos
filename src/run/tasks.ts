@@ -9,7 +9,8 @@ import { runScpUpload, runSshCommand } from './commands.ts';
 import { runMosaicAssemble } from '../lib/index.ts';
 import { TASK_NUMBER_TO_NAME } from './tasks.constants.ts';
 import { safeRm } from '../lib/index.ts';
-import { getRegionPipeline, suggestSimilarRegions } from '../regions/index.ts';
+import { getAllRegionMetadata, getRegionPipeline, suggestSimilarRegions } from '../regions/index.ts';
+import { expandRegionPattern } from './args.ts';
 import { getConfig } from '../lib/index.ts';
 
 export interface TaskContext {
@@ -27,6 +28,19 @@ export function formatUnknownRegionError(name: string): string {
 	const base = `No pipeline defined for region "${name}"`;
 	if (suggestions.length === 0) return base;
 	return `${base}. Did you mean: ${suggestions.join(', ')}?`;
+}
+
+/**
+ * The IDs of the regions a name or glob pattern stands for: single names stay as they are, patterns
+ * like `fr/*` expand to every matching registered ID. Throws if there is none or one has no pipeline.
+ */
+export function resolveRegionNames(pattern: string): string[] {
+	const names = expandRegionPattern(pattern, getAllRegionMetadata().keys());
+	if (names.length === 0) throw new Error(formatUnknownRegionError(pattern));
+	for (const name of names) {
+		if (!getRegionPipeline(name)) throw new Error(formatUnknownRegionError(name));
+	}
+	return names;
 }
 
 /**

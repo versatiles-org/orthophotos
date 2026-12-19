@@ -11,9 +11,8 @@
  * version simplified for low zooms. At high zooms, where the simplification would be visible, the
  * buffer moves the edge offshore anyway.
  *
- * `raster_mask` measures buffer and blur in Web Mercator metres, and a pixel at a given zoom has
- * the same size in those metres everywhere, so each step of `COASTLINE_FADE` has the same width in
- * pixels anywhere in the world.
+ * `raster_mask` takes buffer and blur per zoom and in pixels (versatiles 5.19), so the fade looks the
+ * same at every latitude, and one layer is enough for all zooms.
  */
 
 import { existsSync, mkdirSync, renameSync } from 'node:fs';
@@ -24,55 +23,44 @@ const LAND_POLYGONS_URL = 'https://osmdata.openstreetmap.de/download/simplified-
 const LAND_POLYGONS_SHAPEFILE = 'simplified-land-polygons-complete-3857/simplified_land_polygons.shp';
 
 interface FadeStep {
+	/** The step applies from this zoom level up to the next step. */
 	levelMin: number;
-	levelMax?: number;
+	/** How far the middle of the fade lies offshore, in pixels; inland if negative. */
 	buffer: number;
+	/** Half the width of the fade, in pixels. */
 	blur: number;
 }
 
-/** Size of a pixel at zoom 0 in Web Mercator metres, with 512 px tiles. */
-const PIXEL_SIZE = (2 * Math.PI * 6378137) / 512;
+/** Highest zoom level with a step of its own; no satellite container goes beyond it. */
+const FADE_MAX_LEVEL = 14;
 
 /**
- * A fade over the land along the coast for the zooms `levelMin` and `levelMin + 1`: it starts
- * 8 px inland at the higher zoom, 4 px at the lower one, and ends at the coast. Each range needs its
- * own copy of the land polygons in memory, so two zooms share one.
+ * Per zoom level, the `buffer` and `blur` of the mask in pixels of 512 px tiles. The fade is
+ * `2 × blur` wide, around the coast moved by `buffer`: up to zoom 7 it starts 8 px inland and ends at
+ * the coast, from zoom 8 it starts there. From zoom 11 it has the same width on the map at every
+ * zoom, 8 km at the equator and 4 km at 60°, so the pixels double.
  */
-function fadeInland(levelMin: number): FadeStep {
-	const levelMax = levelMin + 1;
-	const blur = Math.round((4 * PIXEL_SIZE) / 2 ** levelMax);
-	return { levelMin, levelMax, buffer: -blur, blur };
+export const COASTLINE_FADE: FadeStep[] = [
+	{ levelMin: 0, buffer: -4, blur: 4 },
+	{ levelMin: 8, buffer: 5, blur: 5 },
+	{ levelMin: 9, buffer: 13, blur: 13 },
+	{ levelMin: 10, buffer: 39, blur: 39 },
+];
+for (let levelMin = 11; levelMin <= FADE_MAX_LEVEL; levelMin++) {
+	const width = 105 * 2 ** (levelMin - 11);
+	COASTLINE_FADE.push({ levelMin, buffer: width, blur: width });
 }
 
 /**
- * Per zoom range, the `buffer` and `blur` of the mask in metres. The fade is `2 × blur` wide, around
- * the coast moved by `buffer` into the sea, or inland if negative: up to zoom 7 it ends at the coast,
- * from zoom 8 it starts there. Ranges must be in ascending order; the last one has no upper bound.
+ * VPL layer that shows the satellite container `source` on land and fades it out at sea, masked
+ * with the land polygons in `coastline`.
  */
-export const COASTLINE_FADE: FadeStep[] = [
-	fadeInland(0),
-	fadeInland(2),
-	fadeInland(4),
-	fadeInland(6),
-	{ levelMin: 8, levelMax: 8, buffer: 1500, blur: 1500 },
-	{ levelMin: 9, levelMax: 9, buffer: 2000, blur: 2000 },
-	{ levelMin: 10, levelMax: 10, buffer: 3000, blur: 3000 },
-	{ levelMin: 11, buffer: 4000, blur: 4000 },
-];
-
-/**
- * VPL layers that show the satellite container `source` on land and fade it out at sea: one
- * layer per range of `COASTLINE_FADE`, each masked with the land polygons in `coastline`.
- *
- * The highest zooms come first, which puts them on top: `auto_overscale` enlarges each layer beyond
- * its last zoom, so a layer of lower zooms above would cover the sharp tiles with blurry ones.
- */
-export function getCoastlineLayers(source: string, coastline: string): string[] {
-	return COASTLINE_FADE.map(({ levelMin, levelMax, buffer, blur }) => {
-		const filter = `filter level_min=${levelMin}${levelMax === undefined ? '' : ` level_max=${levelMax}`}`;
-		const mask = `raster_mask geojson="${coastline}" buffer=${buffer} blur=${blur} blur_function=cosine`;
-		return `from_container filename="${source}" | ${filter} | ${mask}`;
-	}).reverse();
+export function getCoastlineLayer(source: string, coastline: string): string {
+	const perZoom = (key: 'buffer' | 'blur') => COASTLINE_FADE.map((step) => `${step.levelMin}:${step[key]}`).join(',');
+	return (
+		`from_container filename="${source}" | raster_mask geojson="${coastline}" ` +
+		`buffer="${perZoom('buffer')}" blur="${perZoom('blur')}" unit=px blur_function=cosine`
+	);
 }
 
 /** Where the land polygons are kept: `<dir_data>/coastline/land-polygons.geojson`. */

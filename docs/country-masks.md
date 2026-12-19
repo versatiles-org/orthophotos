@@ -7,7 +7,7 @@ mask = (buffer(country, 1 km) − all other countries) ∪ country
 ```
 
 - **At a land border,** the neighbour's polygon takes the buffer away again, so the mask ends exactly at the border.
-- **In the map,** `generateVPL()` lets the imagery overlap by another 50 m in Web Mercator (about 30 m on the ground), so that no see-through line appears between neighbours.
+- **In the map,** `generateVPL()` lets the imagery overlap by another 30 m, so that no see-through line appears between neighbours.
 - **At sea,** the country polygon includes the territorial sea, 12 nautical miles (22 km) wide. The mask ends 1 km beyond it, far from any beach or island.
 - **Where two countries claim the same land,** each keeps it in its own mask.
 

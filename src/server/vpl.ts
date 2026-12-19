@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { getMaskFile } from '../country-masks/index.ts';
 import { getConfig } from '../lib/index.ts';
 import { getAllRegionMetadata } from '../regions/index.ts';
-import { getCoastlineLayers, getCoastlinePath } from './coastline.ts';
+import { getCoastlineLayer, getCoastlinePath } from './coastline.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = resolve(__dirname, '../../data');
@@ -24,13 +24,13 @@ export const BLUEMARBLE_OCEAN_LEVELS = 'saturation=0.5 contrast=1.4 brightness=7
 export const BLUEMARBLE_LAND_LEVELS = 'gamma=0.8 contrast=0.8';
 
 /**
- * How far imagery reaches over the border to another country, in Web Mercator metres: a little more than
- * a pixel at zoom 11, so that no see-through line appears between two neighbours.
+ * How far imagery reaches over the border to another country, in metres on the ground: about a pixel
+ * at zoom 11, so that no see-through line appears between two neighbours.
  */
-const MASK_OVERLAP = 50;
+const MASK_OVERLAP = 30;
 
-/** Blur of the land mask of Blue Marble, in Web Mercator metres. */
-const BLUEMARBLE_LAND_BLUR = 2000;
+/** Blur of the land mask of Blue Marble, in metres on the ground. */
+const BLUEMARBLE_LAND_BLUR = 1000;
 
 export interface VPLOptions {
 	/** If true, shows all orthophoto layers with level_min = 0 for debugging. */
@@ -104,6 +104,8 @@ export function generateVPL(outputDir: string, filename: string, options: VPLOpt
 		layers.push(layer);
 	}
 
+	const orthophotoCount = layers.length;
+
 	// Add satellite base layers
 	const s2gmPath = localDir
 		? 'satellite/s2gm/s2gm_overview.versatiles'
@@ -113,8 +115,7 @@ export function generateVPL(outputDir: string, filename: string, options: VPLOpt
 		: '/home/satellite/bluemarble/bluemarble.versatiles';
 	// The satellite layer shows on land and in a strip of coastal water; Blue Marble shows the sea.
 	const coastlinePath = resolve(coastline);
-	const satelliteLayers = getCoastlineLayers(sourceUrl(s2gmPath), coastlinePath);
-	layers.push(...satelliteLayers);
+	layers.push(getCoastlineLayer(sourceUrl(s2gmPath), coastlinePath));
 	// Blue Marble with separate levels for land and sea, see "Blue Marble's levels" in docs/satellite.md.
 	const bluemarble = `from_container filename="${sourceUrl(bluemarblePath)}"`;
 	const landMask = `raster_mask geojson="${coastlinePath}" blur=${BLUEMARBLE_LAND_BLUR} blur_function=cosine`;
@@ -134,7 +135,5 @@ export function generateVPL(outputDir: string, filename: string, options: VPLOpt
 `;
 
 	writeFileSync(resolve(outputDir, filename), vpl);
-	console.log(
-		`Wrote VPL with ${layers.length - satelliteLayers.length - bluemarbleLayers.length} orthophoto layers to ${filename}`,
-	);
+	console.log(`Wrote VPL with ${orthophotoCount} orthophoto layers to ${filename}`);
 }

@@ -13,10 +13,8 @@ test('generateVPL - masks the satellite layer with the coastline', () => {
 	const vpl = readFileSync(resolve(TEST_DIR, 'coast.vpl'), 'utf-8');
 
 	const masked = vpl.split('\n').filter((line) => line.includes('s2gm_overview.versatiles'));
-	expect(masked.length).toBeGreaterThan(1);
-	for (const line of masked) {
-		expect(line).toContain(`raster_mask geojson="${COASTLINE}"`);
-	}
+	expect(masked).toHaveLength(1);
+	expect(masked[0]).toContain(`raster_mask geojson="${COASTLINE}"`);
 });
 
 test('generateVPL - creates valid VPL with sftp orthophoto layers', () => {
@@ -45,10 +43,10 @@ test('generateVPL - cuts at borders with the country masks, and uses other masks
 	const layers = readFileSync(resolve(TEST_DIR, 'masks.vpl'), 'utf-8').split('\n');
 	const layer = (id: string) => layers.find((line) => line.includes(`/${id}.versatiles`));
 
-	expect(layer('hr')).toContain('| raster_mask geojson="masks/hr.geojson" buffer=50 |');
+	expect(layer('hr')).toContain('| raster_mask geojson="masks/hr.geojson" buffer=30 |');
 	// Regions of one country share its mask, so nothing is cut between them.
-	expect(layer('fr/bretagne')).toContain('geojson="masks/fr.geojson" buffer=50 |');
-	expect(layer('fr/pays_de_la_loire')).toContain('geojson="masks/fr.geojson" buffer=50 |');
+	expect(layer('fr/bretagne')).toContain('geojson="masks/fr.geojson" buffer=30 |');
+	expect(layer('fr/pays_de_la_loire')).toContain('geojson="masks/fr.geojson" buffer=30 |');
 	// Berlin's own mask ends where the white fill begins, so it can't overlap.
 	expect(layer('de/berlin')).toContain('| raster_mask geojson="masks/de_berlin.geojson" |');
 	expect(layer('de/hamburg')).not.toContain('raster_mask');
@@ -74,7 +72,7 @@ test('generateVPL - tones bluemarble separately on land and at sea', () => {
 	expect(bluemarble).toHaveLength(2);
 	const [land, ocean] = bluemarble;
 	// Land above the ocean, so it shows where the satellite layer has no data, like Antarctica.
-	expect(land).toContain(`| raster_mask geojson="${COASTLINE}" blur=2000 blur_function=cosine`);
+	expect(land).toContain(`| raster_mask geojson="${COASTLINE}" blur=1000 blur_function=cosine`);
 	expect(land).toContain(`| raster_levels ${BLUEMARBLE_LAND_LEVELS}`);
 	expect(ocean).toContain(`bluemarble.versatiles" | raster_levels ${BLUEMARBLE_OCEAN_LEVELS}`);
 	expect(ocean).not.toContain('raster_mask');

@@ -12,7 +12,7 @@ A checklist for rebuilding orthophoto regions and publishing them. Work through 
 
       Check with `versatiles --version` and `versatiles mosaic --help`, which must list `tile`. Make sure no older `versatiles` comes earlier in `PATH`. `./run.sh` stops at "Checking required commands" if `mosaic tile` is missing.
 
-- [ ] **The release contains the fixes this build needs.** Read the versatiles-rs changelog since the last build, especially for `mosaic tile` and `mosaic assemble`. The machine that publishes needs a release with `saturation` in `raster_levels` (versatiles-rs#328, after v5.12.0), which the VPL uses for Blue Marble.
+- [ ] **The release contains the fixes this build needs.** Read the versatiles-rs changelog since the last build, especially for `mosaic tile` and `mosaic assemble`. The machine that publishes needs v5.19.0 or later, because the VPL gives `raster_mask` values per zoom and in pixels for the satellite layer.
 - [ ] **The checkout is current** and `npm run check` passes.
 - [ ] **The quality map**, if `QUALITY_MAP_ENABLED` is on in `src/lib/constants.ts` (it is off for now). `<dir_data>/settlement_proximity.png` must then exist on the build machine: every `mosaic tile` and `mosaic assemble` reads it to choose the quality (see "Using it" in [quality-zones.md](quality-zones.md)), and they fail without it. Build it with `npm run build:quality-zones`, which takes hours for the planet, or copy it from an earlier build. Rebuild it when the OSM data has changed a lot.
 

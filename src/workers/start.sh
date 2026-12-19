@@ -1,5 +1,5 @@
 #!/bin/sh
-# Starts a build in tmux, for `npm run workers run`. Arguments: the folder of the checkout, the region
+# Starts a build in tmux, for `./workers.sh run`. Arguments: the folder of the checkout, the region
 # or pattern, and the tasks. The caller has checked both, so they're safe inside quotes.
 
 enter_checkout "$1"

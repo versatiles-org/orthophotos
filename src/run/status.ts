@@ -1,5 +1,5 @@
 /**
- * Saves what a run of `./run.sh` is doing to `<dir_data>/.status/<pid>.json`, for `npm run workers`.
+ * Saves what a run of `./run.sh` is doing to `<dir_data>/.status/<pid>.json`, for `./workers.sh`.
  *
  * A build must never stop because of its status file, so errors while writing it are only reported once.
  */
@@ -70,7 +70,7 @@ export function startRunReport(dirData: string): RunReporter {
 		try {
 			action();
 		} catch (err) {
-			if (!warned) console.warn(`Could not save the status for "npm run workers": ${String(err)}`);
+			if (!warned) console.warn(`Could not save the status for "./workers.sh": ${String(err)}`);
 			warned = true;
 		}
 	};

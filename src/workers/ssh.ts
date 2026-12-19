@@ -14,10 +14,21 @@ export type ScriptName = 'probe' | 'start' | 'update';
 /** Exit code of `ssh` if it can't connect; every other one comes from the script. */
 const SSH_FAILED = 255;
 
+/** Exit code of `require_idle` in `processes.sh`. */
+const BUSY = 3;
+
 export class UnreachableError extends Error {
 	constructor(reason: string) {
 		super(`not reachable: ${reason}`);
 		this.name = 'UnreachableError';
+	}
+}
+
+/** The worker is running a build or another script of this repository. */
+export class BusyError extends Error {
+	constructor(message: string) {
+		super(message);
+		this.name = 'BusyError';
 	}
 }
 
@@ -29,7 +40,7 @@ export function loadScript(name: ScriptName): string {
  * Runs a script on the worker and returns its output.
  *
  * @param args - Arguments after the folder of the checkout. They must not contain single quotes.
- * @throws UnreachableError if the worker can't be asked, or an Error with the message of the script.
+ * @throws UnreachableError if the worker can't be asked, BusyError if it's building, or an Error with the message of the script.
  */
 export function runScript(
 	{ address, dir }: WorkerConfig,
@@ -53,6 +64,7 @@ export function runScript(
 			if (code === 0) resolve(stdout);
 			else if (signal) reject(new UnreachableError(`no answer within ${timeoutSeconds} s`));
 			else if (code === SSH_FAILED) reject(new UnreachableError(message.split('\n').at(-1)?.trim() || 'ssh failed'));
+			else if (code === BUSY) reject(new BusyError(message));
 			else reject(new Error(message || `the script ended with code ${code}`));
 		});
 		// The script is lost when the connection fails; `close` reports why.

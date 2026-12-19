@@ -1,5 +1,5 @@
 /**
- * The table printed by `npm run workers`.
+ * The table printed by `./workers.sh`.
  */
 
 import type { Build } from './report.ts';

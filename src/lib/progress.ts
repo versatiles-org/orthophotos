@@ -48,7 +48,7 @@ let progressListener: ((snapshot: ProgressSnapshot) => void) | undefined;
 
 /**
  * Calls `listener` whenever a bar with `report: true` is drawn (at most once per second), so that
- * `./run.sh` can save the progress for `npm run workers`. `undefined` removes the listener.
+ * `./run.sh` can save the progress for `./workers.sh`. `undefined` removes the listener.
  */
 export function setProgressListener(listener: ((snapshot: ProgressSnapshot) => void) | undefined): void {
 	progressListener = listener;

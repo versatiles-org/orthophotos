@@ -1,5 +1,5 @@
 /**
- * The commands of `npm run workers`, and the checks before a build is started.
+ * The commands of `./workers.sh`, and the checks before a build is started.
  */
 
 import { parseArgs } from '../run/index.ts';
@@ -8,7 +8,8 @@ import type { WorkerReport } from './table.ts';
 export type WorkerCommand =
 	| { name: 'help' }
 	| { name: 'status' }
-	| { name: 'update'; worker: string }
+	/** Without names, all workers. */
+	| { name: 'update'; workers: string[] }
 	| {
 			name: 'run';
 			worker: string;
@@ -19,11 +20,17 @@ export type WorkerCommand =
 			force: boolean;
 	  };
 
-export const USAGE = `Usage:
-  npm run workers                                     what every worker is doing
-  npm run workers update <worker>                     git pull and npm install
-  npm run workers run <worker> <region> <tasks>       start a build, e.g. smooth-duck 'fr/*' 1-2
-  npm run workers -- run <…> --force                  … even if another worker can't be reached`;
+export const USAGE = `Usage: ./workers.sh [command]
+
+  (no command)                      show what every worker is doing
+  update [<worker> …]               git pull and npm install; without names, on all workers.
+                                    Busy workers are skipped.
+  run <worker> <region> <tasks>     update an idle worker and start a build on it
+      --force                       even if another worker can't be reached
+
+Examples:
+  ./workers.sh update
+  ./workers.sh run smooth-duck 'fr/*' 1-2`;
 
 export function parseCommand(args: string[]): WorkerCommand {
 	if (args.includes('-h') || args.includes('--help')) return { name: 'help' };
@@ -33,7 +40,7 @@ export function parseCommand(args: string[]): WorkerCommand {
 	if (unknownOption) throw new Error(`Unknown option ${unknownOption}\n\n${USAGE}`);
 
 	if (name === undefined && !force) return { name: 'status' };
-	if (name === 'update' && worker && rest.length === 0 && !force) return { name, worker };
+	if (name === 'update' && !force) return { name, workers: worker ? [worker, ...rest] : [] };
 	if (name === 'run' && worker && rest.length === 2) {
 		const parsed = parseArgs(rest);
 		if (!parsed) return { name: 'help' };

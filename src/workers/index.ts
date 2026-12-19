@@ -5,7 +5,7 @@
 import type { WorkerConfig } from '../lib/index.ts';
 import { expandRegionPattern } from '../run/index.ts';
 import { parseProbe } from './report.ts';
-import { runScript } from './ssh.ts';
+import { BusyError, runScript } from './ssh.ts';
 import type { WorkerReport } from './table.ts';
 
 export { findStartProblem, parseCommand, USAGE, type WorkerCommand } from './command.ts';
@@ -29,6 +29,33 @@ export function findWorker(workers: WorkerConfig[], name: string): WorkerConfig 
 		throw new Error(`Several workers in config.env are called "${foundName}".`);
 	}
 	return found;
+}
+
+/** Every region, and before its regions a pattern like `fr/*` for every group. */
+export function suggestRegions(ids: string[]): string[] {
+	const groups = new Set(ids.filter((id) => id.includes('/')).map((id) => `${id.split('/')[0]}/*`));
+	// There is no pattern for the satellite layers: they aren't in the registry of regions.
+	groups.delete('satellite/*');
+	return [...groups, ...ids].sort();
+}
+
+export interface UpdateResult {
+	name: string;
+	state: 'updated' | 'skipped' | 'failed';
+	/** The new commit, or why the worker wasn't updated. */
+	detail: string;
+}
+
+/** Updates the checkout of a worker. A busy worker is skipped, see `update.sh`. */
+export async function updateWorker(worker: WorkerConfig): Promise<UpdateResult> {
+	const name = getWorkerName(worker.address);
+	try {
+		const output = await runScript(worker, 'update', { timeoutSeconds: 600 });
+		return { name, state: 'updated', detail: output.trim().split('\n').at(-1)! };
+	} catch (err) {
+		const detail = err instanceof Error ? err.message : String(err);
+		return { name, state: err instanceof BusyError ? 'skipped' : 'failed', detail };
+	}
 }
 
 /** Asks all workers at the same time. A worker that fails doesn't affect the others. */

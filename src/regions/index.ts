@@ -83,6 +83,16 @@ export function getRegionPipeline(regionId: string): RegionPipeline | undefined 
 }
 
 /**
+ * IDs of everything `./run.sh` can build at the moment, including the satellite layers: what has a
+ * pipeline and isn't blocked.
+ */
+export function getBuildableRegions(): string[] {
+	return [...registry.values(), ...satellitePipelines]
+		.filter(({ run, metadata }) => run && metadata.status !== 'blocked')
+		.map(({ id }) => id);
+}
+
+/**
  * Returns the metadata for a region, or undefined if no definition exists.
  */
 export function getRegionMetadata(regionId: string): RegionMetadata | undefined {

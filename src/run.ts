@@ -29,7 +29,7 @@ import {
 	type TaskContext,
 } from './run/index.ts';
 
-/** Saves the progress for `npm run workers`, from the moment the build starts. */
+/** Saves the progress for `./workers.sh`, from the moment the build starts. */
 let report: RunReporter | undefined;
 
 async function checkRemoteServer(): Promise<void> {

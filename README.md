@@ -42,7 +42,7 @@ ssh_host=your.ssh.host        # Hostname for remote storage
 ssh_port=22                   # SSH port
 ssh_id=/root/.ssh/id           # Path to SSH private key
 ssh_dir=/path/to/remote/data   # Remote base directory for uploads
-workers="root@worker-1.example.org" # Optional: build servers for `npm run workers`
+workers="root@worker-1.example.org" # Optional: build servers for `./workers.sh`
 ```
 
 ## Running the Pipeline
@@ -69,9 +69,11 @@ Task spec supports: numbers (`2`), names (`fetch`), ranges (`1-3`), comma lists 
 ./run.sh de/berlin all       # Full pipeline: fetch, merge, delete
 ```
 
+Before rebuilding regions for a release, work through [docs/building-a-release.md](docs/building-a-release.md).
+
 ### Several build servers
 
-`npm run workers` shows what your build servers are doing and when they finish. List their SSH addresses, separated by spaces, as `workers` in the `config.env` of your local machine. If the checkout isn't in `~/orthophotos`, add its folder: `root@worker-1.example.org:/path/to/orthophotos`. Your SSH key must give access to the servers without a password.
+`./workers.sh` shows what your build servers are doing and when they finish. List their SSH addresses, separated by spaces, as `workers` in the `config.env` of your local machine. If the checkout isn't in `~/orthophotos`, add its folder: `root@worker-1.example.org:/path/to/orthophotos`. Your SSH key must give access to the servers without a password.
 
 ```
 WORKER    REGION       TASK   DONE  TASK FINISHES            THEN
@@ -84,13 +86,20 @@ The time is the end of the current task; merging and the waiting regions can't b
 Two more commands save logging in to the servers:
 
 ```bash
-npm run workers update worker-1               # git pull and npm install
-npm run workers run worker-1 'fr/*' 1-2       # start a build in the tmux session "orthophotos"
+./workers.sh update                           # git pull and npm install on all idle workers
+./workers.sh update worker-1                  # … on one
+./workers.sh run worker-1 'fr/*' 1-2          # update it and start a build in the tmux session "orthophotos"
 ```
 
-Both refuse while the worker is busy. `run` also refuses if another worker is building one of the regions, or can't be reached to check that; `npm run workers -- run … --force` ignores an unreachable one. Task 3 can't be started this way, because it deletes the tiles: check the result first, then run it on the worker.
+Busy workers are never updated, because a running build still loads some of its code. `run` refuses if the worker is busy or can't be updated, if another worker is building one of the regions, or if one can't be reached to check that; `--force` ignores an unreachable one. Task 3 can't be started this way, because it deletes the tiles: check the result first, then run it on the worker.
 
-Before rebuilding regions for a release, work through [docs/building-a-release.md](docs/building-a-release.md).
+### Tab completion
+
+For zsh, add this line at the end of `~/.zshrc`. `./run.sh` and `./workers.sh` then suggest commands, workers, regions and tasks:
+
+```bash
+source /path/to/orthophotos/completions/orthophotos.zsh
+```
 
 ## Preview Server
 
@@ -157,7 +166,7 @@ Z["remote-zip.ts"]
 10["versatiles.ts"]
 11["wms.ts"]
 12["xml.ts"]
-1B["fill-mask.worker.ts"]
+1X["fill-mask.worker.ts"]
 end
 subgraph 7["status"]
 8["index.ts"]
@@ -168,7 +177,7 @@ C["current.ts"]
 D["stats.ts"]
 E["regions.ts"]
 F["style.ts"]
-24["status.ts"]
+2B["status.ts"]
 end
 15["build-quality-zones.ts"]
 subgraph 16["quality-zones"]
@@ -177,47 +186,48 @@ subgraph 16["quality-zones"]
 19["progress.ts"]
 1A["steps.ts"]
 end
-1C["preview.ts"]
-subgraph 1D["run"]
-1E["index.ts"]
-1F["args.ts"]
-1G["tasks.constants.ts"]
-1H["commands.ts"]
-1I["regions.ts"]
-1J["status.ts"]
-1K["tasks.ts"]
-end
-subgraph 1L["regions"]
-subgraph 1M["**"]
-1N["*.ts (52 files)"]
+1B["complete.ts"]
+subgraph 1C["regions"]
+subgraph 1D["**"]
+1E["*.ts (52 files)"]
 end
 end
-subgraph 1O["satellite"]
-1P["index.ts"]
-1Q["bluemarble.ts"]
-1R["sentinel2.ts"]
+subgraph 1F["satellite"]
+1G["index.ts"]
+1H["bluemarble.ts"]
+1I["sentinel2.ts"]
 end
-subgraph 1S["server"]
-1T["index.ts"]
-1U["availability.ts"]
-1V["vpl.ts"]
-1W["coastline.ts"]
-1X["frontend.ts"]
+subgraph 1J["workers"]
+1K["index.ts"]
+1T["command.ts"]
+1U["report.ts"]
+1V["ssh.ts"]
+1W["table.ts"]
 end
-1Y["publish-check.ts"]
-1Z["publish-hashes.ts"]
-20["publish-world.ts"]
-21["run.ts"]
-22["status-build.ts"]
-23["status-fetch.ts"]
-25["workers.ts"]
-subgraph 26["workers"]
-27["index.ts"]
-28["command.ts"]
-29["report.ts"]
-2A["ssh.ts"]
-2B["table.ts"]
+subgraph 1L["run"]
+1M["index.ts"]
+1N["args.ts"]
+1O["tasks.constants.ts"]
+1P["commands.ts"]
+1Q["regions.ts"]
+1R["status.ts"]
+1S["tasks.ts"]
 end
+1Y["preview.ts"]
+subgraph 1Z["server"]
+20["index.ts"]
+21["availability.ts"]
+22["vpl.ts"]
+23["coastline.ts"]
+24["frontend.ts"]
+end
+25["publish-check.ts"]
+26["publish-hashes.ts"]
+27["publish-world.ts"]
+28["run.ts"]
+29["status-build.ts"]
+2A["status-fetch.ts"]
+2C["workers.ts"]
 end
 1-->3
 1-->6
@@ -299,69 +309,72 @@ Y-->L
 18-->6
 18-->19
 18-->1A
-1B-->N
-1C-->6
-1C-->1E
-1C-->1T
-1E-->1F
-1E-->1H
-1E-->1I
-1E-->1J
-1E-->1K
-1F-->1G
+1B-->6
+1B-->1E
+1B-->1K
+1E-->1G
+1E-->6
+1G-->1H
+1G-->1I
 1H-->6
-1J-->6
-1J-->1G
-1K-->6
-1K-->1N
-1K-->1F
-1K-->1H
-1K-->1G
-1N-->1P
-1N-->6
-1P-->1Q
-1P-->1R
-1Q-->6
+1I-->6
+1K-->1M
+1K-->1T
+1K-->1U
+1K-->1V
+1K-->1W
+1M-->1N
+1M-->1P
+1M-->1Q
+1M-->1R
+1M-->1S
+1N-->1O
+1P-->6
 1R-->6
-1T-->1U
-1T-->1W
-1T-->1X
-1T-->1V
-1U-->6
-1U-->1N
-1U-->1V
-1V-->3
-1V-->6
-1V-->1N
-1V-->1W
-1W-->6
-1X-->6
-1Y-->3
+1R-->1O
+1S-->6
+1S-->1E
+1S-->1N
+1S-->1P
+1S-->1O
+1T-->1M
+1X-->N
 1Y-->6
-1Y-->1N
-1Z-->6
-20-->6
-20-->1E
-20-->1T
+1Y-->1M
+1Y-->20
+20-->21
+20-->23
+20-->24
+20-->22
 21-->6
 21-->1E
-22-->1N
-22-->8
+21-->22
+22-->3
+22-->6
+22-->1E
+22-->23
 23-->6
-23-->1N
-23-->8
+24-->6
+25-->3
 25-->6
-25-->1N
 25-->1E
-25-->27
-27-->1E
-27-->28
-27-->29
-27-->2A
-27-->2B
-28-->1E
+26-->6
+27-->6
+27-->1M
+27-->20
+28-->6
+28-->1M
+29-->1E
+29-->8
+2A-->6
+2A-->1E
+2A-->8
+2C-->6
+2C-->1E
+2C-->1M
+2C-->1K
 
-class 0,2,5,7,16,1D,1L,1M,1O,1S,26 subgraphs;
+class 0,2,5,7,16,1C,1D,1F,1J,1L,1Z subgraphs;
 classDef subgraphs fill-opacity:0.1, fill:#888, color:#888, stroke:#888;
 ```
 

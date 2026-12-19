@@ -8,7 +8,8 @@ describe('parseCommand', () => {
 	it('reads the commands', () => {
 		expect(parse('')).toEqual({ name: 'status' });
 		expect(parse('--help')).toEqual({ name: 'help' });
-		expect(parse('update a')).toEqual({ name: 'update', worker: 'a' });
+		expect(parse('update')).toEqual({ name: 'update', workers: [] });
+		expect(parse('update a b')).toEqual({ name: 'update', workers: ['a', 'b'] });
 		expect(parse('run a fr/* 1-2')).toEqual({
 			name: 'run',
 			worker: 'a',
@@ -23,7 +24,7 @@ describe('parseCommand', () => {
 		expect(() => parse(`run a hr ${tasks}`)).toThrow('Task 3 deletes');
 	});
 
-	it.each(['update', 'update a b', 'update a --force', 'run a hr', 'run a fr/x fr/y 1', 'stop a', 'run a hr 1 --foo'])(
+	it.each(['update a --force', 'run a hr', 'run a fr/x fr/y 1', 'stop a', 'run a hr 1 --foo'])(
 		'rejects "%s"',
 		(line) => {
 			expect(() => parse(line)).toThrow('Usage:');

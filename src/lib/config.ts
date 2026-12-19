@@ -8,7 +8,7 @@ export interface Config {
 	ssh?: SshConfig;
 	/** S3 credentials of the Copernicus Data Space Ecosystem, for the satellite pipeline. */
 	cdse?: CdseConfig;
-	/** Build servers for `npm run workers`. */
+	/** Build servers for `./workers.sh`. */
 	workers: WorkerConfig[];
 }
 

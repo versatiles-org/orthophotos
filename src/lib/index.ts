@@ -95,7 +95,7 @@ export { runMosaicAssemble, runMosaicTile, type BorderFill } from './versatiles.
 // each subsystem's own index.ts so the directional dependency stays
 // `lib → status` / `lib → config` only at the barrel level.
 export { loadKnownRegions, type KnownRegion } from '../status/index.ts';
-export { getConfig, type WorkerConfig } from './config.ts';
+export { getConfig, parseWorkers, type WorkerConfig } from './config.ts';
 export {
 	BORDER_FILL_OPTIONS,
 	maskFill,

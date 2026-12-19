@@ -1,5 +1,5 @@
 #!/bin/sh
-# Updates the checkout, for `npm run workers update`. Argument: the folder of the checkout.
+# Updates the checkout, for `./workers.sh update` and `run`. Argument: the folder of the checkout.
 
 enter_checkout "$1"
 # A build loads some of its code only when it needs it, so its files mustn't change.

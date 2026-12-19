@@ -1,5 +1,5 @@
 #!/bin/sh
-# Prints what a build server is doing, for `npm run workers`. Argument: the folder of the checkout. It only reads.
+# Prints what a build server is doing, for `./workers.sh`. Argument: the folder of the checkout. It only reads.
 #
 # Output: one fact per line, fields separated by tabs.
 #   now      <unix time>

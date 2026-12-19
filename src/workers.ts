@@ -18,6 +18,8 @@ import {
 	getWorkerReports,
 	parseCommand,
 	runScript,
+	updateWorker,
+	type UpdateResult,
 	USAGE,
 } from './workers/index.ts';
 
@@ -33,14 +35,20 @@ async function showStatus(): Promise<void> {
 	}
 }
 
-async function update(workerName: string): Promise<void> {
-	const worker = findWorker(workers, workerName);
-	const name = getWorkerName(worker.address);
-	console.log(`Updating ${name}...`);
-	const output = await runScript(worker, 'update', { timeoutSeconds: 600 }).catch((err: Error) => {
-		throw new Error(`${name}: ${err.message}`);
-	});
-	console.log(`${name} is at ${output.trim().split('\n').at(-1)}`);
+async function update(names: string[]): Promise<void> {
+	const selected = names.length > 0 ? names.map((name) => findWorker(workers, name)) : workers;
+	const width = Math.max(...selected.map(({ address }) => getWorkerName(address).length));
+	console.log(`Updating ${selected.length} worker${selected.length === 1 ? '' : 's'}...`);
+	const results = await Promise.all(
+		[...new Set(selected)].map(async (worker) => {
+			const result = await updateWorker(worker);
+			console.log(`${result.name.padEnd(width)}  ${result.state}: ${result.detail}`);
+			return result;
+		}),
+	);
+	// Skipping is fine when all workers were meant, but not for one that was asked for by name.
+	const isProblem = ({ state }: UpdateResult) => state === 'failed' || (state === 'skipped' && names.length > 0);
+	if (results.some(isProblem)) process.exitCode = 1;
 }
 
 async function startBuild(workerName: string, region: string, tasks: number[], force: boolean): Promise<void> {
@@ -52,6 +60,11 @@ async function startBuild(workerName: string, region: string, tasks: number[], f
 	const reports = await getWorkerReports(workers, [...getAllRegionMetadata().keys()]);
 	const problem = findStartProblem(reports, name, regions, force);
 	if (problem) throw new Error(`Not started. ${problem}`);
+
+	// A build uses the code it was started with until its end, so it should start with the current one.
+	console.log(`Updating ${name}...`);
+	const { state: updateState, detail } = await updateWorker(worker);
+	if (updateState !== 'updated') throw new Error(`Not started. ${name}: ${detail}`);
 
 	console.log(`Starting ${region} on ${name}...`);
 	const args = [region, tasks.join(',')];
@@ -70,7 +83,7 @@ async function main(): Promise<void> {
 		throw new Error('No workers in config.env. Add their SSH addresses, e.g. workers="root@worker-1.example.org".');
 	}
 	if (command.name === 'status') await showStatus();
-	else if (command.name === 'update') await update(command.worker);
+	else if (command.name === 'update') await update(command.workers);
 	else await startBuild(command.worker, command.region, command.tasks, command.force);
 }
 

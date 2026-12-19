@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { findWorker, getWorkerName } from './index.ts';
+import { findWorker, getWorkerName, suggestRegions } from './index.ts';
 import { loadScript, runScript } from './ssh.ts';
 
 const probe = (dir: string) => execFileSync('sh', ['-s', '--', dir], { encoding: 'utf-8', input: loadScript('probe') });
@@ -29,6 +29,18 @@ describe('findWorker', () => {
 		expect(() => findWorker(workers, 'c')).toThrow('Unknown worker "c". The workers in config.env are: a, b, b');
 		expect(() => findWorker(workers, 'b')).toThrow('Several workers');
 		expect(() => findWorker(workers, 'root@b.example.com')).toThrow('Several workers');
+	});
+});
+
+describe('suggestRegions', () => {
+	it('adds a pattern for every group', () => {
+		expect(suggestRegions(['at', 'fr/bretagne', 'fr/corse', 'satellite/sentinel2'])).toEqual([
+			'at',
+			'fr/*',
+			'fr/bretagne',
+			'fr/corse',
+			'satellite/sentinel2',
+		]);
 	});
 });
 

@@ -5,8 +5,8 @@
  *
  * Before a release, the files of the regions to rebuild are renamed (see
  * `docs/building-a-release.md`), so a missing file means "not rebuilt yet". A new file is
- * "built", until its region's `releaseDate` is set to the day it was checked, which is the same
- * day as its upload or later.
+ * "built", until its region's `releaseDate` is set to the day it passed `npm run check:fill`,
+ * which is the same day as its upload or later.
  */
 
 import type { RegionStatus } from '../lib/index.ts';

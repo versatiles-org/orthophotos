@@ -15,7 +15,7 @@ test('generateVPL - masks the satellite layer with the coastline', () => {
 	generateVPL(TEST_DIR, 'coast.vpl', { coastline: COASTLINE });
 	const vpl = readFileSync(resolve(TEST_DIR, 'coast.vpl'), 'utf-8');
 
-	const masked = vpl.split('\n').filter((line) => line.includes('s2gm_overview.versatiles'));
+	const masked = vpl.split('\n').filter((line) => line.includes('satellite/sentinel2.versatiles'));
 	expect(masked).toHaveLength(1);
 	expect(masked[0]).toContain(`raster_mask geojson="${LAND}"`);
 });
@@ -29,7 +29,7 @@ test('generateVPL - fades all orthophotos out at sea with a single mask', () => 
 	expect(vpl).toContain(mask);
 	// Every region lies inside the masked stack, the satellite layers below it.
 	expect(vpl.lastIndexOf('filter level_min=11')).toBeLessThan(vpl.indexOf(mask));
-	expect(vpl.indexOf('s2gm_overview.versatiles')).toBeGreaterThan(vpl.indexOf(mask));
+	expect(vpl.indexOf('satellite/sentinel2.versatiles')).toBeGreaterThan(vpl.indexOf(mask));
 });
 
 test('generateVPL - works without any region', () => {
@@ -49,7 +49,7 @@ test('generateVPL - creates valid VPL with sftp orthophoto layers', () => {
 	expect(vpl).toContain('auto_overscale=true');
 	expect(vpl).toContain('sftp://');
 	expect(vpl).toContain('filter level_min=11');
-	expect(vpl).toContain('s2gm_overview.versatiles');
+	expect(vpl).toContain('satellite/sentinel2.versatiles');
 	expect(vpl).toContain('bluemarble.versatiles');
 });
 
@@ -84,8 +84,16 @@ test('generateVPL - includes satellite layers via sftp', () => {
 	const vpl = readFileSync(resolve(TEST_DIR, 'sat.vpl'), 'utf-8');
 
 	expect(vpl).toContain('sftp://');
-	expect(vpl).toContain('s2gm/s2gm_overview.versatiles');
-	expect(vpl).toContain('bluemarble/bluemarble.versatiles');
+	expect(vpl).toContain('/satellite/sentinel2.versatiles');
+	expect(vpl).toContain('/satellite/bluemarble.versatiles');
+});
+
+test('generateVPL - leaves out satellite layers without a file', () => {
+	generateVPL(TEST_DIR, 'nosat.vpl', { coastline: COASTLINE, skipRegions: ['satellite/sentinel2'] });
+	const vpl = readFileSync(resolve(TEST_DIR, 'nosat.vpl'), 'utf-8');
+
+	expect(vpl).not.toContain('sentinel2');
+	expect(vpl).toContain('/satellite/bluemarble.versatiles');
 });
 
 test('generateVPL - tones bluemarble separately on land and at sea', () => {
@@ -101,7 +109,7 @@ test('generateVPL - tones bluemarble separately on land and at sea', () => {
 	expect(ocean).toContain(`bluemarble.versatiles" | raster_levels ${BLUEMARBLE_OCEAN_LEVELS}`);
 	expect(ocean).not.toContain('raster_mask');
 	// Both below the satellite layer.
-	expect(vpl.indexOf('s2gm_overview.versatiles')).toBeLessThan(vpl.indexOf('bluemarble.versatiles'));
+	expect(vpl.indexOf('satellite/sentinel2.versatiles')).toBeLessThan(vpl.indexOf('bluemarble.versatiles'));
 });
 
 test('generateLocalVPL - shows only the given containers, cut at the borders', () => {

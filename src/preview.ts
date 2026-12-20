@@ -2,7 +2,7 @@
 
 /**
  * Downloads the frontend, generates the VPL file, and starts the preview server.
- * Regions without a file on the remote are left out, so the preview also works during a rebuild.
+ * Regions and satellite layers without a file on the remote are left out, so the preview also works during a rebuild.
  * Uses a local .preview/ directory for generated files (VPL, masks, frontend).
  *
  * With `--local`, or without a storage box in `config.env`, it shows the regions merged on this machine.
@@ -33,7 +33,9 @@ async function prepareRemote(): Promise<void> {
 	console.log('Checking the region files on the remote...');
 	const skipRegions = await findMissingRegions();
 	if (skipRegions.length > 0) {
-		console.warn(`Left out ${skipRegions.length} released regions without a file: ${skipRegions.join(', ')}`);
+		console.warn(
+			`Left out ${skipRegions.length} released regions or satellite layers without a file: ${skipRegions.join(', ')}`,
+		);
 	}
 	generateVPL(previewDir, vplFilename, { debug: true, coastline: await ensureCoastline(), skipRegions });
 }

@@ -1,13 +1,14 @@
 import { expect, test, vi } from 'vitest';
 import { getAllRegionMetadata } from '../regions/index.ts';
 import { findMissingRegions, requireAllRegions } from './availability.ts';
+import { SATELLITE_LAYERS } from './vpl.ts';
 
 const released = [...getAllRegionMetadata()].filter(([, meta]) => meta.status === 'released').map(([id]) => id);
 
-test('findMissingRegions checks every released region once and returns the missing ones', async () => {
-	const check = vi.fn(async (url: string) => !/\/(nl|de\/saarland)\.versatiles$/.test(url));
-	expect(await findMissingRegions(check)).toEqual(['de/saarland', 'nl']);
-	expect(check).toHaveBeenCalledTimes(released.length);
+test('findMissingRegions checks every released region and satellite layer once and returns the missing ones', async () => {
+	const check = vi.fn(async (url: string) => !/\/(nl|de\/saarland|satellite\/sentinel2)\.versatiles$/.test(url));
+	expect(await findMissingRegions(check)).toEqual(['de/saarland', 'nl', 'satellite/sentinel2']);
+	expect(check).toHaveBeenCalledTimes(released.length + SATELLITE_LAYERS.length);
 	for (const [url] of check.mock.calls) expect(url).toMatch(/^sftp:\/\/.*\.versatiles$/);
 });
 
@@ -19,6 +20,6 @@ test('findMissingRegions fails if a file cannot be checked, instead of reporting
 test('requireAllRegions names all missing regions at once', async () => {
 	await expect(requireAllRegions(async () => true)).resolves.toBeUndefined();
 	await expect(requireAllRegions(async (url) => !/\/(nl|hr)\.versatiles$/.test(url))).rejects.toThrow(
-		/^2 released regions .*: hr, nl$/,
+		/^2 released regions or satellite layers .*: hr, nl$/,
 	);
 });

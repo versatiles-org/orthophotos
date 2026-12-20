@@ -32,12 +32,15 @@ const MASK_OVERLAP = 30;
 /** Blur of the land mask of Blue Marble, in metres on the ground. */
 const BLUEMARBLE_LAND_BLUR = 1000;
 
+/** IDs of the layers below the orthophotos, which `./run.sh` builds and uploads like regions. */
+export const SATELLITE_LAYERS = ['satellite/sentinel2', 'satellite/bluemarble'];
+
 export interface VPLOptions {
 	/** If true, shows all orthophoto layers with level_min = 0 for debugging. */
 	debug?: boolean;
 	/** Files for the masks along the coast. Defaults to `getCoastlineFiles()`; call `ensureCoastline()` before converting the VPL. */
 	coastline?: CoastlineFiles;
-	/** IDs of released regions to leave out, because their files are missing. */
+	/** IDs of released regions and of `SATELLITE_LAYERS` to leave out, because their files are missing. */
 	skipRegions?: Iterable<string>;
 }
 
@@ -115,19 +118,20 @@ export function generateVPL(outputDir: string, filename: string, options: VPLOpt
 	const layers = orthophotos.length > 0 ? [getOrthophotoLayer(orthophotos, resolve(coastline.shore))] : [];
 
 	// Add satellite base layers
-	const s2gmPath = '/home/satellite/s2gm/s2gm_overview.versatiles';
-	const bluemarblePath = '/home/satellite/bluemarble/bluemarble.versatiles';
-	// The satellite layer shows on land and in a strip of coastal water; Blue Marble shows the sea.
 	const coastlinePath = resolve(coastline.land);
-	layers.push(getCoastlineLayer(sftpUrl(s2gmPath), coastlinePath));
+	// The satellite layer shows on land and in a strip of coastal water; Blue Marble shows the sea.
+	if (!skipRegions.has('satellite/sentinel2')) {
+		layers.push(getCoastlineLayer(sftpUrl(getRegionPath('satellite/sentinel2')), coastlinePath));
+	}
 	// Blue Marble with separate levels for land and sea, see "Blue Marble's levels" in docs/satellite.md.
-	const bluemarble = `from_container filename="${sftpUrl(bluemarblePath)}"`;
-	const landMask = `raster_mask geojson="${coastlinePath}" blur=${BLUEMARBLE_LAND_BLUR} blur_function=cosine`;
-	const bluemarbleLayers = [
-		`${bluemarble} | ${landMask} | raster_levels ${BLUEMARBLE_LAND_LEVELS}`,
-		`${bluemarble} | raster_levels ${BLUEMARBLE_OCEAN_LEVELS}`,
-	];
-	layers.push(...bluemarbleLayers);
+	if (!skipRegions.has('satellite/bluemarble')) {
+		const bluemarble = `from_container filename="${sftpUrl(getRegionPath('satellite/bluemarble'))}"`;
+		const landMask = `raster_mask geojson="${coastlinePath}" blur=${BLUEMARBLE_LAND_BLUR} blur_function=cosine`;
+		layers.push(
+			`${bluemarble} | ${landMask} | raster_levels ${BLUEMARBLE_LAND_LEVELS}`,
+			`${bluemarble} | raster_levels ${BLUEMARBLE_OCEAN_LEVELS}`,
+		);
+	}
 
 	const vpl = `from_stacked_raster auto_overscale=true [
   ${layers.join(',\n  ')}

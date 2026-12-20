@@ -101,9 +101,9 @@ Measured on the whole globe at zoom 3:
 - **The chosen levels** were picked by eye from a few variants on the globe: the ocean stays clearly darker than the land, with more contrast in the bathymetry and less saturation than the raw image. `saturation` needs versatiles with versatiles-rs#328 (after v5.12.0).
 - **`brightness`** is in 0–255 units. The previous `brightness=0.2` had practically no effect.
 
-Whether the ocean should show bathymetry at all, or a flat colour or a mix, is open in #93. Re-measure once the Sentinel-2 layer replaces S2GM.
+Whether the ocean should show bathymetry at all, or a flat colour or a mix, is open in #93.
 
 ## Still to do
 
-- **VPL:** point `src/server/vpl.ts` at the new satellite file once it's built and checked. The coastline mask applies to whichever satellite file it points at, today still S2GM.
+- **Check the new satellite file** once it's built. `src/server/vpl.ts` already reads it from where task 2 uploads it. Until then, `npm run preview` leaves the layer out, and `publish:world` refuses to run.
 - **Clean up:** archive `versatiles-satellite`, move its open issue (snow becoming nodata, versatiles-satellite#2) here, and close #30.

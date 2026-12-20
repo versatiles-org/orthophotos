@@ -117,6 +117,25 @@ describe('defineTileRegion', () => {
 		expect(seen).toEqual([19, 19]);
 	});
 
+	it('rebuilds a cached item list that is too short', async () => {
+		mkdirSync(ctx.dataDir, { recursive: true });
+		writeFileSync(join(ctx.dataDir, 'items.ndjson'), '{"id":"world"}\n');
+		const converted: string[] = [];
+		await runTileRegion(ctx, {
+			name: 'test/outdated-list',
+			meta: baseMeta,
+			init: () => [{ id: 'a' }, { id: 'b' }],
+			download: async ({ id }) => ({ id }),
+			convert: async ({ id }, { dest }) => {
+				converted.push(id);
+				writeFileSync(dest, '');
+			},
+			minFiles: 2,
+		});
+		expect(converted.sort()).toEqual(['a', 'b']);
+		expect(readFileSync(join(ctx.dataDir, 'items.ndjson'), 'utf-8')).toBe('{"id":"a"}\n{"id":"b"}\n');
+	});
+
 	it('reports a resumed run with the finished items as already done', async () => {
 		const tilesDir = join(ctx.dataDir, 'tiles');
 		mkdirSync(tilesDir, { recursive: true });

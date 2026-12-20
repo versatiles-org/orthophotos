@@ -112,11 +112,16 @@ export function defineTileRegion<T extends TileItem, D>(options: TileRegionOptio
 		metadata: options.meta,
 		run: async (ctx) => {
 			const itemsPath = join(ctx.dataDir, 'items.ndjson');
-			let items: T[];
+			let items: T[] = [];
 			if (existsSync(itemsPath)) {
 				console.log('  Loading cached item list...');
 				items = await readNdjson<T>(itemsPath);
-			} else {
+				// An older version of the region may have split its source into fewer items.
+				if (items.length < options.minFiles) {
+					console.log(`  It's outdated: ${items.length} items, but at least ${options.minFiles} are required.`);
+				}
+			}
+			if (items.length === 0 || items.length < options.minFiles) {
 				items = await options.init({ ...ctx, maxZoom: getMaxZoom(options.meta) });
 				mkdirSync(ctx.dataDir, { recursive: true });
 				writeFileSync(itemsPath, items.map((item) => JSON.stringify(item)).join('\n') + '\n');

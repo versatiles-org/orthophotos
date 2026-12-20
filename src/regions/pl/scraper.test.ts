@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { flightDatePriority, groupOf, type IndexEntry, parseIndexPage, parseIndexYears, selectSheets } from './pl.ts';
+import { flightDatePriority, type IndexEntry, parseIndexPage, parseIndexYears, selectSheets } from './scraper.ts';
 
 describe('parseIndexYears', () => {
 	test('reads the years of the index layers', () => {
@@ -98,16 +98,5 @@ describe('flightDatePriority', () => {
 
 	test('rejects IDs without a date', () => {
 		expect(() => flightDatePriority('N-33-81-D-d-4-4')).toThrow('Unexpected Polish tile ID');
-	});
-});
-
-describe('groupOf', () => {
-	test('is the 1:100,000 sheet', () => {
-		expect(groupOf('20250815_83851_1556502_N-34-86-B-a-1-1')).toBe('N-34-86');
-		expect(groupOf('20240628_81427_1393648_M-34-3-C-a-3-4')).toBe('M-34-3');
-	});
-
-	test('rejects other sheet names', () => {
-		expect(() => groupOf('20230709_79084_1311959_6.175.12.22')).toThrow('Unexpected Polish tile ID');
 	});
 });

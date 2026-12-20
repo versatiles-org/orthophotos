@@ -33,7 +33,7 @@ The pipeline resumes wherever it finds earlier results, so anything left over fr
 
 - [ ] **Remote files.** `./run.sh` skips fetch and merge for every region whose `<ssh_dir>/<id>.versatiles` already exists. Rename the old files or folder on the storage box, for example `de` to `de_old`, instead of deleting them. That keeps them as a fallback until the new release is checked.
 - [ ] **Local region data.** Make sure `<dir_data>/<id>/` doesn't exist for any region you rebuild. It holds `items.ndjson`, the cached list of source files, which would hide new source files. It also holds `tiles/`, whose per-image containers would be reused with their old zoom and quality. Task 3 of the previous build normally deletes it, but check. The region's folder in `<dir_temp>` needs no attention: `./run.sh` deletes the temp folders of all regions without local data.
-- [ ] **Shared caches.** The French index is cached in `<dir_temp>/fr/index/` for all `fr/*` regions, and cached pages are never fetched again. Delete it before a French rebuild, or the build won't see new editions.
+- [ ] **Shared caches.** The Polish index is cached per month in `<dir_temp>/pl/index/` for all `pl/*` regions; folders of earlier months can be deleted. The French index is cached in `<dir_temp>/fr/index/` for all `fr/*` regions, and cached pages are never fetched again. Delete it before a French rebuild, or the build won't see new editions.
 - [ ] **Coastline.** The two files for the masks along the coast are built once in `<dir_data>/coastline/`. Delete them to get current ones from OSM; the next preview or publish downloads about 1.1 GB and builds them again. See "Coastline" in [satellite.md](satellite.md).
 
 ## 4. Test on a sample

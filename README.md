@@ -126,7 +126,7 @@ Instead of giving each server its own regions, put them into a queue that all se
 
 ```bash
 ./workers.sh queue add hr ch 'fr/*'           # in this order
-./workers.sh queue add pl --on worker-2       # only worker-2, e.g. because of its disk
+./workers.sh queue add de/bayern --on worker-2  # only worker-2, e.g. because of its disk
 ./workers.sh queue add lu --first             # before the others
 ./workers.sh queue remove ch
 ./workers.sh work worker-1                    # let an idle server build the queue
@@ -258,7 +258,7 @@ end
 1C["complete.ts"]
 subgraph 1D["regions"]
 subgraph 1E["**"]
-1F["*.ts (53 files)"]
+1F["*.ts (55 files)"]
 end
 end
 subgraph 1G["satellite"]

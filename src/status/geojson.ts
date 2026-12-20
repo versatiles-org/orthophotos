@@ -5,6 +5,12 @@ import type { Feature, FeatureCollection, Geometry, MultiPolygon, Polygon } from
 import * as topojson from 'topojson-client';
 import { string2ascii } from './ascii.ts';
 
+/**
+ * Regions named after something else in NUTS: the voivodeship Mazowieckie is split into Warsaw and the rest
+ * at the level of the other voivodeships, and the level above is called a macroregion.
+ */
+const NUTS_NAMES: Record<string, string> = { PL9: 'Mazowieckie' };
+
 /** Properties for NUTS regions from the TopoJSON data */
 interface NUTSProperties {
 	LEVL_CODE: number;
@@ -110,7 +116,8 @@ function parseNUTS(validRegions: ValidRegion[]): KnownRegion[] {
 			if (!countryName) {
 				throw new Error(`Unknown country code: ${p.CNTR_CODE}`);
 			}
-			add(v, p.CNTR_CODE + '#' + p.NAME_LATN, p.NAME_LATN, countryName + ' - ' + p.NAME_LATN);
+			const name = NUTS_NAMES[p.NUTS_ID] ?? p.NAME_LATN;
+			add(v, p.CNTR_CODE + '#' + name, name, countryName + ' - ' + name);
 		}
 	}
 

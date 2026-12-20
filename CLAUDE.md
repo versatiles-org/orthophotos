@@ -47,11 +47,11 @@ npm run publish:check             # Check the metadata against the files on the 
 
 Run via `./run.sh <region> <tasks>` (e.g., `./run.sh de/baden_wuerttemberg 1-3`):
 
-| #   | Name   | Description                                                                                   |
-| --- | ------ | --------------------------------------------------------------------------------------------- |
-| 1   | fetch  | Download source data + per-file versatiles mosaic tile                                        |
-| 2   | merge  | Merge .versatiles files locally via versatiles mosaic assemble, then upload to remote via scp |
-| 3   | delete | Remove local data and temp directories                                                        |
+| #   | Name   | Description                                                                                     |
+| --- | ------ | ----------------------------------------------------------------------------------------------- |
+| 1   | fetch  | Download source data + per-file versatiles mosaic tile                                          |
+| 2   | merge  | Merge .versatiles files via versatiles mosaic assemble, written directly to the remote via SFTP |
+| 3   | delete | Remove local data and temp directories                                                          |
 
 Task spec supports: numbers (`2`), names (`fetch`), ranges (`1-3`), comma lists (`fetch,2-3`), `all` (full pipeline).
 

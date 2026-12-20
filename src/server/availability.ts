@@ -5,9 +5,9 @@
  * missing. So the preview leaves those regions out, while publishing stops.
  */
 
-import { getConfig, runCommand } from '../lib/index.ts';
+import { getConfig, runCommand, sftpUrl } from '../lib/index.ts';
 import { getAllRegionMetadata } from '../regions/index.ts';
-import { getRegionPath, SATELLITE_LAYERS, sftpUrl } from './vpl.ts';
+import { getRegionPath, SATELLITE_LAYERS } from './vpl.ts';
 
 /** How many files are checked at the same time. */
 const CONCURRENCY = 8;

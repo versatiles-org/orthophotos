@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { getMaskFile } from '../country-masks/index.ts';
-import { getConfig } from '../lib/index.ts';
+import { getConfig, sftpUrl } from '../lib/index.ts';
 import { getAllRegionMetadata } from '../regions/index.ts';
 import { getCoastlineFiles, getCoastlineLayer, getOrthophotoLayer, type CoastlineFiles } from './coastline.ts';
 
@@ -38,15 +38,6 @@ export interface VPLOptions {
 	coastline?: CoastlineFiles;
 	/** IDs of released regions and of `SATELLITE_LAYERS` to leave out, because their files are missing. */
 	skipRegions?: Iterable<string>;
-}
-
-/** SFTP URL of a file on the remote, given by its absolute path. */
-export function sftpUrl(path: string): string {
-	const ssh = getConfig().ssh;
-	if (!ssh) throw new Error('SSH configuration is required for VPL generation.');
-	path = path.replace(/\/\/+/g, '/');
-	if (!path.startsWith('/')) path = '/' + path;
-	return `sftp://${ssh.host}:${ssh.port ?? ''}${path}`;
 }
 
 /** Path of a region's container on the remote. */

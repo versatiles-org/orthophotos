@@ -47,7 +47,7 @@ Before a large region runs for hours or days, tile a few neighbouring source ima
 
 ## 5. Build
 
-- [ ] **Disk space.** A region needs the most local disk in task 2. At that point its `tiles/` folder and the assembled result both exist, until the assembly finishes. Estimate the peak as `(k + 1) × F + W`, plus 10–20 % headroom:
+- [ ] **Disk space.** A region needs the most local disk at the end of task 1, when all its tiles exist. Task 2 writes the result directly to the storage box, which needs room for it. Estimate the peak as `k × F + W`, plus 10–20 % headroom:
   - **F** is the size of the result: the previous release in `data/region-stats.json` or on the storage box. For a new region, multiply its area by the MB/km² of a region at the same zoom.
   - **k** comes from the sample in step 4. `mosaic tile` encodes every tile with any transparency losslessly. That covers every tile along a source image's edge, which is reprojected and so not aligned with the tile grid. `assemble` merges those tiles into opaque ones and encodes them lossy again. The smaller the source images are in tiles at the top zoom, the larger k gets: 9.6 for `de/brandenburg` (1 km sheets, zoom 18), 3.6 for `nl` (4 km sheets, zoom 17), measured with versatiles 5.12.0 in November 2026. Regions with `group` assemble neighbouring images during the fetch, which lowers k: from 4.6 to 2.3 in a test with a single group of 4 × 4 sheets of `de/baden_wuerttemberg` (2 km, zoom 18), and further with larger groups. Add about two groups of single images to W. See "Groups" in [adding-a-region.md](adding-a-region.md).
   - **W** is the source data waiting for conversion: up to `downloadLimit + 2 × convertLimit` items (12 by default) at once. Count each item twice when it is an archive that gets extracted or with a masking `border`. W only matters for regions with a few huge archives, such as `fr/*` and `de/bremen`.
@@ -57,7 +57,7 @@ Before a large region runs for hours or days, tile a few neighbouring source ima
       ./run.sh '<region or pattern>' 1-3    # e.g. 'de/*'
       ```
 
-      Task 1 fetches and tiles, task 2 assembles and uploads, task 3 deletes the local files.
+      Task 1 fetches and tiles, task 2 assembles them into the file on the storage box, task 3 deletes the local files.
 
 - [ ] **Several build servers.** `./workers.sh run <worker> '<region or pattern>' 1-2` updates an idle server and starts a build on it from your machine. Use `all` for batches, or their tiles fill the disk. To share many regions between the servers, use the queue, see "Sharing the regions" in the [README](../README.md). With `1-2`, run task 3 on the server itself, once the result is checked.
 - [ ] **Progress of the build servers.** `./workers.sh` shows what each server is doing, when its task finishes, whether a build crashed and whether the disk is big enough, see "Several build servers" in the [README](../README.md).
@@ -70,5 +70,5 @@ Before a large region runs for hours or days, tile a few neighbouring source ima
 - [ ] **Remote check.** `npm run publish:check` checks the metadata against the files on the storage box, including that each file's date matches its `releaseDate`.
 - [ ] **Preview.** `npm run preview` serves everything as it will be published, except that it leaves out (and lists) released regions and satellite layers without a file on the storage box. So it also works during the rebuild. Look at the rebuilt regions and their borders.
 - [ ] **Publish.** `npm run publish:world` stops if a released region has no file on the storage box. It builds the combined `satellite-raster.versatiles` on the remote, which download.versatiles.org publishes as the dataset `satellite-raster`. `npm run publish:hashes` adds the missing `.md5` and `.sha256` files.
-- [ ] **Status page.** Check the sizes on the status page: a KB/tile or KB/km² far from regions of the same resolution points at a broken source or over-compressed tiles. Then run `npm run status:fetch` and commit `data/region-stats.json`, from which `./workers.sh` forecasts the disk space of the next build.
+- [ ] **Status page.** Check the sizes on the status page: a KB/tile or KB/km² far from regions of the same resolution points at a broken source or over-compressed tiles. Then run `npm run status:fetch` and commit `data/region-stats.json`, from which the queue estimates the disk space of the next build.
 - [ ] **Clean up.** Delete the renamed old files on the storage box once the release is checked, and close the issues the release resolves.

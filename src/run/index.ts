@@ -1,6 +1,6 @@
 /**
  * Public surface for the `run/` subsystem (CLI parsing, task implementations,
- * and SSH/SCP plumbing). Consumers outside `run/` should import from this
+ * and SSH plumbing). Consumers outside `run/` should import from this
  * barrel rather than reaching into individual files.
  */
 
@@ -11,7 +11,6 @@ export {
 	checkVersatilesVersion,
 	REQUIRED_COMMANDS,
 	remoteFileExists,
-	runScpUpload,
 	runSshCommand,
 } from './commands.ts';
 export { runRegions, type RegionFailure } from './regions.ts';

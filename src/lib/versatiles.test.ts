@@ -187,6 +187,12 @@ test('runMosaicAssemble - calls versatiles with correct args', async () => {
 	);
 });
 
+test('runMosaicAssemble - passes the key for a remote output', async () => {
+	const url = 'sftp://u@example.org:23/home/li.versatiles';
+	await runMosaicAssemble('/filelist.txt', url, { sshIdentity: '/key' });
+	expect(mockRunCommand.mock.lastCall?.[1].slice(-4)).toEqual(['--ssh-identity', '/key', '@/filelist.txt', url]);
+});
+
 test('runMosaicAssemble - passes lossless option', async () => {
 	mockRunCommand.mockResolvedValue(mockResult('info: finished mosaic assemble'));
 

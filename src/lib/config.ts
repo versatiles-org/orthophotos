@@ -89,3 +89,12 @@ export function getConfig(): Config {
 
 	return cachedConfig;
 }
+
+/** SFTP URL of a file on the remote, given by its absolute path. */
+export function sftpUrl(path: string): string {
+	const ssh = getConfig().ssh;
+	if (!ssh) throw new Error('SSH configuration is missing');
+	path = path.replace(/\/\/+/g, '/');
+	if (!path.startsWith('/')) path = '/' + path;
+	return `sftp://${ssh.host}:${ssh.port ?? ''}${path}`;
+}

@@ -54,7 +54,7 @@ Everything else is optional and described in the file. Without a storage box (`s
 | #   | Name   | Description                                            |
 | --- | ------ | ------------------------------------------------------ |
 | 1   | fetch  | Download source data + per-file versatiles mosaic tile |
-| 2   | merge  | Merge .versatiles files + upload to remote             |
+| 2   | merge  | Merge .versatiles files directly into the remote file  |
 | 3   | delete | Remove local data and temp directories                 |
 
 Task spec supports: numbers (`2`), names (`fetch`), ranges (`1-3`), comma lists (`fetch,2-3`), `all` (full pipeline).
@@ -497,7 +497,6 @@ Z-->K
 2T-->2M
 2T-->1F
 2T-->1R
-2T-->8
 2T-->1P
 
 class 0,2,5,7,17,1D,1E,1G,1O,1Q,28,2H subgraphs;

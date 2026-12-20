@@ -22,32 +22,27 @@ const MIN_ITEMS = 20;
 const HEADROOM = 1.1;
 
 /**
- * The tiles of a region take several times the space of the merged result, 3.6 to 9.6 times in the
- * regions measured so far. Used on the safe side if the size of the result isn't known.
+ * Bytes a region still needs for its missing tiles. `undefined` while too few items are finished.
+ * The result needs no space, because it's merged directly to the storage box.
  */
-const MIN_TILES_PER_RESULT = 3;
-
-/**
- * Bytes a region still needs from now until its result is merged: the missing tiles and the result.
- * `undefined` while too few items are finished.
- *
- * @param resultSize - Size of the result in an earlier release, if known.
- */
-export function forecastSpace(
-	{ items, finished, size }: { items: number; finished: number; size: number },
-	resultSize?: number,
-): number | undefined {
+export function forecastSpace({
+	items,
+	finished,
+	size,
+}: {
+	items: number;
+	finished: number;
+	size: number;
+}): number | undefined {
 	if (finished < MIN_ITEMS) return undefined;
-	const allTiles = (size / finished) * Math.max(items, finished);
-	return allTiles - size + (resultSize ?? allTiles / MIN_TILES_PER_RESULT);
+	return (size / finished) * Math.max(items - finished, 0);
 }
 
 /**
  * @param output - Output of `probe.sh`.
  * @param builds - The builds in the same output.
- * @param resultSizes - Bytes per region ID, from an earlier release.
  */
-export function parseDisk(output: string, builds: Build[], resultSizes: Map<string, number>): Disk | undefined {
+export function parseDisk(output: string, builds: Build[]): Disk | undefined {
 	const rows = output.split('\n').map((line) => line.split('\t'));
 	const disks = rows.filter(([type]) => type === 'disk');
 	const data = disks.find(([, setting]) => setting === 'dir_data');
@@ -65,7 +60,7 @@ export function parseDisk(output: string, builds: Build[], resultSizes: Map<stri
 		const numbers = region === undefined ? undefined : regions.get(region);
 		if (state !== 'running' || task !== 'fetch' || region === undefined || !numbers) continue;
 		const [items, finished, kib] = numbers;
-		const space = forecastSpace({ items, finished, size: kib * 1024 }, resultSizes.get(region));
+		const space = forecastSpace({ items, finished, size: kib * 1024 });
 		if (space === undefined) continue;
 		needed += space;
 		names.push(region);

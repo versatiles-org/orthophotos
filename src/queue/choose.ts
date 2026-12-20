@@ -20,11 +20,10 @@ const BYTES_PER_KM2: [zoom: number, bytes: number][] = [
 ];
 
 /**
- * Local space per result at the end of the merge, when the tiles and the result exist. Measured 3.4 for
- * `de/baden_wuerttemberg` with groups; without, 4.6 for `nl` and about 7 for `ee`. See "Disk space" in
- * `docs/building-a-release.md`.
+ * Space of the local tiles per result. Measured 2.4 for `de/baden_wuerttemberg` with groups; without, 3.6 for
+ * `nl` and about 6 for `ee`. See "Disk space" in `docs/building-a-release.md`.
  */
-const SPACE_PER_RESULT = { grouped: 3.5, single: 7 };
+const SPACE_PER_RESULT = { grouped: 2.5, single: 6 };
 
 /** Bytes of local space a region needs, or `undefined` if neither its size nor its area is known. */
 export function estimateSpace(region: {

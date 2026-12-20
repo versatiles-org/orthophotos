@@ -149,6 +149,8 @@ async function tile(
 
 /**
  * Runs `versatiles mosaic assemble` to assemble multiple tile containers into one.
+ *
+ * @param output - A path, or an `sftp://` URL to write the container directly to a server.
  */
 export async function runMosaicAssemble(
 	filelistPath: string,
@@ -159,6 +161,8 @@ export async function runMosaicAssemble(
 		quietOnError?: boolean;
 		/** Memory for the translucent tiles, see `versatiles mosaic assemble --help`. Default: '50%'. */
 		maxBufferSize?: string;
+		/** Key file for an `sftp://` output. */
+		sshIdentity?: string;
 	},
 ): Promise<void> {
 	// Defence in depth: reject any path containing whitespace, quotes, or shell
@@ -175,6 +179,7 @@ export async function runMosaicAssemble(
 	if (options?.lossless) {
 		args.push('--lossless');
 	}
+	if (options?.sshIdentity) args.push('--ssh-identity', options.sshIdentity);
 	args.push('@' + filelistPath, output);
 	const result = await runCommand('versatiles', args, { quiet: options?.quiet, quietOnError: options?.quietOnError });
 	assertOutputContains(result, 'finished mosaic assemble', `runMosaicAssemble for "${filelistPath}"`);

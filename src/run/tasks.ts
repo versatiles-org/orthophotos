@@ -5,13 +5,13 @@
 
 import { existsSync, mkdirSync, renameSync } from 'node:fs';
 import { posix, resolve } from 'node:path';
-import { runScpUpload, runSshCommand } from './commands.ts';
+import { runSshCommand } from './commands.ts';
 import { runMosaicAssemble } from '../lib/index.ts';
 import { TASK_NUMBER_TO_NAME } from './tasks.constants.ts';
 import { safeRm } from '../lib/index.ts';
 import { getAllRegionMetadata, getRegionPipeline, suggestSimilarRegions } from '../regions/index.ts';
 import { expandRegionPattern } from './args.ts';
-import { getConfig } from '../lib/index.ts';
+import { getConfig, sftpUrl } from '../lib/index.ts';
 
 /** The merged container of a region, in its data folder. */
 const RESULT_FILENAME = 'result.versatiles';
@@ -111,56 +111,52 @@ async function taskFetch(ctx: TaskContext): Promise<void> {
 }
 
 /**
- * Task 2: Merge all per-file .versatiles into one result, then upload.
- * Reads filelist.txt, runs `versatiles mosaic assemble` to write a local file,
- * then uploads it to the remote server via scp. Without a storage box, the local file is the result.
+ * Task 2: Merge all per-file .versatiles of filelist.txt into one container with `versatiles mosaic assemble`.
+ * It's written directly to the storage box, so that it needs no local space. Without a storage box it stays
+ * in the data folder.
  */
 async function taskMerge(ctx: TaskContext): Promise<void> {
-	console.log('Merging .versatiles files...');
-
 	const filelistPath = resolve(ctx.dataDir, 'filelist.txt');
 	if (!existsSync(filelistPath)) {
 		throw new Error(`filelist.txt not found in ${ctx.dataDir}. Run the fetch task first.`);
 	}
 
+	if (getConfig().ssh) return mergeToRemote(filelistPath, ctx.name);
+
+	console.log('Merging .versatiles files...');
 	const localTmp = resolve(ctx.dataDir, 'tmp.result.versatiles');
 	const localFinal = resolve(ctx.dataDir, RESULT_FILENAME);
-
 	try {
 		await runMosaicAssemble(filelistPath, localTmp);
 		renameSync(localTmp, localFinal);
 		console.log(`  Merged into ${localFinal}`);
+		console.log('  Not uploaded: no storage box is configured (ssh_host in config.env).');
 	} catch (err) {
 		safeRm(localTmp);
 		throw err;
 	}
-
-	if (getConfig().ssh) await uploadToRemote(localFinal, ctx.name);
-	else console.log('  Not uploaded: no storage box is configured (ssh_host in config.env).');
 }
 
 /**
- * Uploads a local file to the remote server via scp.
- * The remote destination is `${ssh_dir}/${regionName}.versatiles`; the parent
- * directory is created if needed (e.g. for slashed region IDs like `de/bayern`).
- * Writes to a temp file first, then atomically renames on success.
+ * Merges into `${ssh_dir}/${regionName}.versatiles` on the storage box. The parent directory is created if
+ * needed (e.g. for slashed region IDs like `de/bayern`).
+ *
+ * `versatiles` writes to a hidden file next to it and renames that once it's complete. A merge that was
+ * killed leaves the hidden file behind, and the next merge of the region overwrites it.
  */
-async function uploadToRemote(localPath: string, regionName: string): Promise<void> {
-	const { dir } = getConfig().ssh!;
-	const finalRemote = `${dir}/${regionName}.versatiles`;
-	const tmpRemote = `${finalRemote}.tmp`;
-	const parentDir = posix.dirname(finalRemote);
+async function mergeToRemote(filelistPath: string, regionName: string): Promise<void> {
+	const { dir, keyFile } = getConfig().ssh!;
+	const target = `${dir}/${regionName}.versatiles`;
+	const parentDir = posix.dirname(target);
 
+	console.log(`Merging .versatiles files into ${target} on the storage box...`);
 	await runSshCommand(`mkdir -p '${parentDir}'`);
-
-	console.log(`  Uploading to ${finalRemote}...`);
 	try {
-		await runScpUpload(localPath, tmpRemote);
-		await runSshCommand(`mv '${tmpRemote}' '${finalRemote}'`);
-		console.log(`  Upload complete.`);
+		await runMosaicAssemble(filelistPath, sftpUrl(target), { sshIdentity: keyFile });
+		console.log(`  Merged and uploaded.`);
 	} catch (err) {
 		try {
-			await runSshCommand(`rm -f '${tmpRemote}'`);
+			await runSshCommand(`rm -f '${parentDir}/.${posix.basename(target)}.tmp'`);
 		} catch {}
 		throw err;
 	}

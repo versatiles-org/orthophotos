@@ -12,7 +12,6 @@ import { getConfig, listRemoteVersatilesFiles } from './lib/index.ts';
 import { addEntries, describeQueue, QueueStorage, sshShell, type QueueState } from './queue/index.ts';
 import { getAllRegionMetadata } from './regions/index.ts';
 import { resolveRegionNames } from './run/index.ts';
-import { loadRegionStats } from './status/index.ts';
 import {
 	checkWorker,
 	findRetryProblem,
@@ -36,9 +35,7 @@ const { workers, ssh } = getConfig();
 const regionIds = [...getAllRegionMetadata().keys()];
 
 async function showStatus(): Promise<void> {
-	const stats = loadRegionStats(resolve(import.meta.dirname, '../data/region-stats.json'));
-	const sizes = new Map([...(stats?.regions ?? [])].map(([id, { size }]) => [id, size]));
-	const reports = await getWorkerReports(workers, regionIds, sizes);
+	const reports = await getWorkerReports(workers, regionIds);
 	console.log(formatTable(reports, Date.now()));
 	const warnings = reports.flatMap(({ name, disk }) => (disk?.warnings ?? []).map((text) => `! ${name}: ${text}`));
 	if (warnings.length > 0) console.log(`\n${warnings.join('\n')}`);

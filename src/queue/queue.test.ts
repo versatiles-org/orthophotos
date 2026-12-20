@@ -147,9 +147,9 @@ describe('judgeExit', () => {
 describe('estimateSpace', () => {
 	it('uses the earlier result, or the area and the top zoom', () => {
 		const base = { maxZoom: 17, isGrouped: false };
-		expect(estimateSpace({ ...base, previous: { size: 10e9, maxZoom: 17 }, areaKm2: 1 })).toBe(70e9);
+		expect(estimateSpace({ ...base, previous: { size: 10e9, maxZoom: 17 }, areaKm2: 1 })).toBe(60e9);
 		expect(estimateSpace({ ...base, isGrouped: true, previous: { size: 10e9, maxZoom: 18 }, areaKm2: 1e5 })).toBe(
-			175e9,
+			125e9,
 		);
 		expect(estimateSpace(base)).toBeUndefined();
 	});

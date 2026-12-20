@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import {
@@ -114,6 +114,7 @@ export function flightDatePriority(id: string): number {
  * after the month, so that a later release reads the index again.
  */
 async function fetchIndex(cacheDir: string): Promise<IndexEntry[]> {
+	mkdirSync(cacheDir, { recursive: true });
 	const capsPath = join(cacheDir, 'wfs_capabilities.xml');
 	if (!existsSync(capsPath)) {
 		await withRetry(() => downloadFile(`${WFS_URL}?service=WFS&request=GetCapabilities`, capsPath), {

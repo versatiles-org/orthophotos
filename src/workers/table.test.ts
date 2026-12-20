@@ -65,6 +65,18 @@ describe('formatTable', () => {
 		]);
 	});
 
+	it('shows the CPU usage if it is known for a worker', () => {
+		const reports = [
+			{ name: 'a', builds: [build({ region: 'ee' })] },
+			{ name: 'b', builds: [] },
+		];
+		expect(formatTable(reports, NOW, new Map([['a', [0, 0.5, 1]]])).split('\n')).toEqual([
+			'WORKER  CPU, LAST HOUR  FREE  REGION  TASK  DONE  TASK FINISHES  THEN',
+			'a       ▁▄▇  50 %       –     ee      –     –     ?              –',
+			'b       –               –     idle',
+		]);
+	});
+
 	it('keeps the columns aligned if an unreachable worker has the longest name', () => {
 		const reports = [
 			{ name: 'a', builds: [build({ region: 'ee' })] },

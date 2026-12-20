@@ -99,14 +99,16 @@ Before rebuilding regions for a release, work through [docs/building-a-release.m
 `./workers.sh` shows what your build servers are doing and when they finish. List their SSH addresses, separated by spaces, as `workers` in the `config.env` of your local machine. If the checkout isn't in `~/orthophotos`, add its folder: `root@worker-1.example.org:/path/to/orthophotos`. Your SSH key must give access to the servers without a password.
 
 ```
-WORKER    FREE      REGION       TASK   DONE  TASK FINISHES         THEN
-worker-1  171 GB !  fr/bretagne  fetch  64 %  today, 23:40          5 more regions
-worker-2  2.9 TB    hr           fetch  31 %  crashed today, 18:02  –
+WORKER    CPU, LAST HOUR      FREE      REGION       TASK   DONE  TASK FINISHES         THEN
+worker-1  ▆▇▇▆▇▇▇▇▇▆▇▇  94 %  171 GB !  fr/bretagne  fetch  64 %  today, 23:40          5 more regions
+worker-2  ▇▇▇▆▇▇▂▁▁▁▁▁  58 %  2.9 TB    hr           fetch  31 %  crashed today, 18:02  –
 
 ! worker-1: fr/bretagne needs about 240 GB more, but only 171 GB are free.
 ```
 
 The time is the end of the current task; merging and the waiting regions can't be estimated. A `~` marks a rough estimate for a build that was started before it could report its progress.
+
+`CPU, LAST HOUR` has a bar for every 5 minutes, and the average; `▇` means that all cores are busy, `·` that there is no measurement. The values come from the Hetzner Cloud, through its tool `hcloud` on your local machine. Without it, the column is left out, and workers that aren't in the active project of `hcloud` show `–`.
 
 `FREE` is the space left on the disk of `dir_data`. The warning compares it with what the running region still needs: the missing tiles, estimated from the finished ones, and the merged result. It also appears when less than 20 GB are free.
 
@@ -236,7 +238,7 @@ Z["remote-hashes.ts"]
 12["wms.ts"]
 13["xml.ts"]
 14["zarr-shard.ts"]
-27["fill-mask.worker.ts"]
+28["fill-mask.worker.ts"]
 end
 subgraph 7["status"]
 8["index.ts"]
@@ -247,7 +249,7 @@ C["current.ts"]
 D["stats.ts"]
 E["regions.ts"]
 F["style.ts"]
-2S["status.ts"]
+2T["status.ts"]
 end
 17["build-quality-zones.ts"]
 subgraph 18["quality-zones"]
@@ -276,10 +278,11 @@ subgraph 1P["workers"]
 20["check.ts"]
 21["ssh.ts"]
 22["command.ts"]
-23["disk.ts"]
-24["report.ts"]
-25["setup.ts"]
-26["table.ts"]
+23["cpu.ts"]
+24["disk.ts"]
+25["report.ts"]
+26["setup.ts"]
+27["table.ts"]
 end
 subgraph 1R["run"]
 1S["index.ts"]
@@ -291,30 +294,30 @@ subgraph 1R["run"]
 1Y["status.ts"]
 1Z["tasks.ts"]
 end
-28["preview.ts"]
-subgraph 29["server"]
-2A["index.ts"]
-2B["availability.ts"]
-2C["vpl.ts"]
-2D["coastline.ts"]
-2E["frontend.ts"]
+29["preview.ts"]
+subgraph 2A["server"]
+2B["index.ts"]
+2C["availability.ts"]
+2D["vpl.ts"]
+2E["coastline.ts"]
+2F["frontend.ts"]
 end
-2F["publish-check.ts"]
-2G["publish-hashes.ts"]
-2H["publish-world.ts"]
-subgraph 2I["queue"]
-2J["choose.ts"]
-2K["describe.ts"]
-2L["entries.ts"]
-2M["hold.ts"]
-2N["index.ts"]
-2O["storage.ts"]
+2G["publish-check.ts"]
+2H["publish-hashes.ts"]
+2I["publish-world.ts"]
+subgraph 2J["queue"]
+2K["choose.ts"]
+2L["describe.ts"]
+2M["entries.ts"]
+2N["hold.ts"]
+2O["index.ts"]
+2P["storage.ts"]
 end
-2P["run.ts"]
-2Q["status-build.ts"]
-2R["status-fetch.ts"]
-2T["work.ts"]
-2U["workers.ts"]
+2Q["run.ts"]
+2R["status-build.ts"]
+2S["status-fetch.ts"]
+2U["work.ts"]
+2V["workers.ts"]
 end
 1-->3
 1-->6
@@ -425,8 +428,9 @@ Z-->K
 1Q-->23
 1Q-->24
 1Q-->25
-1Q-->21
 1Q-->26
+1Q-->21
+1Q-->27
 1S-->1T
 1S-->1V
 1S-->1W
@@ -446,62 +450,64 @@ Z-->K
 20-->1S
 20-->21
 22-->1S
-23-->6
-25-->21
-26-->6
-27-->M
-28-->6
-28-->1G
-28-->1S
-28-->2A
-2A-->2B
-2A-->2D
-2A-->2E
-2A-->2C
-2B-->6
-2B-->1G
+23-->21
+24-->6
+26-->21
+27-->6
+27-->23
+28-->M
+29-->6
+29-->1G
+29-->1S
+29-->2B
 2B-->2C
-2C-->3
+2B-->2E
+2B-->2F
+2B-->2D
 2C-->6
 2C-->1G
 2C-->2D
+2D-->3
 2D-->6
+2D-->1G
+2D-->2E
 2E-->6
-2F-->3
 2F-->6
-2F-->1G
+2G-->3
 2G-->6
+2G-->1G
 2H-->6
-2H-->1S
-2H-->2A
-2J-->6
-2N-->2J
-2N-->2K
-2N-->2L
-2N-->2M
-2N-->2O
+2I-->6
+2I-->1S
+2I-->2B
+2K-->6
+2O-->2K
 2O-->2L
-2P-->6
-2P-->2N
-2P-->1G
-2P-->1S
+2O-->2M
+2O-->2N
+2O-->2P
+2P-->2M
+2Q-->6
+2Q-->2O
 2Q-->1G
-2Q-->8
-2R-->6
+2Q-->1S
 2R-->1G
 2R-->8
-2T-->6
-2T-->2N
-2T-->1G
-2T-->8
-2T-->1Q
+2S-->6
+2S-->1G
+2S-->8
 2U-->6
-2U-->2N
+2U-->2O
 2U-->1G
-2U-->1S
+2U-->8
 2U-->1Q
+2V-->6
+2V-->2O
+2V-->1G
+2V-->1S
+2V-->1Q
 
-class 0,2,5,7,18,1E,1F,1H,1P,1R,29,2I subgraphs;
+class 0,2,5,7,18,1E,1F,1H,1P,1R,2A,2J subgraphs;
 classDef subgraphs fill-opacity:0.1, fill:#888, color:#888, stroke:#888;
 ```
 

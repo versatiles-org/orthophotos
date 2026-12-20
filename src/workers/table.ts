@@ -3,6 +3,7 @@
  */
 
 import { formatBytes } from '../lib/index.ts';
+import { type CpuUsage, formatCpu } from './cpu.ts';
 import type { Disk } from './disk.ts';
 import type { Build } from './report.ts';
 
@@ -67,16 +68,19 @@ function describeDisk(disk: Disk | undefined): string {
 	return formatBytes(disk.free) + (disk.warnings.length > 0 ? ' !' : '');
 }
 
-export function formatTable(reports: WorkerReport[], now: number): string {
-	const rows = [['WORKER', 'FREE', 'REGION', 'TASK', 'DONE', 'TASK FINISHES', 'THEN']];
+/** @param cpu - CPU usage by the name of the worker. Without any, the column is left out. */
+export function formatTable(reports: WorkerReport[], now: number, cpu = new Map<string, CpuUsage>()): string {
+	const hasCpu = cpu.size > 0;
+	const server = ['WORKER', ...(hasCpu ? ['CPU, LAST HOUR'] : []), 'FREE'];
+	const rows = [[...server, 'REGION', 'TASK', 'DONE', 'TASK FINISHES', 'THEN']];
 	for (const { name, builds, disk, error } of reports) {
-		const start = [name, describeDisk(disk)];
+		const start = [name, ...(hasCpu ? [formatCpu(cpu.get(name))] : []), describeDisk(disk)];
 		if (error !== undefined) rows.push([...start, error]);
 		else if (builds.length === 0) rows.push([...start, 'idle']);
 		else for (const build of builds) rows.push([...start, ...describeBuild(build, now)]);
 	}
 	// A message instead of a build spans the other columns, so it doesn't make the region column wider.
-	const isMessage = (row: string[], column: number) => column >= 2 && row.length < rows[0].length;
+	const isMessage = (row: string[], column: number) => column >= server.length && row.length < rows[0].length;
 	const widths = rows[0].map((_, column) =>
 		Math.max(...rows.filter((row) => !isMessage(row, column)).map((row) => row[column].length)),
 	);

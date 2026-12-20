@@ -18,6 +18,7 @@ export {
 	USAGE,
 	type WorkerCommand,
 } from './command.ts';
+export { getCpuReport } from './cpu.ts';
 export { setUpWorker } from './setup.ts';
 export { getWorkerName, runScript } from './ssh.ts';
 export { formatTable, type WorkerReport } from './table.ts';

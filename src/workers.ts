@@ -19,6 +19,7 @@ import {
 	findWorker,
 	formatCheck,
 	formatTable,
+	getCpuReport,
 	getWorkerName,
 	getWorkerReports,
 	parseCommand,
@@ -35,9 +36,11 @@ const { workers, ssh } = getConfig();
 const regionIds = [...getAllRegionMetadata().keys()];
 
 async function showStatus(): Promise<void> {
-	const reports = await getWorkerReports(workers, regionIds);
-	console.log(formatTable(reports, Date.now()));
+	const now = Date.now();
+	const [reports, cpu] = await Promise.all([getWorkerReports(workers, regionIds), getCpuReport(workers, now)]);
+	console.log(formatTable(reports, now, cpu.usage));
 	const warnings = reports.flatMap(({ name, disk }) => (disk?.warnings ?? []).map((text) => `! ${name}: ${text}`));
+	if (cpu.error !== undefined) warnings.push(`! Could not get the CPU usage: ${cpu.error}`);
 	if (warnings.length > 0) console.log(`\n${warnings.join('\n')}`);
 	if (ssh) {
 		try {

@@ -33,7 +33,8 @@ export class BusyError extends Error {
 }
 
 export function loadScript(name: ScriptName): string {
-	return ['processes', name].map((file) => readFileSync(new URL(`./${file}.sh`, import.meta.url), 'utf-8')).join('\n');
+	const files = ['processes', ...(name === 'start' ? ['tmux'] : []), name];
+	return files.map((file) => readFileSync(new URL(`./${file}.sh`, import.meta.url), 'utf-8')).join('\n');
 }
 
 /**

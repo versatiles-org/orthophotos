@@ -79,7 +79,10 @@ async function startBuild(workerName: string, region: string, tasks: number[], f
 	});
 	const [state, ...lines] = output.trimEnd().split('\n');
 	if (state !== 'running') throw new Error(`The build has already ended. Its last output:\n\n${lines.join('\n')}`);
-	console.log(`Started with ${lines[0]}\nTo watch it: ssh -t ${worker.address} tmux attach -t orthophotos`);
+	const [commit, session, window] = lines;
+	console.log(`Started with ${commit}`);
+	console.log(`It runs in window ${window} of the tmux session "${session}".`);
+	console.log(`To watch it: ssh -t ${worker.address} tmux attach -t ${session}`);
 }
 
 async function main(): Promise<void> {

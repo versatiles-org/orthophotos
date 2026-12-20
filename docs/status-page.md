@@ -15,15 +15,15 @@ The listing in the repository, `data/region-stats.json`, isn't needed for the pa
 The workflow uses a sub-account of the storage box that can only read the orthophoto folder. Without the three secrets below, for example in a fork, it builds the page with the listing in the repository.
 
 1. Create a key without a passphrase: `ssh-keygen -t ed25519 -N '' -C orthophotos-status -f status-key`
-2. In the Hetzner Console, create a sub-account of the storage box with the orthophoto folder as its base directory, and with SSH support and external reachability.
-3. Install the key, while the sub-account can still write: `ssh -p 23 <sub-account>@<host> install-ssh-key < status-key.pub`
+2. In the Hetzner Console, create a sub-account of the storage box with the orthophoto folder as its base directory, and with SSH support and external reachability. It gets its own host name, `<sub-account>.your-storagebox.de`, which can take a few minutes to work.
+3. Install the key, while the sub-account can still write: `ssh -p 23 <sub-account>@<sub-account>.your-storagebox.de install-ssh-key < status-key.pub`
 4. Set the sub-account to read-only.
-5. Compare the host key with the one your machine already knows, then save the secrets of the repository:
+5. Check that the host key is the same as the main account's, then save the secrets of the repository:
 
 ```bash
-gh secret set STORAGE_BOX_HOST --body '<sub-account>@<host>'
+gh secret set STORAGE_BOX_HOST --body '<sub-account>@<sub-account>.your-storagebox.de'
 gh secret set STORAGE_BOX_KEY < status-key
-ssh-keygen -F '[<host>]:23' | grep -v '^#' | gh secret set STORAGE_BOX_KNOWN_HOSTS
+ssh-keygen -F '[<sub-account>.your-storagebox.de]:23' | grep -v '^#' | gh secret set STORAGE_BOX_KNOWN_HOSTS
 ```
 
 6. Delete the two key files and start the workflow: `gh workflow run status-check.yml`

@@ -31,6 +31,21 @@ describe('parseCommand', () => {
 		},
 	);
 
+	it('reads check and setup', () => {
+		expect(parse('check')).toEqual({ name: 'check', workers: [] });
+		expect(parse('check a b')).toEqual({ name: 'check', workers: ['a', 'b'] });
+		expect(parse('setup a')).toEqual({ name: 'setup', worker: 'a' });
+		expect(parse('setup a --data /mnt/x/data')).toEqual({ name: 'setup', worker: 'a', data: '/mnt/x/data' });
+	});
+
+	it.each(['setup', 'setup a b', 'setup a --foo', 'check a --force'])('rejects "%s"', (line) => {
+		expect(() => parse(line)).toThrow('Usage:');
+	});
+
+	it.each(['data', '/', '/a b', "/a';id"])('rejects the folder "%s"', (folder) => {
+		expect(() => parseCommand(['setup', 'a', '--data', folder])).toThrow('Not an absolute path');
+	});
+
 	it('rejects region names that could be shell code', () => {
 		expect(() => parse("run a hr';id 1")).toThrow('Invalid region name');
 	});

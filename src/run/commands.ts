@@ -10,7 +10,7 @@ import { createProgress, runCommand } from '../lib/index.ts';
 import { getConfig } from '../lib/index.ts';
 
 /** Required CLI tools */
-const REQUIRED_COMMANDS = ['7z', 'curl', 'gdal_translate', 'gdalbuildvrt', 'ssh', 'unzip', 'versatiles'];
+export const REQUIRED_COMMANDS = ['7z', 'curl', 'gdal_translate', 'gdalbuildvrt', 'ssh', 'unzip', 'versatiles'];
 
 /** `versatiles mosaic` subcommands the scrapers depend on. Both must be present. */
 const REQUIRED_VERSATILES_MOSAIC_SUBCOMMANDS = ['tile', 'assemble'];

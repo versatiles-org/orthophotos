@@ -6,18 +6,14 @@ import type { WorkerConfig } from '../lib/index.ts';
 import { expandRegionPattern } from '../run/index.ts';
 import { parseDisk } from './disk.ts';
 import { parseProbe } from './report.ts';
-import { BusyError, runScript } from './ssh.ts';
+import { BusyError, getWorkerName, runScript } from './ssh.ts';
 import type { WorkerReport } from './table.ts';
 
+export { checkWorker, formatCheck, type WorkerCheck } from './check.ts';
 export { findStartProblem, parseCommand, USAGE, type WorkerCommand } from './command.ts';
-export { runScript } from './ssh.ts';
+export { setUpWorker } from './setup.ts';
+export { getWorkerName, runScript } from './ssh.ts';
 export { formatTable, type WorkerReport } from './table.ts';
-
-/** `smooth-duck` for `root@smooth-duck.example.org`; IP addresses stay whole. */
-export function getWorkerName(address: string): string {
-	const host = address.replace(/^.*@/, '');
-	return /^[\d.]+$/.test(host) ? host : host.split('.')[0];
-}
 
 /** Finds a worker by its short name or its address. */
 export function findWorker(workers: WorkerConfig[], name: string): WorkerConfig {

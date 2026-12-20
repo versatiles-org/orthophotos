@@ -11,11 +11,6 @@
 #   tiles    <region> <items> <finished> <KiB>                         every region with local tiles
 
 enter_checkout "$1"
-# Only single settings are read: the file also holds credentials.
-setting() {
-	sed -n "s/^$1=//p" config.env 2>/dev/null | tail -n 1 |
-		sed -e 's/[[:space:]]#.*$//' -e 's/[[:space:]]*$//' -e "s/^[\"']//" -e "s/[\"']\$//"
-}
 # Prints the finished items in a folder of tiles. Further arguments are conditions for find.
 finished_items() {
 	folder=$1

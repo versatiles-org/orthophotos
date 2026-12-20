@@ -1,0 +1,40 @@
+#!/bin/sh
+# Configures a new server, for `./workers.sh setup`. Arguments: the folder of the checkout, the folders for
+# `dir_data` and `dir_temp` (empty for the default), and the name of the storage box in `known_hosts`.
+# `input_config` and `input_known_hosts` print what comes from the local machine, see `runScript()` in `ssh.ts`.
+#
+# Output: one fact per line, fields separated by tabs.
+#   config  <written|kept>
+#   login   <ok|failed>      whether the server can log in to the storage box
+#   key     <public key>
+
+enter_checkout "$1"
+data=${2:-$HOME/orthophotos-data}
+temp=${3:-$HOME/orthophotos-temp}
+umask 077
+
+if [ -e config.env ]; then
+	printf 'config\tkept\n'
+else
+	mkdir -p "$data" "$temp" || refuse 'could not create the folders for dir_data and dir_temp'
+	{
+		printf '# Written by "./workers.sh setup"\n'
+		printf 'dir_data=%s\ndir_temp=%s\nssh_id=%s\n' "$data" "$temp" "$HOME/.ssh/id_ed25519"
+		input_config
+	} >config.env.new && mv config.env.new config.env || refuse 'could not write config.env'
+	printf 'config\twritten\n'
+fi
+
+[ -n "$(setting ssh_host)" ] || exit 0
+mkdir -p "$HOME/.ssh"
+# As the local machine knows it, so that nobody has to trust an unknown key.
+[ -z "$4" ] || ssh-keygen -F "$4" >/dev/null 2>&1 || input_known_hosts >>"$HOME/.ssh/known_hosts"
+
+key=$(setting ssh_id)
+case "$key" in
+'') key=$HOME/.ssh/id_ed25519 ;;
+'~/'*) key=$HOME/${key#??} ;;
+esac
+[ -f "$key" ] || ssh-keygen -q -t ed25519 -N '' -C "$(hostname)" -f "$key" </dev/null || refuse 'could not create an SSH key'
+if storage_login >/dev/null; then printf 'login\tok\n'; else printf 'login\tfailed\n'; fi
+printf 'key\t%s\n' "$(ssh-keygen -y -P '' -f "$key" </dev/null)"

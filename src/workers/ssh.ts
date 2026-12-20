@@ -9,7 +9,7 @@ import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import type { WorkerConfig } from '../lib/index.ts';
 
-export type ScriptName = 'probe' | 'start' | 'update';
+export type ScriptName = 'check' | 'probe' | 'setup' | 'start' | 'update';
 
 /** Exit code of `ssh` if it can't connect; every other one comes from the script. */
 const SSH_FAILED = 255;
@@ -32,21 +32,43 @@ export class BusyError extends Error {
 	}
 }
 
+/** `smooth-duck` for `root@smooth-duck.example.org`; IP addresses stay whole. */
+export function getWorkerName(address: string): string {
+	const host = address.replace(/^.*@/, '');
+	return /^[\d.]+$/.test(host) ? host : host.split('.')[0];
+}
+
 export function loadScript(name: ScriptName): string {
 	const files = ['processes', ...(name === 'start' ? ['tmux'] : []), name];
 	return files.map((file) => readFileSync(new URL(`./${file}.sh`, import.meta.url), 'utf-8')).join('\n');
+}
+
+/** Shell functions `input_<name>` that print the texts. */
+export function formatInputs(inputs: Record<string, string>): string {
+	return Object.entries(inputs)
+		.map(([name, text]) => {
+			if (text.split('\n').includes('END_OF_INPUT')) throw new Error(`Unexpected end of "${name}"`);
+			return `input_${name}() {\ncat <<'END_OF_INPUT'\n${text.replace(/\n?$/, '\n')}END_OF_INPUT\n}\n`;
+		})
+		.join('');
 }
 
 /**
  * Runs a script on the worker and returns its output.
  *
  * @param args - Arguments after the folder of the checkout. They must not contain single quotes.
+ * @param inputs - Texts for the script, see `formatInputs()`. Unlike arguments, they don't show in the list
+ *   of processes on the worker, so they may hold credentials.
  * @throws UnreachableError if the worker can't be asked, BusyError if it's building, or an Error with the message of the script.
  */
 export function runScript(
 	{ address, dir }: WorkerConfig,
 	name: ScriptName,
-	{ args = [], timeoutSeconds }: { args?: string[]; timeoutSeconds: number },
+	{
+		args = [],
+		inputs = {},
+		timeoutSeconds,
+	}: { args?: string[]; inputs?: Record<string, string>; timeoutSeconds: number },
 ): Promise<string> {
 	for (const arg of args) if (arg.includes("'")) throw new Error(`Argument with a quote: ${arg}`);
 	const command = ['sh -s --', ...[dir, ...args].map((arg) => `'${arg}'`)].join(' ');
@@ -70,6 +92,6 @@ export function runScript(
 		});
 		// The script is lost when the connection fails; `close` reports why.
 		child.stdin.on('error', () => {});
-		child.stdin.end(loadScript(name));
+		child.stdin.end(formatInputs(inputs) + loadScript(name));
 	});
 }

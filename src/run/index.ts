@@ -9,6 +9,7 @@ export { cleanUpTemp } from './cleanup.ts';
 export {
 	checkRequiredCommands,
 	checkVersatilesVersion,
+	REQUIRED_COMMANDS,
 	remoteFileExists,
 	runScpUpload,
 	runSshCommand,

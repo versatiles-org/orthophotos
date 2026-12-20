@@ -110,7 +110,7 @@ The time is the end of the current task; merging and the waiting regions can't b
 
 `FREE` is the space left on the disk of `dir_data`. The warning compares it with what the running region still needs: the missing tiles, estimated from the finished ones, and the merged result. It also appears when less than 20 GB are free.
 
-Two more commands save logging in to the servers:
+These commands save logging in to the servers:
 
 ```bash
 ./workers.sh update                           # git pull and npm install on all idle workers
@@ -119,6 +119,22 @@ Two more commands save logging in to the servers:
 ```
 
 Busy workers are never updated, because a running build still loads some of its code. `run` refuses if the worker is busy or can't be updated, if another worker is building one of the regions, or if one can't be reached to check that; `--force` ignores an unreachable one. The build starts in the tmux session that is open on the worker: in a pane with an empty prompt, or else in a new window. Without a session, it opens one called "orthophotos". Task 3 can't be started this way, because it deletes the tiles: check the result first, then run it on the worker.
+
+### Adding a build server
+
+1. Install the software on the server: the checkout in `~/orthophotos`, its dependencies, tmux and `versatiles`, see "Tools" in [docs/building-a-release.md](docs/building-a-release.md). On our Hetzner servers, `./server-run orthophotos <server>` in the `hetzner` repo does all of it.
+2. For large regions, mount a volume. [docs/building-a-release.md](docs/building-a-release.md) explains how much space a region needs.
+3. Add the server to `workers` in your local `config.env`, and log in once with `ssh` to accept its host key.
+4. Configure it:
+
+```bash
+./workers.sh setup worker-3                                   # data in ~/orthophotos-data
+./workers.sh setup worker-3 --data /mnt/volume/orthophotos    # … or on a volume
+```
+
+`setup` writes the server's `config.env`, which only its user can read, with all settings and logins from yours, except for the folders, the SSH key and `workers`. It creates an SSH key if there is none, and adds it to the storage box next to the existing ones. A `config.env` that's already there isn't changed.
+
+At the end it runs `./workers.sh check`, which looks for missing tools, folders and settings, tests the login to the storage box, and warns if `versatiles` lacks a fix this pipeline needs. It changes nothing, so you can run it any time, also on busy servers. `./workers.sh run` runs it too, and refuses to start a build if something is missing.
 
 ### Tab completion
 
@@ -194,7 +210,7 @@ Z["remote-hashes.ts"]
 11["remote-zip.ts"]
 12["wms.ts"]
 13["xml.ts"]
-24["fill-mask.worker.ts"]
+26["fill-mask.worker.ts"]
 end
 subgraph 7["status"]
 8["index.ts"]
@@ -205,7 +221,7 @@ C["current.ts"]
 D["stats.ts"]
 E["regions.ts"]
 F["style.ts"]
-2I["status.ts"]
+2K["status.ts"]
 end
 16["build-quality-zones.ts"]
 subgraph 17["quality-zones"]
@@ -231,11 +247,13 @@ subgraph 1G["satellite"]
 end
 subgraph 1O["workers"]
 1P["index.ts"]
-1Z["command.ts"]
-20["disk.ts"]
-21["report.ts"]
-22["ssh.ts"]
-23["table.ts"]
+1Z["check.ts"]
+20["ssh.ts"]
+21["command.ts"]
+22["disk.ts"]
+23["report.ts"]
+24["setup.ts"]
+25["table.ts"]
 end
 subgraph 1Q["run"]
 1R["index.ts"]
@@ -247,21 +265,21 @@ subgraph 1Q["run"]
 1X["status.ts"]
 1Y["tasks.ts"]
 end
-25["preview.ts"]
-subgraph 26["server"]
-27["index.ts"]
-28["availability.ts"]
-29["vpl.ts"]
-2A["coastline.ts"]
-2B["frontend.ts"]
+27["preview.ts"]
+subgraph 28["server"]
+29["index.ts"]
+2A["availability.ts"]
+2B["vpl.ts"]
+2C["coastline.ts"]
+2D["frontend.ts"]
 end
-2C["publish-check.ts"]
-2D["publish-hashes.ts"]
-2E["publish-world.ts"]
-2F["run.ts"]
-2G["status-build.ts"]
-2H["status-fetch.ts"]
-2J["workers.ts"]
+2E["publish-check.ts"]
+2F["publish-hashes.ts"]
+2G["publish-world.ts"]
+2H["run.ts"]
+2I["status-build.ts"]
+2J["status-fetch.ts"]
+2L["workers.ts"]
 end
 1-->3
 1-->6
@@ -367,10 +385,12 @@ Z-->K
 1N-->6
 1P-->1R
 1P-->1Z
-1P-->20
 1P-->21
 1P-->22
 1P-->23
+1P-->24
+1P-->20
+1P-->25
 1R-->1S
 1R-->1U
 1R-->1V
@@ -388,48 +408,51 @@ Z-->K
 1Y-->1V
 1Y-->1T
 1Z-->1R
-20-->6
-23-->6
-24-->M
+1Z-->20
+21-->1R
+22-->6
+24-->20
 25-->6
-25-->1F
-25-->1R
-25-->27
-27-->28
-27-->2A
-27-->2B
+26-->M
+27-->6
+27-->1F
+27-->1R
 27-->29
-28-->6
-28-->1F
-28-->29
-29-->3
-29-->6
-29-->1F
 29-->2A
+29-->2C
+29-->2D
+29-->2B
 2A-->6
+2A-->1F
+2A-->2B
+2B-->3
 2B-->6
-2C-->3
+2B-->1F
+2B-->2C
 2C-->6
-2C-->1F
 2D-->6
+2E-->3
 2E-->6
-2E-->1R
-2E-->27
+2E-->1F
 2F-->6
-2F-->1F
-2F-->1R
-2G-->1F
-2G-->8
+2G-->6
+2G-->1R
+2G-->29
 2H-->6
 2H-->1F
-2H-->8
+2H-->1R
+2I-->1F
+2I-->8
 2J-->6
 2J-->1F
-2J-->1R
 2J-->8
-2J-->1P
+2L-->6
+2L-->1F
+2L-->1R
+2L-->8
+2L-->1P
 
-class 0,2,5,7,17,1D,1E,1G,1O,1Q,26 subgraphs;
+class 0,2,5,7,17,1D,1E,1G,1O,1Q,28 subgraphs;
 classDef subgraphs fill-opacity:0.1, fill:#888, color:#888, stroke:#888;
 ```
 

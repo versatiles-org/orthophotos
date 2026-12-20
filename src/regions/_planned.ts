@@ -52,9 +52,9 @@ export default [
 		metadata: {
 			status: 'planned',
 			notes: [
-				'Comune di Bologna publishes its own orthophoto tile server under CC BY 4.0 (ODbl compliant), independent of the national AGEA "all rights reserved" imagery.',
-				'Tile server info: https://opendata.comune.bologna.it/explore/dataset/tile-server-ortofoto-comune-di-bologna/information/ — year 2024.',
-				'Coverage is limited to the city boundary; consider including alongside `it/emilia_romagna` if ER open-data coverage has gaps over Bologna.',
+				'Comune di Bologna publishes its own orthophoto as a tile server (2024). Its open data portal names the ODbL as licence (December 2026).',
+				'Tile server info: https://opendata.comune.bologna.it/explore/dataset/tile-server-ortofoto-comune-di-bologna/information/',
+				'Covers only the city. It would lie over `it`, which shows Bologna at 0.6 m.',
 			],
 		},
 	},
@@ -63,10 +63,10 @@ export default [
 		metadata: {
 			status: 'planned',
 			notes: [
-				'Regione Emilia-Romagna publishes a subset of its orthophoto under CC BY 4.0, distinct from the AGEA-licensed layer.',
-				'Metadata / download: https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/cartografia-di-base/immagini/layer-14 — year 2024, ~50% regional coverage in open data.',
-				'The AGEA-sourced WMS layer (agea2023_rgb) is "tutti i diritti riservati" and must not be used; target only the open-licensed dataset.',
-				'Investigate whether a download service (GeoTIFF / JP2) or a WMS restricted to the open tiles is available, or whether the coverage gap makes it impractical without `it/bologna` to fill in.',
+				"The region's own flight RER 2023/24, 20 cm, CC BY 4.0: https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/cartografia-di-base/immagini/layer-14",
+				'Only as WMS, no download: https://servizigis.regione.emilia-romagna.it/wms/rer2023_24_rgb (layer RER2023_24_RGB, with an alpha channel).',
+				'Covers about 11,500 km², half of the region, with gaps (December 2026). The flights of 2025/26 are meant to add the rest, so check again before implementing.',
+				'Flown with little foliage, so it looks different from the summer imagery of `it` around it.',
 			],
 		},
 	},
@@ -75,9 +75,10 @@ export default [
 		metadata: {
 			status: 'planned',
 			notes: [
-				'Autonomous Province of Bolzano / Südtirol publishes an aerial orthophoto under CC BY 4.0.',
-				'Metadata: https://mapview.civis.bz.it/maps/api/v1/geocatalog/metadata/layer_guid/ccpbosc:Orthoimagery:Aerial-2024-RGB — year 2024.',
-				'Investigate whether civis.bz.it exposes a WMS / WMTS or a direct tile download service. The province also operates an open geoportal at https://geoportal.buergernetz.bz.it/ which may list download endpoints.',
+				'Orthophoto 2023 of the whole province, 20 cm. The national catalogue names CC0 as licence, its description CC BY 4.0.',
+				'WMS and WMTS: https://geoservices.buergernetz.bz.it/mapproxy/ows (layer p_bz-Orthoimagery:Aerial-2023-RGB, at most 2000 × 2000 px). No download found.',
+				'It seems to be the same flight as in `it`, but twice as sharp (compared in Bozen, December 2026).',
+				'There is also a glacier orthophoto of 2023 (p_bz-Orthoimagery:Aerial-2023-Glaciers-RGB), and one of some municipalities of 2024 at up to 4 cm.',
 			],
 		},
 	},
@@ -86,9 +87,9 @@ export default [
 		metadata: {
 			status: 'planned',
 			notes: [
-				'Regione Toscana publishes orthophotos under CC BY 4.0 via the Geoscopio portal.',
-				'Portal: https://www502.regione.toscana.it/geoscopio/ortofoto.html — year 2025, but the portal was unresponsive at time of investigation and metadata requires an email request for download access.',
-				'Re-evaluate if the portal becomes accessible or a direct WMS / download endpoint is published without gating.',
+				'Regione Toscana owns several orthophotos of the whole region at 20 cm, CC BY 4.0: summer 2023 and winter 2024/25. The service also lists 2026, but a sample in Florence was empty (December 2026).',
+				'The GeoTIFFs are only sent on request by e-mail, so use the WMS: https://www502.regione.toscana.it/ows_ofc/com.rt.wms.RTmap/wms?map=owsofc_rt (layer rt_ofc.5k23.32bit, at most 5130 px wide).',
+				'The WMS prints the source as a line of text into the lower left corner of every image, within the first 30 px. Request a margin there and cut it off.',
 			],
 		},
 	},
@@ -97,10 +98,8 @@ export default [
 		metadata: {
 			status: 'planned',
 			notes: [
-				'Provincia Autonoma di Trento publishes its 2019 orthophoto as open data under CC BY 4.0.',
-				'Dataset: https://dati.trentino.it/dataset/ortofoto-2019-open-data — GeoTIFF tiles, EPSG:25832.',
-				'This is a download service (direct file access), which is preferred over WMS. Investigate the tile index / Atom feed structure and implement using `defineTileRegion`.',
-				'Note: 2019 imagery is now ~6 years old; check if a newer open release is available on the same portal before implementing.',
+				'The orthophoto of 2019, once open data on dati.trentino.it, is gone there (December 2026).',
+				"The newest one found is of 2015 at 20 cm, as a download in ECW, which we can't read, and as WMS on siat.provincia.tn.it. It's older than the imagery in `it`.",
 			],
 		},
 	},

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { addColorCurve, getConversionArgs, getReflectance, parseStacPage } from './sentinel2.ts';
+import { addColorCurve, getConversionArgs, getReflectance, groupOf, parseStacPage } from './sentinel2.ts';
 
 const PREFIX = 's3://eodata/Global-Mosaics/Sentinel-2/S2MSI_L3__MCQ/2025/07/01/Sentinel-2_mosaic_2025_Q3_33UUU_0_0';
 
@@ -67,6 +67,13 @@ describe('addColorCurve', () => {
 	test('fails if the VRT has another structure, instead of writing raw values', () => {
 		expect(() => addColorCurve('<SimpleSource></SimpleSource>')).toThrow('3 complex sources');
 	});
+});
+
+test('groupOf gives the field of the UTM grid', () => {
+	expect(groupOf('2026_Q3_33UUU_0_0')).toBe('33U');
+	// Tiles at the antimeridian come in two parts.
+	expect(groupOf('2026_Q3_60XWF_1_0')).toBe('60X');
+	expect(() => groupOf('33UUU')).toThrow('No grid field in the tile name "33UUU"');
 });
 
 describe('getConversionArgs', () => {

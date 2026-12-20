@@ -8,8 +8,8 @@
  * (`cdse_s3_access_key`, `cdse_s3_secret_key` in config.env).
  *
  * Per tile: read the red, green and blue bands over S3, convert them with a colour curve to an
- * 8-bit RGBA GeoTIFF (alpha from the nodata mask), and tile it with `versatiles mosaic tile`. The merge
- * assembles all tiles; where neighbouring UTM zones overlap, alpha compositing joins them.
+ * 8-bit RGBA GeoTIFF (alpha from the nodata mask), and tile it with `versatiles mosaic tile`. The tiles of
+ * each field of the UTM grid are assembled during the fetch (`groupOf`), and the merge assembles the fields.
  *
  * Replaces the S2GM pipeline of the former `versatiles-satellite` repository, whose newest
  * complete global mosaic was 2024 Q3. See `docs/satellite.md`.
@@ -98,6 +98,16 @@ export function parseStacPage(page: { features?: StacFeature[]; links?: StacLink
 	return { items, next: link ? { href: link.href!, body: link.body } : undefined };
 }
 
+/**
+ * Group of a tile: its field of the UTM grid, such as `33U` (6° × 8°), which the tile's name starts with. The
+ * 29,586 tiles of 2026 Q3 are in 906 fields of up to 63 tiles, and 81% of the edges between tiles lie inside one.
+ */
+export function groupOf(id: string): string {
+	const field = /^\d{4}_Q\d_(\d{2}[A-Z])[A-Z]{2}_\d_\d$/.exec(id)?.[1];
+	if (!field) throw new Error(`No grid field in the tile name "${id}"`);
+	return field;
+}
+
 /** `gdal_translate` arguments that turn the RGB VRT with the colour curve into an 8-bit RGBA GeoTIFF. */
 export function getConversionArgs(vrtPath: string, output: string): string[] {
 	const args = ['-q', '-ot', 'Byte', '-b', '1', '-b', '2', '-b', '3', '-b', 'mask'];
@@ -176,6 +186,8 @@ export default defineTileRegion<Sentinel2Item, { tifPath: string }>({
 		console.log(`  ${items.length} Sentinel-2 mosaic tiles for ${QUARTER}`);
 		return items;
 	},
+	// In December 2026, 83% of the data in the tiled images was lossless tiles along their edges.
+	group: ({ id }) => groupOf(id),
 	downloadLimit: 4,
 	download: async (item, ctx) => {
 		const env = s3Env();

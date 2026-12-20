@@ -95,9 +95,10 @@ export default defineTileRegion<CyItem, { srcPath: string }>({
 	convert: async ({ srcPath }, { dest, maxZoom }) => {
 		// The ArcGIS WMS puts pure white under alpha 0. versatiles 5.12 weights its overviews by
 		// alpha, so that white no longer bleeds into the coast as a halo (checked November 2026).
-		// A white nodata would also cut holes into snow and white roofs. The white is transparent
-		// already, so no border is set and the edge check looks for opaque fill.
-		await runMosaicTile(srcPath, dest, { maxZoom });
+		// Over the sea, some sheets are opaque white, with white lines along their edges (about 7% of
+		// the block 77360_52048, December 2026). A white nodata would also cut holes into snow and
+		// white roofs. Dark water can be pure black, so black stays.
+		await runMosaicTile(srcPath, dest, { maxZoom, border: 'mask-white' });
 	},
 	// Cyprus is small (~9,250 km²); even at MAX_ZOOM=17 with 8192-px blocks we expect
 	// only a few dozen blocks. Tighten this once the first run gives a real count.

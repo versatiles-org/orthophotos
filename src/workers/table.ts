@@ -2,7 +2,8 @@
  * The table printed by `./workers.sh`.
  */
 
-import { type Disk, formatBytes } from './disk.ts';
+import { formatBytes } from '../lib/index.ts';
+import type { Disk } from './disk.ts';
 import type { Build } from './report.ts';
 
 export interface WorkerReport {

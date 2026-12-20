@@ -82,6 +82,11 @@ export function getRegionPipeline(regionId: string): RegionPipeline | undefined 
 	return registry.get(regionId) ?? satellitePipelines.find((p) => p.id === regionId);
 }
 
+/** IDs of everything in the registry, including the satellite layers. */
+export function getAllPipelineIds(): string[] {
+	return [...registry.keys(), ...satellitePipelines.map(({ id }) => id)];
+}
+
 /**
  * IDs of everything `./run.sh` can build at the moment, including the satellite layers: what has a
  * pipeline and isn't blocked.

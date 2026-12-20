@@ -91,21 +91,11 @@ test('runMosaicTile - passes all options', async () => {
 		bands: '1,2,3',
 		nodata: '255,255,255',
 		crs: '3045',
-		cacheDirectory: '/tmp/cache',
 	});
 
 	expect(mockRunCommand).toHaveBeenCalledWith(
 		'versatiles',
-		expect.arrayContaining([
-			'--bands',
-			'1,2,3',
-			'--nodata',
-			'255,255,255',
-			'--crs',
-			'3045',
-			'--cache-dir',
-			'/tmp/cache',
-		]),
+		expect.arrayContaining(['--bands', '1,2,3', '--nodata', '255,255,255', '--crs', '3045']),
 		{ quiet: true },
 	);
 });

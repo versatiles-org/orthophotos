@@ -24,6 +24,7 @@ import { shuffle } from './array.ts';
 import { getMaxZoom, type RegionMetadata, type RegionPipeline, type StepContext } from './framework.ts';
 import { safeRm } from './fs.ts';
 import { type ConcurrencyLimit, pipeline, resolveConcurrency, skip } from './pipeline.ts';
+import { formatBytes, noteTempFile, removeItemLeftovers } from './temp.ts';
 import { ErrorBucket, expectMinFiles } from './validators.ts';
 
 /** Items must have an `id` property used to derive output and skip-file paths. */
@@ -47,7 +48,8 @@ export interface TileContext {
 	errors: ErrorBucket;
 	/**
 	 * Register a path for automatic cleanup after this item finishes
-	 * (success, error, or `'empty'`/`'invalid'` skip). Returns the path
+	 * (success, error, or `'empty'`/`'invalid'` skip). If the run is killed
+	 * before that, the next run of the region deletes it. Returns the path
 	 * unchanged so it can be used inline.
 	 */
 	tempFile<P extends string>(path: P): P;
@@ -160,6 +162,8 @@ async function processTiles<T extends TileItem, D>(
 ): Promise<void> {
 	const tilesDir = join(ctx.dataDir, 'tiles');
 	mkdirSync(tilesDir, { recursive: true });
+	const freed = removeItemLeftovers(ctx.tempDir, tilesDir);
+	if (freed > 0) console.log(`  Removed ${formatBytes(freed)} of unfinished files from an earlier run.`);
 
 	const ordered = (options.shuffle ?? true) ? shuffle([...items]) : [...items];
 	const errors = new ErrorBucket();
@@ -185,6 +189,7 @@ async function processTiles<T extends TileItem, D>(
 			errors,
 			tempFile<P extends string>(path: P): P {
 				cleanupPaths.push(path);
+				noteTempFile(ctx.tempDir, path);
 				return path;
 			},
 		};

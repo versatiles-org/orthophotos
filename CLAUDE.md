@@ -75,7 +75,7 @@ Region IDs follow pattern `<cc>` or `<cc>/<name>` (e.g., `de`, `de/baden_wuertte
 Environment variables loaded from `config.env`, accessed via `getConfig()` from `src/config.ts`:
 
 - `dir_data` - Directory for large datasets and outputs (required)
-- `dir_temp` - Directory for temporary processing files (required)
+- `dir_temp` - Directory for temporary processing files (required). `./run.sh` starts by deleting what crashed or stopped runs left there (`src/run/cleanup.ts`)
 - `ssh_host`, `ssh_port`, `ssh_id`, `ssh_dir` - Remote storage SSH connection and base path (optional, required for merge + server)
 - `workers` - SSH addresses of build servers for `./workers.sh` (optional)
 
@@ -109,7 +109,7 @@ The project uses the `versatiles` CLI tool with the `mosaic` subcommand:
 
 These are wrapped in `src/lib/versatiles.ts` as `runMosaicTile()` and `runMosaicAssemble()`. Quality and the default top zoom are defined as constants (`QUALITY`, `MAX_ZOOM`) in `src/lib/constants.ts`; with `QUALITY_MAP_ENABLED` (off for now), `QUALITY` has ranges at zooms 16 and 17, which the settlement-proximity map `<dir_data>/settlement_proximity.png` resolves (`--quality-map`, see `docs/quality-zones.md`), and both wrappers fail without that file; a region can set its own `maxZoom` in its metadata (see `docs/adding-a-region.md`). Both run with `quiet: true` to suppress output during normal operation. (GDAL CLI wrappers — `convertToTiledTiff()`, `extractWmsBlock()` — live in `src/lib/gdal.ts`. Region scrapers should import all of these via `src/regions/lib.ts`, never directly.)
 
-`runMosaicTile()` requires `maxZoom` (pass `ctx.maxZoom` from the tile context) and supports options: `bands`, `nodata`, `crs`, `cacheDirectory`, `border`. Without `border` it refuses an input with more than 1% opaque white or black fill along its edge. Set `border` only where the source's documentation or a partial sheet shows how it fills the area without imagery: `'mask-white'`, `'mask-black'` or `'mask-both'` make that fill transparent, `'mask-none'` leaves the input as it is; with `border` nothing is checked (see "Transparent borders" in `docs/adding-a-region.md`). Masking is preferred over `nodata`, which also cuts holes into snow, white roofs and shadows. Use `crs` to override the source CRS (e.g., `{ crs: '3045' }` for EPSG:3045) — this avoids needing `gdal raster edit` to assign CRS before conversion.
+`runMosaicTile()` requires `maxZoom` (pass `ctx.maxZoom` from the tile context) and supports options: `bands`, `nodata`, `crs`, `border`. Without `border` it refuses an input with more than 1% opaque white or black fill along its edge. Set `border` only where the source's documentation or a partial sheet shows how it fills the area without imagery: `'mask-white'`, `'mask-black'` or `'mask-both'` make that fill transparent, `'mask-none'` leaves the input as it is; with `border` nothing is checked (see "Transparent borders" in `docs/adding-a-region.md`). Masking is preferred over `nodata`, which also cuts holes into snow, white roofs and shadows. Use `crs` to override the source CRS (e.g., `{ crs: '3045' }` for EPSG:3045) — this avoids needing `gdal raster edit` to assign CRS before conversion.
 
 `runMosaicAssemble()` supports `lossless` option for lossless WebP encoding of translucent tiles.
 

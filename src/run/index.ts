@@ -5,6 +5,7 @@
  */
 
 export { expandRegionPattern, getHelpText, parseArgs } from './args.ts';
+export { cleanUpTemp } from './cleanup.ts';
 export {
 	checkRequiredCommands,
 	checkVersatilesVersion,

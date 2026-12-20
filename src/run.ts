@@ -17,6 +17,7 @@ import { mkdirSync } from 'node:fs';
 import { formatErrorChain, getConfig, QUALITY_MAP_ENABLED, requireQualityMap } from './lib/index.ts';
 import {
 	checkRequiredCommands,
+	cleanUpTemp,
 	getHelpText,
 	parseArgs,
 	remoteFileExists,
@@ -28,6 +29,7 @@ import {
 	type RunReporter,
 	type TaskContext,
 } from './run/index.ts';
+import { getAllPipelineIds } from './regions/index.ts';
 
 /** Saves the progress for `./workers.sh`, from the moment the build starts. */
 let report: RunReporter | undefined;
@@ -55,6 +57,8 @@ async function main(): Promise<void> {
 	}
 
 	const names = resolveRegionNames(args.name);
+
+	cleanUpTemp(getConfig(), getAllPipelineIds());
 
 	// Check required commands once for the whole batch.
 	console.log('Checking required commands...');

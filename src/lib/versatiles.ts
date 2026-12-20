@@ -75,11 +75,6 @@ export async function runMosaicTile(
 		bands?: string;
 		nodata?: string;
 		crs?: string;
-		/**
-		 * Where versatiles keeps its cache, up to 4 GB per call. Defaults to `dir_temp`. Never the system's
-		 * temp folder: on many servers `/tmp` is a tmpfs, so the cache would fill the memory.
-		 */
-		cacheDirectory?: string;
 		gdalConcurrency?: number;
 		border?: BorderFill;
 	},
@@ -122,10 +117,7 @@ async function assertNoBorderFill(input: string, tempBase: string, nodata?: stri
 async function tile(
 	input: string,
 	output: string,
-	options: Pick<
-		Parameters<typeof runMosaicTile>[2],
-		'maxZoom' | 'bands' | 'nodata' | 'crs' | 'cacheDirectory' | 'gdalConcurrency'
-	>,
+	options: Pick<Parameters<typeof runMosaicTile>[2], 'maxZoom' | 'bands' | 'nodata' | 'crs' | 'gdalConcurrency'>,
 ): Promise<void> {
 	const args = ['mosaic', 'tile', ...qualityArgs(), '--max-zoom', String(options.maxZoom)];
 	if (options.bands) {
@@ -137,7 +129,9 @@ async function tile(
 	if (options.crs) {
 		args.push('--crs', options.crs);
 	}
-	args.push('--cache-dir', options.cacheDirectory ?? getConfig().dirTemp);
+	// Never the system's temp folder: on many servers `/tmp` is a tmpfs, and the cache takes up to 4 GB per
+	// call, so it would fill the memory. `./run.sh` deletes what a killed process leaves there.
+	args.push('--cache-dir', getConfig().dirTemp);
 	if (options.gdalConcurrency !== undefined) {
 		args.push('--gdal-concurrency', String(options.gdalConcurrency));
 	}

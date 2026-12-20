@@ -2,6 +2,7 @@
  * Evaluates the disk lines of `probe.sh`: how much space is free on a worker, and whether it's enough.
  */
 
+import { formatBytes } from '../lib/index.ts';
 import type { Build } from './report.ts';
 
 export interface Disk {
@@ -25,11 +26,6 @@ const HEADROOM = 1.1;
  * regions measured so far. Used on the safe side if the size of the result isn't known.
  */
 const MIN_TILES_PER_RESULT = 3;
-
-/** `171 GB`, `2.9 TB` */
-export function formatBytes(bytes: number): string {
-	return bytes >= 999.5e9 ? `${(bytes / 1e12).toFixed(1)} TB` : `${Math.round(bytes / 1e9)} GB`;
-}
 
 /**
  * Bytes a region still needs from now until its result is merged: the missing tiles and the result.

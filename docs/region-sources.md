@@ -30,7 +30,7 @@ The status page shows date, resolution and checked date per region (`npm run sta
 
 ## Known traps
 
-- **Caches that are never refetched.** `items.ndjson` in `<dir_data>/<id>/` holds the item list, and several scrapers cache their index in `<dir_temp>`: the French index in `<dir_temp>/fr/index/`, Austria's `service.xml` and `tile_urls.json`, Berlin's `feed.xml`, Saarland's `atom.xml`. A check that finds new data needs those deleted before the rebuild.
+- **Caches that are never refetched.** `items.ndjson` in `<dir_data>/<id>/` holds the item list, and several scrapers cache their index in `<dir_temp>`: the French index in `<dir_temp>/fr/index/`, Austria's `service.xml` and `tile_urls.json`, Berlin's `feed.xml`, Saarland's `atom.xml`. A check that finds new data needs those deleted before the rebuild. Deleting `<dir_data>/<id>/` is enough: the next `./run.sh` then deletes `<dir_temp>/<id>/`, too. Only the French index must be deleted by hand.
 - **Year-specific addresses.** Berlin (`oi_dop<year>`) and Saarland (`freewms/dop<year>`) put the year into the URL, Austria lists its flight blocks by hand (`OPERATS`), and France checks `FR_DATE_RANGE` against the feed. A new campaign needs a code change there.
 - **Error pages with status 200.** An outage page instead of JSON (Thüringen), an XML error instead of a WMS image (caught by `isValidRaster`). And the other way round: a guessed file name that used to return a tiny file now returns 404 (Baden-Württemberg).
 - **Versioned datasets.** Hamburg's transparency portal publishes each update of a dataset as a new CKAN package (`…-belaubt`, `…-belaubt1`, …), and the old packages keep download links that no longer work. Look up the newest revision by name, as `de/hamburg.ts` does, instead of pinning one.

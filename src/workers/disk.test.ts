@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { forecastSpace, formatBytes, parseDisk } from './disk.ts';
+import { forecastSpace, parseDisk } from './disk.ts';
 import type { Build } from './report.ts';
 
 const KIB = 1024;
@@ -14,12 +14,6 @@ const build = (region: string, values: Partial<Build> = {}): Build => ({
 const disk = (setting: string, mount: string, gb: number) => `disk\t${setting}\t${mount}\t${(gb * 1e9) / KIB}`;
 const tiles = (region: string, items: number, finished: number, gb: number) =>
 	`tiles\t${region}\t${items}\t${finished}\t${(gb * 1e9) / KIB}`;
-
-describe('formatBytes', () => {
-	it('picks the unit', () => {
-		expect([171.4e9, 999.4e9, 999.6e9, 2.96e12].map(formatBytes)).toEqual(['171 GB', '999 GB', '1.0 TB', '3.0 TB']);
-	});
-});
 
 describe('forecastSpace', () => {
 	it('adds the missing tiles and the result', () => {

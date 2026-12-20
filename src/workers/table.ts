@@ -20,24 +20,26 @@ export interface WorkerReport {
 /** Without a finished item for this long, a running build is marked. */
 const SILENT_MS = 60 * 60 * 1000;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** `today, 23:40`, `tomorrow, 09:00` or `31 Dec, 09:00`, in local time. */
-export function formatTime(time: number, now: number): string {
+/** `12-31 09:00`, in local time. */
+export function formatTime(time: number): string {
 	const date = new Date(time);
-	const clock = date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-	const midnight = (ms: number): number => new Date(ms).setHours(0, 0, 0, 0);
-	// Rounded, because days are an hour shorter or longer when the clocks change.
-	const days = Math.round((midnight(time) - midnight(now)) / DAY_MS);
-	const names: Record<string, string> = { '-1': 'yesterday', '0': 'today', '1': 'tomorrow' };
-	return `${names[days] ?? date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${clock}`;
+	const [month, day, hours, minutes] = [date.getMonth() + 1, date.getDate(), date.getHours(), date.getMinutes()].map(
+		(value) => String(value).padStart(2, '0'),
+	);
+	return `${month}-${day} ${hours}:${minutes}`;
 }
 
+/** Two digits are enough: `52s`, `34m`, `5.7h`, `18h`, `1.2d`. */
 export function formatDuration(ms: number): string {
-	const hours = ms / 3_600_000;
-	if (hours < 1) return `${Math.round(hours * 60)} min`;
-	if (hours < 48) return `${Math.round(hours)} h`;
-	return `${Math.round(hours / 24)} days`;
+	const seconds = Math.max(0, ms / 1000);
+	if (Math.round(seconds) < 60) return `${Math.round(seconds)}s`;
+	if (Math.round(seconds / 60) < 60) return `${Math.round(seconds / 60)}m`;
+	const hours = seconds / 3600;
+	return Math.round(hours) < 24 ? `${formatShort(hours)}h` : `${formatShort(hours / 24)}d`;
+}
+
+function formatShort(value: number): string {
+	return value < 9.95 ? value.toFixed(1) : String(Math.round(value));
 }
 
 function describeRegions(build: Build): string {
@@ -48,18 +50,36 @@ function describeRegions(build: Build): string {
 }
 
 function describeFinish(build: Build, now: number): string {
-	if (build.state !== 'running') return `${build.state} ${build.endedAt ? formatTime(build.endedAt, now) : ''}`.trim();
+	if (build.state !== 'running') return `${build.state} ${build.endedAt ? formatTime(build.endedAt) : ''}`.trim();
 	const parts: string[] = [];
-	if (build.finishesAt) parts.push(`${build.isRough ? '~ ' : ''}${formatTime(build.finishesAt, now)}`);
+	if (build.finishesAt) parts.push(formatTime(build.finishesAt));
 	// Only tasks with a progress can fall silent: merging alone may take hours.
 	const silence = build.progress !== undefined && build.progressAt ? now - build.progressAt : 0;
 	if (silence > SILENT_MS) parts.push(`nothing done for ${formatDuration(silence)}`);
 	return parts.join(', ') || '?';
 }
 
+function describeTimeLeft({ state, finishesAt, isRough }: Build, now: number): string {
+	if (state !== 'running' || !finishesAt) return '–';
+	return (isRough ? '~' : '') + formatDuration(finishesAt - now);
+}
+
 function describeBuild(build: Build, now: number): string[] {
 	const progress = build.progress === undefined ? '–' : `${Math.floor(build.progress * 100)} %`;
-	return [build.region ?? '?', build.task ?? '–', progress, describeFinish(build, now), describeRegions(build)];
+	return [
+		build.region ?? '?',
+		build.task ?? '–',
+		progress,
+		describeTimeLeft(build, now),
+		describeFinish(build, now),
+		describeRegions(build),
+	];
+}
+
+/** When a build finishes its task. Those without an estimate come later, and those that have ended last. */
+function getSortKey(build: Build | undefined): number {
+	if (build?.state !== 'running') return Number.MAX_VALUE;
+	return build.finishesAt ?? Number.MAX_SAFE_INTEGER;
 }
 
 /** Free disk space, marked if there is a warning about it. */
@@ -68,16 +88,23 @@ function describeDisk(disk: Disk | undefined): string {
 	return formatBytes(disk.free) + (disk.warnings.length > 0 ? ' !' : '');
 }
 
-/** @param cpu - CPU usage by the name of the worker. Without any, the column is left out. */
+/**
+ * One row per build, the next one to finish first, then those without an estimate, then workers without a
+ * running build.
+ *
+ * @param cpu - CPU usage by the name of the worker. Without any, the column is left out.
+ */
 export function formatTable(reports: WorkerReport[], now: number, cpu = new Map<string, CpuUsage>()): string {
 	const hasCpu = cpu.size > 0;
 	const server = ['WORKER', ...(hasCpu ? ['CPU, LAST HOUR'] : []), 'FREE'];
-	const rows = [[...server, 'REGION', 'TASK', 'DONE', 'TASK FINISHES', 'THEN']];
-	for (const { name, builds, disk, error } of reports) {
+	const rows = [[...server, 'REGION', 'TASK', 'DONE', 'LEFT', 'TASK FINISHES', 'THEN']];
+	const entries = reports
+		.flatMap((report) => (report.builds.length > 0 ? report.builds : [undefined]).map((build) => ({ report, build })))
+		.sort((a, b) => getSortKey(a.build) - getSortKey(b.build));
+	for (const { report, build } of entries) {
+		const { name, disk, error } = report;
 		const start = [name, ...(hasCpu ? [formatCpu(cpu.get(name))] : []), describeDisk(disk)];
-		if (error !== undefined) rows.push([...start, error]);
-		else if (builds.length === 0) rows.push([...start, 'idle']);
-		else for (const build of builds) rows.push([...start, ...describeBuild(build, now)]);
+		rows.push([...start, ...(build ? describeBuild(build, now) : [error ?? 'idle'])]);
 	}
 	// A message instead of a build spans the other columns, so it doesn't make the region column wider.
 	const isMessage = (row: string[], column: number) => column >= server.length && row.length < rows[0].length;

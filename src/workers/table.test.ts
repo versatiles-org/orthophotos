@@ -4,20 +4,21 @@ import { formatDuration, formatTable, formatTime } from './table.ts';
 
 const NOW = new Date(2026, 11, 20, 12, 0).getTime();
 const HOUR = 3_600_000;
+const MINUTE = 60_000;
 const build = (values: Partial<Build>): Build => ({ state: 'running', waiting: 0, failed: [], ...values });
 
 describe('formatTime', () => {
-	it('names the days around today', () => {
-		expect(formatTime(NOW + 11 * HOUR, NOW)).toBe('today, 23:00');
-		expect(formatTime(NOW + 13 * HOUR, NOW)).toBe('tomorrow, 01:00');
-		expect(formatTime(NOW - 13 * HOUR, NOW)).toBe('yesterday, 23:00');
-		expect(formatTime(NOW + 49 * HOUR, NOW)).toBe('22 Dec, 13:00');
+	it('is short and sortable', () => {
+		expect(formatTime(NOW)).toBe('12-20 12:00');
+		expect(formatTime(new Date(2027, 0, 8, 6, 19).getTime())).toBe('01-08 06:19');
 	});
 });
 
 describe('formatDuration', () => {
 	it('picks the unit', () => {
-		expect([HOUR / 2, 5 * HOUR, 72 * HOUR].map(formatDuration)).toEqual(['30 min', '5 h', '3 days']);
+		const durations = [-HOUR, 52_000, 59_600, 34 * MINUTE, 59.6 * MINUTE, 5.7 * HOUR, 9.96 * HOUR, 17.6 * HOUR];
+		expect(durations.map(formatDuration)).toEqual(['0s', '52s', '1m', '34m', '1.0h', '5.7h', '10h', '18h']);
+		expect([23.6, 28.8, 18.2 * 24].map((hours) => formatDuration(hours * HOUR))).toEqual(['1.0d', '1.2d', '18d']);
 	});
 });
 
@@ -43,7 +44,7 @@ describe('formatTable', () => {
 				{
 					name: 'b',
 					disk: { free: 3e12, warnings: [] },
-					builds: [build({ region: 'ee', task: 'fetch', progress: 0.1, finishesAt: NOW, isRough: true })],
+					builds: [build({ region: 'ee', task: 'fetch', progress: 0.1, finishesAt: NOW + HOUR / 2, isRough: true })],
 				},
 				{ name: 'c', builds: [build({ region: 'hr', task: 'fetch', progress: 0.3, progressAt: NOW - 2 * HOUR })] },
 				{ name: 'd', builds: [build({ region: 'li', task: 'merge', progressAt: NOW - 2 * HOUR, waiting: 1 })] },
@@ -54,12 +55,12 @@ describe('formatTable', () => {
 			NOW,
 		);
 		expect(table.split('\n')).toEqual([
-			'WORKER  FREE      REGION       TASK   DONE  TASK FINISHES         THEN',
-			'a       171 GB !  fr/bretagne  fetch  64 %  today, 13:00          5 more regions; failed: fr/corse',
-			'b       3.0 TB    ee           fetch  10 %  ~ today, 12:00        –',
-			'c       –         hr           fetch  30 %  nothing done for 2 h  –',
-			'd       –         li           merge  –     ?                     1 more region',
-			'e       –         ro           fetch  –     crashed today, 12:00  –',
+			'WORKER  FREE      REGION       TASK   DONE  LEFT  TASK FINISHES          THEN',
+			'b       3.0 TB    ee           fetch  10 %  ~30m  12-20 12:30            –',
+			'a       171 GB !  fr/bretagne  fetch  64 %  1.0h  12-20 13:00            5 more regions; failed: fr/corse',
+			'c       –         hr           fetch  30 %  –     nothing done for 2.0h  –',
+			'd       –         li           merge  –     –     ?                      1 more region',
+			'e       –         ro           fetch  –     –     crashed 12-20 12:00    –',
 			'f       50 GB     idle',
 			'g       –         not reachable: a long message that must not widen the columns',
 		]);
@@ -71,8 +72,8 @@ describe('formatTable', () => {
 			{ name: 'b', builds: [] },
 		];
 		expect(formatTable(reports, NOW, new Map([['a', [0, 0.5, 1]]])).split('\n')).toEqual([
-			'WORKER  CPU, LAST HOUR  FREE  REGION  TASK  DONE  TASK FINISHES  THEN',
-			'a       ▁▄▇  50 %       –     ee      –     –     ?              –',
+			'WORKER  CPU, LAST HOUR  FREE  REGION  TASK  DONE  LEFT  TASK FINISHES  THEN',
+			'a       ▁▄▇  50 %       –     ee      –     –     –     ?              –',
 			'b       –               –     idle',
 		]);
 	});
@@ -83,7 +84,7 @@ describe('formatTable', () => {
 			{ name: 'long-name', builds: [], error: 'not reachable' },
 		];
 		expect(formatTable(reports, NOW).split('\n').slice(1)).toEqual([
-			'a          –     ee      –     –     ?              –',
+			'a          –     ee      –     –     –     ?              –',
 			'long-name  –     not reachable',
 		]);
 	});

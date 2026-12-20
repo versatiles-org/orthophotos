@@ -24,7 +24,7 @@ import { getMaxZoom, type RegionMetadata, type RegionPipeline, type StepContext 
 import { safeRm } from './fs.ts';
 import { type ConcurrencyLimit, pipeline, resolveConcurrency, skip } from './pipeline.ts';
 import { formatBytes, noteTempFile, removeItemLeftovers } from './temp.ts';
-import { TileGroups } from './tile-groups.ts';
+import { orderTileIds, TileGroups } from './tile-groups.ts';
 import { ErrorBucket, expectMinFiles } from './validators.ts';
 
 /** Items must have an `id` property used to derive output and skip-file paths. */
@@ -89,19 +89,10 @@ export interface TileRegionOptions<T extends TileItem, D> {
 	 * Name of the group an item belongs to, e.g. from `blockId()`. Items of a group are processed
 	 * together, and as soon as all are done, their containers are replaced by a single one. That saves
 	 * most of the local space in regions with many small images, see `tile-groups.ts`. Groups should be
-	 * compact blocks of 100 to 1,000 neighbouring items. Can't be combined with `priority`, because a
-	 * group is drawn as a whole.
+	 * compact blocks of 100 to 1,000 neighbouring items. `priority` only works inside a group, because a
+	 * group is drawn as a whole: items that overlap on purpose must be in the same one.
 	 */
 	group?: (item: T) => string;
-}
-
-/**
- * The order of the outputs in `filelist.txt`: highest `priority` first (drawn on top by
- * `mosaic assemble`), then by ID, so the order never depends on the file system.
- */
-export function orderTileIds(ids: string[], priority?: (id: string) => number): string[] {
-	const rank = (id: string): number => priority?.(id) ?? 0;
-	return [...ids].sort((a, b) => rank(b) - rank(a) || (a < b ? -1 : a > b ? 1 : 0));
 }
 
 /**
@@ -109,7 +100,6 @@ export function orderTileIds(ids: string[], priority?: (id: string) => number): 
  * Returns a RegionPipeline ready for export.
  */
 export function defineTileRegion<T extends TileItem, D>(options: TileRegionOptions<T, D>): RegionPipeline {
-	if (options.group && options.priority) throw new Error(`${options.name}: group can't be combined with priority`);
 	return {
 		id: options.name,
 		metadata: options.meta,
@@ -186,6 +176,7 @@ async function processTiles<T extends TileItem, D>(
 			ctx.dataDir,
 			items.map((item) => ({ id: item.id, group: group(item) })),
 			(id) => join(tilesDir, `${id}.versatiles`),
+			options.priority,
 		);
 	// Always the same order, so that a resumed run first completes the group it was stopped in.
 	const ordered = groups?.sort(items) ?? items;

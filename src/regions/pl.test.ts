@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { flightDatePriority, type IndexEntry, parseIndexPage, parseIndexYears, selectSheets } from './pl.ts';
+import { flightDatePriority, groupOf, type IndexEntry, parseIndexPage, parseIndexYears, selectSheets } from './pl.ts';
 
 describe('parseIndexYears', () => {
 	test('reads the years of the index layers', () => {
@@ -37,7 +37,9 @@ describe('parseIndexPage', () => {
 	});
 });
 
-function entry(sheet: string, date: string, overrides: Partial<IndexEntry> = {}): IndexEntry {
+/** An entry for the sheet `N-33-81-D-d-4-<number>`. */
+function entry(number: number, date: string, overrides: Partial<IndexEntry> = {}): IndexEntry {
+	const sheet = `N-33-81-D-d-4-${number}`;
 	return {
 		sheet,
 		date,
@@ -51,28 +53,39 @@ function entry(sheet: string, date: string, overrides: Partial<IndexEntry> = {})
 
 describe('selectSheets', () => {
 	test('takes the newest image per sheet', () => {
-		const items = selectSheets([entry('A', '2023-05-01'), entry('A', '2025-06-14'), entry('B', '2024-07-01')]);
-		expect(items.map((i) => i.id).sort()).toEqual(['20240701_1_2024_B', '20250614_1_2025_A']);
+		const items = selectSheets([entry(1, '2023-05-01'), entry(1, '2025-06-14'), entry(2, '2024-07-01')]);
+		expect(items.map((i) => i.id).sort()).toEqual([
+			'20240701_1_2024_N-33-81-D-d-4-2',
+			'20250614_1_2025_N-33-81-D-d-4-1',
+		]);
 	});
 
 	test('keeps older images under a partial one until a complete one', () => {
 		const items = selectSheets([
-			entry('A', '2025-06-14', { complete: false }),
-			entry('A', '2024-05-01', { complete: false }),
-			entry('A', '2023-05-01'),
-			entry('A', '2021-05-01'),
+			entry(1, '2025-06-14', { complete: false }),
+			entry(1, '2024-05-01', { complete: false }),
+			entry(1, '2023-05-01'),
+			entry(1, '2021-05-01'),
 		]);
-		expect(items.map((i) => i.id)).toEqual(['20250614_1_2025_A', '20240501_1_2024_A', '20230501_1_2023_A']);
+		expect(items.map((i) => i.id)).toEqual([
+			'20250614_1_2025_N-33-81-D-d-4-1',
+			'20240501_1_2024_N-33-81-D-d-4-1',
+			'20230501_1_2023_N-33-81-D-d-4-1',
+		]);
+	});
+
+	test('ignores sheets of the local PL-2000 grid', () => {
+		expect(selectSheets([entry(1, '2023-07-09', { sheet: '6.175.12.22' })])).toEqual([]);
 	});
 
 	test('ignores CIR, the detailed city flights and coarser images', () => {
 		const items = selectSheets([
-			entry('A', '2025-06-14', { color: 'CIR' }),
-			entry('B', '2025-06-14', { pixelSize: 0.05 }),
-			entry('D', '2025-06-14', { pixelSize: 0.5 }),
-			entry('C', '2025-06-14'),
+			entry(1, '2025-06-14', { color: 'CIR' }),
+			entry(2, '2025-06-14', { pixelSize: 0.05 }),
+			entry(4, '2025-06-14', { pixelSize: 0.5 }),
+			entry(3, '2025-06-14'),
 		]);
-		expect(items.map((i) => i.id)).toEqual(['20250614_1_2025_C']);
+		expect(items.map((i) => i.id)).toEqual(['20250614_1_2025_N-33-81-D-d-4-3']);
 	});
 });
 
@@ -85,5 +98,16 @@ describe('flightDatePriority', () => {
 
 	test('rejects IDs without a date', () => {
 		expect(() => flightDatePriority('N-33-81-D-d-4-4')).toThrow('Unexpected Polish tile ID');
+	});
+});
+
+describe('groupOf', () => {
+	test('is the 1:100,000 sheet', () => {
+		expect(groupOf('20250815_83851_1556502_N-34-86-B-a-1-1')).toBe('N-34-86');
+		expect(groupOf('20240628_81427_1393648_M-34-3-C-a-3-4')).toBe('M-34-3');
+	});
+
+	test('rejects other sheet names', () => {
+		expect(() => groupOf('20230709_79084_1311959_6.175.12.22')).toThrow('Unexpected Polish tile ID');
 	});
 });

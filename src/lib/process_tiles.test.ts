@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type ProgressSnapshot, setProgressListener } from './progress.ts';
 import { MAX_ZOOM } from './constants.ts';
 import type { StepContext } from './framework.ts';
-import { defineTileRegion, MAX_FAILED_DOWNLOADS, orderTileIds } from './process_tiles.ts';
+import { defineTileRegion, MAX_FAILED_DOWNLOADS } from './process_tiles.ts';
+import { orderTileIds } from './tile-groups.ts';
 
 /** Helper: run defineTileRegion config through the generated pipeline */
 async function runTileRegion<T extends { id: string; [k: string]: unknown }, D>(

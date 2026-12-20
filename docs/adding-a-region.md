@@ -75,7 +75,7 @@ group: ({ x, y }) => blockId(x, y, 20), // 20 × 20 km, if x and y are in km
 - Make the groups compact blocks of 100 to 1,000 neighbouring images. A strip of 100 images saves far less, because it has more edge. Larger blocks save more, but their single images must fit on the disk until the block is done.
 - The German states use blocks of 20 × 20 km, see `src/regions/de/blocks.ts`. It finds the position in the image name or in the `BBOX` of a WMS request.
 - The space a region needs is the size of all groups plus the images of the few groups in progress.
-- Don't use it together with `priority`: a group is drawn as a whole, so an older image in one group could cover a newer one in another.
+- `priority` only works inside a group, because a group is drawn as a whole. Put images that overlap on purpose, such as an older one under a partly covered sheet, in the same group (see `src/regions/pl.ts`).
 - A group with a failed download stays open, and the next run completes it.
 
 ### Standard Fetch Patterns

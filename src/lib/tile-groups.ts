@@ -11,6 +11,14 @@ import { join } from 'node:path';
 import { safeRm } from './fs.ts';
 import { runMosaicAssemble } from './versatiles.ts';
 
+/**
+ * The order in which items are passed to `mosaic assemble`, which draws earlier ones on top: highest
+ * `rank` first, then by ID, so it never depends on the file system.
+ */
+export function orderTileIds(ids: string[], rank: (id: string) => number = () => 0): string[] {
+	return [...ids].sort((a, b) => rank(b) - rank(a) || (a < b ? -1 : a > b ? 1 : 0));
+}
+
 /** Group of the item at `x`/`y`: all items in the same square with sides of `size`, in the same unit. */
 export function blockId(x: number, y: number, size: number): string {
 	return `${Math.floor(x / size)}_${Math.floor(y / size)}`;
@@ -23,6 +31,7 @@ export function blockId(x: number, y: number, size: number): string {
 export class TileGroups {
 	readonly #dir: string;
 	readonly #destFor: (id: string) => string;
+	readonly #rank: (id: string) => number;
 	/** IDs of the items of each group. */
 	readonly #members = new Map<string, Set<string>>();
 	readonly #groupOf = new Map<string, string>();
@@ -35,10 +44,17 @@ export class TileGroups {
 
 	/**
 	 * @param destFor - Path of the container of a single item.
+	 * @param rank - Items with a higher rank are drawn over the others of their group. Default: all equal.
 	 */
-	constructor(dataDir: string, items: { id: string; group: string }[], destFor: (id: string) => string) {
+	constructor(
+		dataDir: string,
+		items: { id: string; group: string }[],
+		destFor: (id: string) => string,
+		rank: (id: string) => number = () => 0,
+	) {
 		this.#dir = join(dataDir, 'groups');
 		this.#destFor = destFor;
+		this.#rank = rank;
 		mkdirSync(this.#dir, { recursive: true });
 		for (const { id, group } of items) {
 			if (!/^[\w-]+$/.test(group)) throw new Error(`Invalid group "${group}" of item "${id}"`);
@@ -120,16 +136,23 @@ export class TileGroups {
 
 	async #assemble(group: string): Promise<void> {
 		const assembled = this.#assembled.get(group) ?? new Set<string>();
-		const added = [...this.#members.get(group)!]
-			.filter((id) => !assembled.has(id) && existsSync(this.#destFor(id)))
-			.sort();
+		const added = orderTileIds(
+			[...this.#members.get(group)!].filter((id) => !assembled.has(id) && existsSync(this.#destFor(id))),
+			this.#rank,
+		);
 		if (added.length === 0) return;
 
 		const container = this.#container(group);
 		const filelist = join(this.#dir, `.${group}.txt`);
 		const temp = join(this.#dir, `.tmp.${group}.versatiles`);
-		// A group is only extended if the list of items has changed since it was assembled.
-		const inputs = [...(assembled.size > 0 ? [container] : []), ...added.map(this.#destFor)];
+		const inputs = added.map(this.#destFor);
+		if (assembled.size > 0) {
+			// Only if the list of items has changed since it was assembled. Items that outrank all in the
+			// container are drawn over it.
+			const highest = [...assembled].reduce((max, id) => Math.max(max, this.#rank(id)), -Infinity);
+			const above = added.filter((id) => this.#rank(id) > highest).length;
+			inputs.splice(above, 0, container);
+		}
 		try {
 			writeFileSync(filelist, inputs.join('\n'));
 			// Without loss, or the edge tiles of the group would be compressed lossily here and in the merge.

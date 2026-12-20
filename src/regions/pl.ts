@@ -22,12 +22,15 @@ const MIN_YEAR = 2020;
  */
 const MIN_PIXEL_SIZE = 0.2;
 
-/**
- * Coarser images are left out too: in 2023 the index has 50 RGB sheets at 0.5 m in PL-2000:S6.
- * Their sheet names don't match the PL-1992 grid, so they would be drawn over older 25 cm images
- * instead of being replaced by them.
- */
+/** Coarser images are left out too. */
 const MAX_PIXEL_SIZE = 0.3;
+
+/**
+ * Name of a 1:5,000 sheet in the PL-1992 grid, starting with that of its 1:100,000 sheet. Sheets of the
+ * local PL-2000 grid (`6.175.12.22`), such as 238 of a flight over Poznań in 2023, are left out: they
+ * overlap this grid, so they would be drawn over other images instead of being replaced by newer ones.
+ */
+const SHEET = /(?:^|_)([A-Z]-\d+-\d+)-[A-D]-[a-d]-[1-4]-[1-4]$/;
 
 export interface IndexEntry {
 	/** Map sheet, e.g. `N-33-58-A-c-1-3`. */
@@ -77,6 +80,7 @@ export function selectSheets(entries: IndexEntry[]): { id: string; url: string }
 		if (
 			entry.color !== 'RGB' ||
 			!(entry.pixelSize >= MIN_PIXEL_SIZE && entry.pixelSize <= MAX_PIXEL_SIZE) ||
+			!SHEET.test(entry.sheet) ||
 			!entry.url ||
 			!entry.date
 		)
@@ -100,6 +104,13 @@ export function selectSheets(entries: IndexEntry[]): { id: string; url: string }
 export function flightDatePriority(id: string): number {
 	if (!/^\d{8}_/.test(id)) throw new Error(`Unexpected Polish tile ID: ${id}`);
 	return Number(id.slice(0, 8));
+}
+
+/** The 1:100,000 sheet of an item ID, about 35 × 37 km with 256 images. It holds all images of a sheet. */
+export function groupOf(id: string): string {
+	const group = SHEET.exec(id)?.[1];
+	if (!group) throw new Error(`Unexpected Polish tile ID: ${id}`);
+	return group;
 }
 
 export default defineTileRegion({
@@ -175,6 +186,7 @@ export default defineTileRegion({
 	},
 	// Newer flights are drawn over older ones on sheets that only partly cover their area.
 	priority: flightDatePriority,
-	// 64,603 GeoTIFFs for 64,266 sheets in November 2026.
+	group: ({ id }) => groupOf(id),
+	// 64,348 GeoTIFFs for 64,015 sheets in December 2026.
 	minFiles: 60000,
 });

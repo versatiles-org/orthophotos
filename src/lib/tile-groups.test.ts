@@ -183,8 +183,20 @@ describe('defineTileRegion with groups', () => {
 		await expect(run({ minFiles: 6, download })).rejects.toThrow('at least 6 tiled items in the groups, found 5');
 	});
 
-	it('refuses invalid group names and the combination with priority', async () => {
+	it('draws items with a higher priority over the others of their group', async () => {
+		await run({ priority: (id) => (id === 'a2' ? 1 : 0) });
+		expect(read('groups/a.versatiles')).toBe('a2 a1 a3 ');
+	});
+
+	it('draws new items over a finished group only if they outrank it', async () => {
+		const priority = (id: string) => Number(id[1]);
+		await run({ priority, init: () => [{ id: 'a2' }] });
+		writeFileSync(join(dataDir, 'items.ndjson'), ids.map((id) => JSON.stringify({ id })).join('\n') + '\n');
+		await run({ priority });
+		expect(read('groups/a.versatiles')).toBe('a3 a2 a1 ');
+	});
+
+	it('refuses invalid group names', async () => {
 		await expect(run({ group: () => '../x' })).rejects.toThrow('Invalid group "../x"');
-		await expect(run({ priority: () => 1 })).rejects.toThrow("can't be combined with priority");
 	});
 });

@@ -34,10 +34,17 @@ _orthophotos() {
 	fi
 
 	_arguments -C '(- *)--help[show the usage]' \
-		'1:command:((update\:"update idle workers" run\:"start a build on an idle worker" check\:"look for missing tools and settings" setup\:"configure a new worker"))' \
+		'1:command:((update\:"update idle workers" run\:"start a build on an idle worker" queue\:"edit the queue that all workers share" work\:"let an idle worker build the queue" check\:"look for missing tools and settings" setup\:"configure a new worker"))' \
 		'*::argument:->arguments'
 	[[ $state == arguments ]] || return
 	case $words[1] in
+		work) _arguments '1:worker:_orthophotos_values workers' ;;
+		queue)
+			_arguments '--on[only this worker may build them]:worker:_orthophotos_values workers' \
+				'--first[before the others]' \
+				'1:action:((add\:"add regions" remove\:"remove regions" retry\:"build failed or crashed regions again"))' \
+				'*:region:_orthophotos_values regions'
+			;;
 		update | check) _arguments '*:worker:_orthophotos_values workers' ;;
 		setup)
 			_arguments '--data[folder for dir_data on the worker]:folder' '--temp[folder for dir_temp on the worker]:folder' \

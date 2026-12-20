@@ -1,0 +1,88 @@
+/**
+ * Decides which region of the queue a worker builds next.
+ */
+
+import { formatBytes } from '../lib/index.ts';
+import type { QueueState } from './storage.ts';
+
+/** Stays free, see `MIN_FREE` in `src/workers/disk.ts`. */
+export const RESERVE = 20e9;
+
+/**
+ * Bytes of a result per km² at a top zoom, rounded up from the regions built in November 2026: about 0.4 MB at
+ * zoom 17, 1.3 MB at 18 and 4.1 MB at 19.
+ */
+const BYTES_PER_KM2: [zoom: number, bytes: number][] = [
+	[19, 4.2e6],
+	[18, 1.35e6],
+	[17, 0.5e6],
+	[0, 0.15e6],
+];
+
+/**
+ * Local space per result at the end of the merge, when the tiles and the result exist. Measured 3.4 for
+ * `de/baden_wuerttemberg` with groups; without, 4.6 for `nl` and about 7 for `ee`. See "Disk space" in
+ * `docs/building-a-release.md`.
+ */
+const SPACE_PER_RESULT = { grouped: 3.5, single: 7 };
+
+/** Bytes of local space a region needs, or `undefined` if neither its size nor its area is known. */
+export function estimateSpace(region: {
+	maxZoom: number;
+	isGrouped: boolean;
+	/** The result of an earlier release. */
+	previous?: { size: number; maxZoom: number };
+	areaKm2?: number;
+}): number | undefined {
+	const { maxZoom, isGrouped, previous, areaKm2 } = region;
+	const rate = BYTES_PER_KM2.find(([zoom]) => maxZoom >= zoom)![1];
+	// With another top zoom, the earlier result says nothing about the new one.
+	const size = previous?.maxZoom === maxZoom ? previous.size : areaKm2 === undefined ? undefined : areaKm2 * rate;
+	return size === undefined ? undefined : size * (isGrouped ? SPACE_PER_RESULT.grouped : SPACE_PER_RESULT.single);
+}
+
+export interface ChooseOptions {
+	/** Short name of the worker. */
+	worker: string;
+	/** Regions with a file on the storage box. */
+	finished: Set<string>;
+	/** Free bytes on the worker. */
+	free: number;
+	/** Whether the worker has tiles of the region from a stopped build. */
+	hasTiles: (region: string) => boolean;
+	getSpace: (region: string) => number | undefined;
+}
+
+/**
+ * The first region the worker can build. One it was building when it crashed comes before all others.
+ *
+ * @returns Also why regions before it, or all if there is none, were left out.
+ */
+export function chooseRegion(
+	{ entries, taken, failed }: QueueState,
+	{ worker, finished, free, hasTiles, getSpace }: ChooseOptions,
+): { region?: string; leftOut: string[] } {
+	const open = entries.filter(({ region }) => !finished.has(region));
+	const isMine = ({ region }: { region: string }) => taken.get(region) === worker && !failed.has(region);
+	const leftOut: string[] = [];
+	for (const { region, on } of [...open.filter(isMine), ...open.filter((entry) => !isMine(entry))]) {
+		const problem = getProblem(region, on);
+		if (problem === undefined) return { region, leftOut };
+		leftOut.push(`${region}: ${problem}`);
+	}
+	return { leftOut };
+
+	function getProblem(region: string, on: string | undefined): string | undefined {
+		if (failed.has(region)) return `failed on ${failed.get(region) ?? 'a worker'}`;
+		if (on !== undefined && on !== worker) return `only for ${on}`;
+		if (taken.has(region))
+			return taken.get(region) === worker ? undefined : `taken by ${taken.get(region) ?? 'a worker'}`;
+		// Its tiles take up part of the space already, and it did fit when it was started.
+		if (hasTiles(region)) return undefined;
+		const space = getSpace(region);
+		if (on !== undefined) return undefined;
+		if (space === undefined) return 'the space it needs is not known, so choose a worker with --on';
+		if (space + RESERVE > free) return `needs about ${formatBytes(space)}, but only ${formatBytes(free)} are free`;
+		return undefined;
+	}
+}

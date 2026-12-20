@@ -8,12 +8,14 @@
  */
 
 import { resolve } from 'node:path';
-import { getConfig } from './lib/index.ts';
+import { getConfig, listRemoteVersatilesFiles } from './lib/index.ts';
+import { addEntries, describeQueue, QueueStorage, sshShell, type QueueState } from './queue/index.ts';
 import { getAllRegionMetadata } from './regions/index.ts';
 import { resolveRegionNames } from './run/index.ts';
 import { loadRegionStats } from './status/index.ts';
 import {
 	checkWorker,
+	findRetryProblem,
 	findStartProblem,
 	findWorker,
 	formatCheck,
@@ -22,21 +24,31 @@ import {
 	getWorkerReports,
 	parseCommand,
 	runScript,
+	selectNewRegions,
 	setUpWorker,
 	updateWorker,
 	type UpdateResult,
 	USAGE,
+	type WorkerReport,
 } from './workers/index.ts';
 
 const { workers, ssh } = getConfig();
+const regionIds = [...getAllRegionMetadata().keys()];
 
 async function showStatus(): Promise<void> {
 	const stats = loadRegionStats(resolve(import.meta.dirname, '../data/region-stats.json'));
 	const sizes = new Map([...(stats?.regions ?? [])].map(([id, { size }]) => [id, size]));
-	const reports = await getWorkerReports(workers, [...getAllRegionMetadata().keys()], sizes);
+	const reports = await getWorkerReports(workers, regionIds, sizes);
 	console.log(formatTable(reports, Date.now()));
 	const warnings = reports.flatMap(({ name, disk }) => (disk?.warnings ?? []).map((text) => `! ${name}: ${text}`));
 	if (warnings.length > 0) console.log(`\n${warnings.join('\n')}`);
+	if (ssh) {
+		try {
+			showQueue(getQueue().read(), await listFinishedRegions(), reports);
+		} catch (err) {
+			console.log(`\n! Could not read the queue: ${err instanceof Error ? err.message : String(err)}`);
+		}
+	}
 	if (reports.some(({ builds }) => builds.some((build) => build.isRough))) {
 		console.log(
 			'\n~ Estimated from the files on the server, because the build started before it could report its progress.',
@@ -74,14 +86,16 @@ async function setUp(workerName: string, folders: { data?: string; temp?: string
 	await check([workerName]);
 }
 
+/** Updates an idle worker and starts a build on it, or the queue if no region is given. */
 async function startBuild(workerName: string, region: string, tasks: number[], force: boolean): Promise<void> {
 	const worker = findWorker(workers, workerName);
 	const name = getWorkerName(worker.address);
-	const regions = resolveRegionNames(region);
+	const regions = region ? resolveRegionNames(region) : [];
 
 	console.log('Checking what the workers are doing...');
-	const reports = await getWorkerReports(workers, [...getAllRegionMetadata().keys()]);
-	const problem = findStartProblem(reports, name, regions, force);
+	const reports = await getWorkerReports(workers, regionIds);
+	// For the queue, the other workers don't matter: each region is reserved on the storage box.
+	const problem = findStartProblem(region ? reports : reports.filter((r) => r.name === name), name, regions, force);
 	if (problem) throw new Error(`Not started. ${problem}`);
 
 	// A build uses the code it was started with until its end, so it should start with the current one.
@@ -94,7 +108,7 @@ async function startBuild(workerName: string, region: string, tasks: number[], f
 	if (result.problems.length > 0) throw new Error(`Not started. ${formatCheck(result)}`);
 	if (result.warnings.length > 0) console.log(formatCheck(result));
 
-	console.log(`Starting ${region} on ${name}...`);
+	console.log(`Starting ${region || 'the queue'} on ${name}...`);
 	const args = [region, tasks.join(',')];
 	const output = await runScript(worker, 'start', { args, timeoutSeconds: 60 }).catch((err: Error) => {
 		throw new Error(`${name}: ${err.message}`);
@@ -107,6 +121,79 @@ async function startBuild(workerName: string, region: string, tasks: number[], f
 	console.log(`To watch it: ssh -t ${worker.address} tmux attach -t ${session}`);
 }
 
+function getQueue(): QueueStorage {
+	if (!ssh) throw new Error('The queue is on the storage box, so it needs ssh_host in config.env.');
+	return new QueueStorage(sshShell(ssh), ssh.dir);
+}
+
+async function listFinishedRegions(): Promise<Set<string>> {
+	return new Set((await listRemoteVersatilesFiles()).map(({ path }) => path.replace(/\.versatiles$/, '')));
+}
+
+/** The regions of the patterns. The satellite layers are left out: they're built on their own. */
+function expandQueuePatterns(patterns: string[]): string[] {
+	return [...new Set(patterns.flatMap((pattern) => resolveRegionNames(pattern)))].filter((id) =>
+		regionIds.includes(id),
+	);
+}
+
+async function addToQueue(patterns: string[], on: string | undefined, first: boolean): Promise<void> {
+	const queue = getQueue();
+	const worker = on && getWorkerName(findWorker(workers, on).address);
+	const regions = expandQueuePatterns(patterns);
+	if (regions.length === 0) throw new Error(`No region that can be queued: ${patterns.join(' ')}`);
+
+	const [reports, finished] = await Promise.all([getWorkerReports(workers, regionIds), listFinishedRegions()]);
+	const { added, leftOut } = selectNewRegions(regions, finished, reports);
+	for (const reason of leftOut) console.log(`Left out: ${reason}`);
+	for (const { name, error } of reports) {
+		if (error !== undefined) console.log(`! ${name}: ${error}. It may be building one of these regions.`);
+	}
+	if (added.length > 0) {
+		const open = queue.read().entries.filter(({ region }) => !finished.has(region));
+		queue.writeEntries(
+			addEntries(
+				open,
+				added.map((region) => (worker ? { region, on: worker } : { region })),
+				first,
+			),
+		);
+	}
+	showQueue(queue.read(), finished, reports);
+}
+
+async function changeQueue(action: 'remove' | 'retry', patterns: string[]): Promise<void> {
+	const queue = getQueue();
+	const state = queue.read();
+	const [reports, finished] = await Promise.all([getWorkerReports(workers, regionIds), listFinishedRegions()]);
+	const regions = new Set(expandQueuePatterns(patterns));
+	if (action === 'remove') {
+		const entries = state.entries.filter(({ region }) => !regions.has(region) && !finished.has(region));
+		queue.writeEntries(entries);
+	} else {
+		const marked = [...regions].filter((region) => state.taken.has(region) || state.failed.has(region));
+		if (marked.length === 0) throw new Error('None of these regions has failed or is reserved.');
+		// Two workers would build the same region if a running build lost its reservation.
+		for (const region of marked) {
+			const problem = findRetryProblem(region, state.taken.get(region), reports);
+			if (problem) throw new Error(problem);
+		}
+		for (const region of marked) queue.reset(region, state);
+	}
+	showQueue(queue.read(), finished, reports);
+}
+
+function showQueue(state: QueueState, finished: Set<string>, reports: WorkerReport[]): void {
+	const asked = reports.filter(({ error }) => error === undefined);
+	const building = new Map(
+		asked.flatMap(({ name, builds }) =>
+			builds.filter(({ state, region }) => state === 'running' && region).map(({ region }) => [region!, name]),
+		),
+	);
+	const lines = describeQueue(state, finished, building, new Set(asked.map(({ name }) => name)));
+	if (lines.length > 0) console.log(`\n${lines.join('\n')}`);
+}
+
 async function main(): Promise<void> {
 	const command = parseCommand(process.argv.slice(2));
 	if (command.name === 'help') return console.log(USAGE);
@@ -117,6 +204,10 @@ async function main(): Promise<void> {
 	else if (command.name === 'update') await update(command.workers);
 	else if (command.name === 'check') await check(command.workers);
 	else if (command.name === 'setup') await setUp(command.worker, command);
+	else if (command.name === 'work') await startBuild(command.worker, '', [], false);
+	else if (command.name === 'queue add') await addToQueue(command.patterns, command.on, command.first);
+	else if (command.name === 'queue remove') await changeQueue('remove', command.patterns);
+	else if (command.name === 'queue retry') await changeQueue('retry', command.patterns);
 	else await startBuild(command.worker, command.region, command.tasks, command.force);
 }
 

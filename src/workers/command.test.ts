@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findStartProblem, parseCommand } from './command.ts';
+import { findRetryProblem, findStartProblem, parseCommand, selectNewRegions } from './command.ts';
 import type { Build } from './report.ts';
 
 const parse = (line: string) => parseCommand(line.split(' ').filter(Boolean));
@@ -45,6 +45,26 @@ describe('parseCommand', () => {
 		expect(parse('setup a')).toEqual({ name: 'setup', worker: 'a' });
 		expect(parse('setup a --data /mnt/x/data')).toEqual({ name: 'setup', worker: 'a', data: '/mnt/x/data' });
 	});
+
+	it('reads the commands of the queue', () => {
+		expect(parse('queue add hr fr/* --on a')).toEqual({
+			name: 'queue add',
+			patterns: ['hr', 'fr/*'],
+			on: 'a',
+			first: false,
+		});
+		expect(parse('queue add hr --first')).toMatchObject({ first: true });
+		expect(parse('queue remove hr ch')).toEqual({ name: 'queue remove', patterns: ['hr', 'ch'] });
+		expect(parse('queue retry hr')).toEqual({ name: 'queue retry', patterns: ['hr'] });
+		expect(parse('work a')).toEqual({ name: 'work', worker: 'a' });
+	});
+
+	it.each(['queue', 'queue add', 'queue foo hr', 'queue remove hr --first', 'queue add hr --x', 'work', 'work a b'])(
+		'rejects "%s"',
+		(line) => {
+			expect(() => parse(line)).toThrow('Usage:');
+		},
+	);
 
 	it.each(['setup', 'setup a b', 'setup a --foo', 'check a --force'])('rejects "%s"', (line) => {
 		expect(() => parse(line)).toThrow('Usage:');
@@ -95,5 +115,32 @@ describe('findStartProblem', () => {
 		const other = { name: 'b', builds: [], error: 'not reachable: timeout' };
 		expect(check([other], ['hr'])).toContain('b: not reachable: timeout');
 		expect(check([other], ['hr'], true)).toBeUndefined();
+	});
+});
+
+describe('selectNewRegions', () => {
+	it('leaves out what is finished or will be built anyway', () => {
+		const build: Build = { state: 'running', region: 'de/a', waiting: 1, failed: [], remaining: ['de/a', 'de/b'] };
+		expect(selectNewRegions(['de/b', 'li', 'hr'], new Set(['li']), [{ name: 'a', builds: [build] }])).toEqual({
+			added: ['hr'],
+			leftOut: ['de/b is being built on a, or will be later in its batch', 'li is on the storage box already'],
+		});
+	});
+});
+
+describe('findRetryProblem', () => {
+	const build: Build = { state: 'running', region: 'hr', waiting: 0, failed: [] };
+
+	it('protects a running build', () => {
+		expect(findRetryProblem('hr', 'a', [{ name: 'a', builds: [build] }])).toContain('is building hr right now');
+		expect(findRetryProblem('hr', 'a', [{ name: 'a', builds: [], error: 'not reachable' }])).toContain(
+			"can't be asked",
+		);
+	});
+
+	it('allows it after a crash, a failure, or if the server is gone', () => {
+		expect(findRetryProblem('hr', 'a', [{ name: 'a', builds: [{ ...build, state: 'crashed' }] }])).toBeUndefined();
+		expect(findRetryProblem('hr', undefined, [])).toBeUndefined();
+		expect(findRetryProblem('hr', 'gone', [{ name: 'a', builds: [build] }])).toBeUndefined();
 	});
 });

@@ -1,7 +1,7 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadKnownRegions, reducePrecision } from './geojson.ts';
+import { getAreaKm2, loadKnownRegions, reducePrecision } from './geojson.ts';
 import { US_STATES } from '../regions/us/states.ts';
 import type { Feature, FeatureCollection, Geometry, MultiPolygon, Point, Polygon } from 'geojson';
 
@@ -215,4 +215,23 @@ test('reducePrecision - preserves exact 6 decimal precision', () => {
 	// Should remain unchanged
 	expect(point.coordinates[0]).toBe(9.123456);
 	expect(point.coordinates[1]).toBe(47.987654);
+});
+
+describe('getAreaKm2', () => {
+	const square = (x: number, y: number, size: number) => [
+		[x, y],
+		[x + size, y],
+		[x + size, y + size],
+		[x, y + size],
+		[x, y],
+	];
+
+	test('measures on the sphere and subtracts holes', () => {
+		// One degree at the equator is 111.195 km.
+		expect(getAreaKm2({ type: 'Polygon', coordinates: [square(0, 0, 1)] })).toBeCloseTo(12363.7, 0);
+		const north = getAreaKm2({ type: 'Polygon', coordinates: [square(10, 60, 1)] });
+		expect(north / 12363.7).toBeCloseTo(Math.cos((60.5 * Math.PI) / 180), 3);
+		const withHole = getAreaKm2({ type: 'MultiPolygon', coordinates: [[square(0, 0, 2), square(0.5, 0.5, 1)]] });
+		expect(withHole / 12363.7).toBeCloseTo(3, 2);
+	});
 });

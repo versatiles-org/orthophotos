@@ -112,8 +112,10 @@ export function startRunReport(dirData: string): RunReporter {
 	};
 
 	// Without a handler, Ctrl+C ends the process without the `exit` event.
-	process.once('SIGINT', () => process.exit(130));
-	process.once('SIGTERM', () => process.exit(143));
+	// Not `once`: a second Ctrl+C would then end it in the middle of its handlers for `exit`.
+	process.on('SIGHUP', () => process.exit(129));
+	process.on('SIGINT', () => process.exit(130));
+	process.on('SIGTERM', () => process.exit(143));
 	process.once('exit', () => end('stopped'));
 
 	const startTask = (task: string | undefined): void => {

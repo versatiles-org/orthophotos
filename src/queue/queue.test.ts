@@ -1,0 +1,230 @@
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { chooseRegion, estimateSpace } from './choose.ts';
+import { describeQueue } from './describe.ts';
+import { addEntries, formatEntries, parseEntries } from './entries.ts';
+import { holdRegion, judgeExit, TakenError } from './hold.ts';
+import { QueueStorage, type QueueState, type Shell } from './storage.ts';
+
+/** Runs the commands on this machine. Like the storage box, it refuses anything but a single command. */
+const localShell: Shell = {
+	run(command) {
+		if (/&&|[;|<>]/.test(command)) throw new Error(`Not a single command: ${command}`);
+		const { status, stdout, stderr } = spawnSync('sh', ['-c', command], { encoding: 'utf-8' });
+		return { code: status!, stdout, stderr };
+	},
+	upload: (text, path) => writeFileSync(path, text),
+};
+
+const state = (values: Partial<QueueState>): QueueState => ({
+	entries: [],
+	taken: new Map(),
+	failed: new Map(),
+	...values,
+});
+
+describe('entries', () => {
+	it('survive being written and read', () => {
+		const entries = [{ region: 'hr' }, { region: 'fr/bretagne', on: 'worker-1' }];
+		expect(formatEntries(entries)).toBe('hr\nfr/bretagne @worker-1\n');
+		expect(parseEntries(formatEntries(entries))).toEqual(entries);
+		expect(() => parseEntries('hr; id')).toThrow('Invalid line');
+	});
+
+	it('move when they are added again', () => {
+		const entries = parseEntries('a\nb\nc');
+		expect(formatEntries(addEntries(entries, [{ region: 'c' }, { region: 'd' }], true))).toBe('c\nd\na\nb\n');
+		expect(formatEntries(addEntries(entries, [{ region: 'a', on: 'x' }], false))).toBe('b\nc\na @x\n');
+	});
+});
+
+describe('QueueStorage', () => {
+	let dir: string;
+	let storage: QueueStorage;
+
+	beforeEach(() => {
+		dir = mkdtempSync(join(tmpdir(), 'queue-'));
+		storage = new QueueStorage(localShell, `${dir}/`);
+	});
+
+	it('is empty before anything was queued', () => {
+		expect(storage.read()).toEqual(state({}));
+	});
+
+	it('keeps entries and marks', () => {
+		storage.writeEntries([{ region: 'de/x_y' }, { region: 'hr', on: 'b' }]);
+		expect(storage.take('de/x_y', 'a')).toBe(true);
+		storage.markFailed('hr', 'b');
+		expect(storage.read()).toEqual({
+			entries: [{ region: 'de/x_y' }, { region: 'hr', on: 'b' }],
+			taken: new Map([['de/x_y', 'a']]),
+			failed: new Map([['hr', 'b']]),
+		});
+		storage.reset('de/x_y', storage.read());
+		storage.reset('hr', storage.read());
+		expect(storage.read()).toMatchObject({ taken: new Map(), failed: new Map() });
+	});
+
+	it('gives a region to one worker only, until it is released', () => {
+		expect(storage.take('hr', 'a')).toBe(true);
+		expect(storage.take('hr', 'a')).toBe(true);
+		expect(storage.take('hr', 'b')).toEqual({ holder: 'a' });
+		// Only its holder can release it.
+		storage.release('hr', 'b');
+		expect(storage.take('hr', 'b')).toEqual({ holder: 'a' });
+		storage.release('hr', 'a');
+		expect(storage.take('hr', 'b')).toBe(true);
+	});
+
+	it('shows and resets a region whose worker stopped while taking it', () => {
+		mkdirSync(join(dir, '.queue', 'taken', 'hr'), { recursive: true });
+		expect(storage.take('hr', 'a')).toEqual({ holder: 'unknown' });
+		expect(storage.read().taken).toEqual(new Map([['hr', undefined]]));
+		storage.reset('hr', storage.read());
+		expect(storage.take('hr', 'a')).toBe(true);
+	});
+
+	it('reports a folder it cannot write to', () => {
+		expect(() => new QueueStorage(localShell, '/dev/null').take('hr', 'a')).toThrow('Failed on the storage box');
+	});
+
+	it('gives every region to exactly one of several workers at once', async () => {
+		mkdirSync(join(dir, '.queue', 'taken'), { recursive: true });
+		const attempts = Array.from(
+			{ length: 8 },
+			() =>
+				new Promise<number>((done) =>
+					spawn('mkdir', [join(dir, '.queue', 'taken', 'hr')]).on('close', (code) => done(code!)),
+				),
+		);
+		expect((await Promise.all(attempts)).filter((code) => code === 0)).toHaveLength(1);
+	});
+});
+
+describe('holdRegion', () => {
+	const taken = (dir: string) => readdirSync(join(dir, '.queue', 'taken'));
+
+	it('releases the region after the build, also if it fails', async () => {
+		const dir = mkdtempSync(join(tmpdir(), 'queue-'));
+		const storage = new QueueStorage(localShell, dir);
+		const listeners = process.listenerCount('exit');
+		await holdRegion(storage, 'de/x', async () => expect(taken(dir)).toEqual(['de.x']), 'a');
+		expect(taken(dir)).toEqual([]);
+		const failing = holdRegion(storage, 'de/x', () => Promise.reject(new Error('no disk')), 'a');
+		await expect(failing).rejects.toThrow('no disk');
+		expect(taken(dir)).toEqual([]);
+		expect(process.listenerCount('exit')).toBe(listeners);
+	});
+
+	it('does not build a region of another worker', async () => {
+		const storage = new QueueStorage(localShell, mkdtempSync(join(tmpdir(), 'queue-')));
+		storage.take('hr', 'a');
+		const action = vi.fn();
+		await expect(holdRegion(storage, 'hr', action, 'b')).rejects.toThrow(TakenError);
+		expect(action).not.toHaveBeenCalled();
+		expect(storage.read().taken.get('hr')).toBe('a');
+	});
+});
+
+describe('judgeExit', () => {
+	it('tells a stopped build from a failed one', () => {
+		expect([0, 4, 130, 129, 1].map((code) => judgeExit(code, null))).toEqual([
+			'done',
+			'taken',
+			'stopped',
+			'stopped',
+			'failed',
+		]);
+		expect(judgeExit(null, 'SIGINT')).toBe('stopped');
+		// How Linux ends a process when the memory runs out
+		expect(judgeExit(null, 'SIGKILL')).toBe('failed');
+	});
+});
+
+describe('estimateSpace', () => {
+	it('uses the earlier result, or the area and the top zoom', () => {
+		const base = { maxZoom: 17, isGrouped: false };
+		expect(estimateSpace({ ...base, previous: { size: 10e9, maxZoom: 17 }, areaKm2: 1 })).toBe(70e9);
+		expect(estimateSpace({ ...base, isGrouped: true, previous: { size: 10e9, maxZoom: 18 }, areaKm2: 1e5 })).toBe(
+			175e9,
+		);
+		expect(estimateSpace(base)).toBeUndefined();
+	});
+});
+
+describe('chooseRegion', () => {
+	const choose = (
+		values: Partial<QueueState> & { list: string },
+		options: Partial<Parameters<typeof chooseRegion>[1]>,
+	) =>
+		chooseRegion(state({ entries: parseEntries(values.list.replaceAll(', ', '\n')), ...values }), {
+			worker: 'a',
+			finished: new Set(),
+			free: 300e9,
+			hasTiles: () => false,
+			getSpace: () => 100e9,
+			...options,
+		});
+
+	it('takes the first region that is open, and says why it left out others', () => {
+		const values = {
+			list: 'x1, x2, x3 @b, x4, x5 @a, x6',
+			taken: new Map([['x2', 'b']]),
+			failed: new Map([['x4', 'b']]),
+		};
+		expect(choose(values, { finished: new Set(['x1']) })).toEqual({
+			region: 'x5',
+			leftOut: ['x2: taken by b', 'x3: only for b', 'x4: failed on b'],
+		});
+	});
+
+	it('goes on with its own region first after a crash', () => {
+		expect(choose({ list: 'x1, x2', taken: new Map([['x2', 'a']]) }, {}).region).toBe('x2');
+	});
+
+	it('leaves out what does not fit, unless it was chosen for this worker or has begun here', () => {
+		const tooLarge = { getSpace: (id: string) => (id === 'big' ? 290e9 : 10e9) };
+		expect(choose({ list: 'big, x' }, tooLarge)).toEqual({
+			region: 'x',
+			leftOut: ['big: needs about 290 GB, but only 300 GB are free'],
+		});
+		expect(choose({ list: 'big @a, x' }, tooLarge).region).toBe('big');
+		expect(choose({ list: 'big, x' }, { ...tooLarge, hasTiles: (id) => id === 'big' }).region).toBe('big');
+		expect(choose({ list: 'x' }, { getSpace: () => undefined }).leftOut[0]).toContain('--on');
+	});
+
+	it('finds nothing in an empty queue', () => {
+		expect(choose({ list: '' }, {})).toEqual({ leftOut: [] });
+	});
+});
+
+describe('describeQueue', () => {
+	it('shows what is waiting and what needs attention', () => {
+		const queue = state({
+			entries: parseEntries('hr\nch\npl @c\nde/x\nnl\nli'),
+			taken: new Map([
+				['ch', 'a'],
+				['nl', 'b'],
+				['se', 'laptop'],
+			]),
+			failed: new Map([['de/x', 'a']]),
+		});
+		expect(describeQueue(queue, new Set(['li']), new Map([['ch', 'a']]), new Set(['a', 'b']))).toEqual([
+			'Queue: hr, pl (only c)',
+			'! de/x failed on a. To build it again: ./workers.sh queue retry de/x',
+			"! nl is reserved by b, which isn't building it. To build it again: ./workers.sh queue retry nl",
+			'se is reserved by laptop',
+		]);
+		expect(describeQueue(state({}), new Set(), new Map(), new Set())).toEqual([]);
+	});
+});
+
+describe('work.sh', () => {
+	it('is read completely before it runs, as git pull may change it', () => {
+		expect(existsSync('work.sh')).toBe(true);
+		expect(spawnSync('bash', ['-n', 'work.sh']).status).toBe(0);
+	});
+});

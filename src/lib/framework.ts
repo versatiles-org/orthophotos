@@ -90,4 +90,6 @@ export interface RegionPipeline {
 	id: string;
 	metadata: RegionMetadata;
 	run?: (ctx: StepContext) => Promise<void>;
+	/** Assembles groups of images during the fetch, which saves local space. */
+	isGrouped?: boolean;
 }

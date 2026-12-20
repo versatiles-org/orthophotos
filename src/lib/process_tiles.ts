@@ -103,6 +103,7 @@ export function defineTileRegion<T extends TileItem, D>(options: TileRegionOptio
 	return {
 		id: options.name,
 		metadata: options.meta,
+		isGrouped: options.group !== undefined,
 		run: async (ctx) => {
 			const itemsPath = join(ctx.dataDir, 'items.ndjson');
 			let items: T[] = [];

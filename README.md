@@ -120,6 +120,31 @@ These commands save logging in to the servers:
 
 Busy workers are never updated, because a running build still loads some of its code. `run` refuses if the worker is busy or can't be updated, if another worker is building one of the regions, or if one can't be reached to check that; `--force` ignores an unreachable one. The build starts in the tmux session that is open on the worker: in a pane with an empty prompt, or else in a new window. Without a session, it opens one called "orthophotos". With `all` or `1-3`, the tiles of each region are deleted once its result is uploaded, so that a batch like `fr/*` doesn't fill the disk. With `1-2` they stay, and you can merge again if the result turns out to be wrong. Task 3 without task 2 is refused: run it on the worker, once the result is checked.
 
+### Sharing the regions
+
+Instead of giving each server its own regions, put them into a queue that all servers take them from:
+
+```bash
+./workers.sh queue add hr ch 'fr/*'           # in this order
+./workers.sh queue add pl --on worker-2       # only worker-2, e.g. because of its disk
+./workers.sh queue add lu --first             # before the others
+./workers.sh queue remove ch
+./workers.sh work worker-1                    # let an idle server build the queue
+```
+
+`work` starts `./work.sh` on the server. It takes the first region that isn't finished, that no other server is building and that fits on the disk, builds it with the tasks 1-3, and goes on until nothing is left for this server. Before each region it checks the server, and after each it updates the checkout. New regions can be added at any time; a server that has finished needs another `work`.
+
+`./workers.sh` shows what is waiting, and what needs attention:
+
+- **A region failed.** The servers go on with the others. `./workers.sh queue retry <region>` lets it be built again.
+- **A build was stopped** with Ctrl+C. Its region is free again, and the server stops working on the queue. Its tiles stay there, so `work` on the same server goes on where it was stopped.
+- **A server crashed.** Its region stays reserved. `work` on the same server goes on with it first; `queue retry` gives it to the others.
+- **The disk is nearly full, or a check fails.** The server stops and prints why.
+
+The disk space a region needs is estimated from its last result or its area, see `src/queue/choose.ts`. `--on` skips that check. The server's host name has to be the first part of its address in `workers`.
+
+The queue is in the folder `.queue` next to the region files on the storage box. Builds started with `./run.sh` or `./workers.sh run` reserve their regions there as well, so nothing is built twice.
+
 ### Adding a build server
 
 1. Install the software on the server: the checkout in `~/orthophotos`, its dependencies, tmux and `versatiles`, see "Tools" in [docs/building-a-release.md](docs/building-a-release.md). On our Hetzner servers, `./server-run orthophotos <server>` in the `hetzner` repo does all of it.
@@ -221,7 +246,7 @@ C["current.ts"]
 D["stats.ts"]
 E["regions.ts"]
 F["style.ts"]
-2K["status.ts"]
+2R["status.ts"]
 end
 16["build-quality-zones.ts"]
 subgraph 17["quality-zones"]
@@ -276,10 +301,19 @@ end
 2E["publish-check.ts"]
 2F["publish-hashes.ts"]
 2G["publish-world.ts"]
-2H["run.ts"]
-2I["status-build.ts"]
-2J["status-fetch.ts"]
-2L["workers.ts"]
+subgraph 2H["queue"]
+2I["choose.ts"]
+2J["describe.ts"]
+2K["entries.ts"]
+2L["hold.ts"]
+2M["index.ts"]
+2N["storage.ts"]
+end
+2O["run.ts"]
+2P["status-build.ts"]
+2Q["status-fetch.ts"]
+2S["work.ts"]
+2T["workers.ts"]
 end
 1-->3
 1-->6
@@ -438,21 +472,35 @@ Z-->K
 2G-->6
 2G-->1R
 2G-->29
-2H-->6
-2H-->1F
-2H-->1R
-2I-->1F
-2I-->8
-2J-->6
-2J-->1F
-2J-->8
-2L-->6
-2L-->1F
-2L-->1R
-2L-->8
-2L-->1P
+2I-->6
+2M-->2I
+2M-->2J
+2M-->2K
+2M-->2L
+2M-->2N
+2N-->2K
+2O-->6
+2O-->2M
+2O-->1F
+2O-->1R
+2P-->1F
+2P-->8
+2Q-->6
+2Q-->1F
+2Q-->8
+2S-->6
+2S-->2M
+2S-->1F
+2S-->8
+2S-->1P
+2T-->6
+2T-->2M
+2T-->1F
+2T-->1R
+2T-->8
+2T-->1P
 
-class 0,2,5,7,17,1D,1E,1G,1O,1Q,28 subgraphs;
+class 0,2,5,7,17,1D,1E,1G,1O,1Q,28,2H subgraphs;
 classDef subgraphs fill-opacity:0.1, fill:#888, color:#888, stroke:#888;
 ```
 

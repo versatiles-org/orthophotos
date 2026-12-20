@@ -2,9 +2,10 @@
  * Checks whether builds can run on a server, with `check.sh`.
  */
 
+import { spawnSync } from 'node:child_process';
 import type { SshConfig, WorkerConfig } from '../lib/index.ts';
 import { REQUIRED_COMMANDS } from '../run/index.ts';
-import { getWorkerName, runScript } from './ssh.ts';
+import { getWorkerName, loadScript, runScript } from './ssh.ts';
 
 export interface WorkerCheck {
 	name: string;
@@ -22,12 +23,29 @@ export function parseFindings(output: string): Omit<WorkerCheck, 'name'> {
 	return { problems: select('problem'), warnings: select('warning') };
 }
 
+function getArguments(ssh: SshConfig | undefined): string[] {
+	return [[...REQUIRED_COMMANDS, ...WORKER_COMMANDS].join(' '), ssh?.host ?? '', ssh?.dir ?? ''];
+}
+
+/** Checks this machine itself. */
+export function checkThisMachine(dir: string, ssh: SshConfig | undefined): Omit<WorkerCheck, 'name'> {
+	const { stdout, stderr, status } = spawnSync('sh', ['-s', '--', dir, ...getArguments(ssh)], {
+		encoding: 'utf-8',
+		input: loadScript('check'),
+		timeout: 60_000,
+	});
+	if (status !== 0) return { problems: [stderr.trim() || 'the check did not finish'], warnings: [] };
+	return parseFindings(stdout);
+}
+
 /** @param ssh - Where the local `config.env` has the results uploaded to. */
 export async function checkWorker(worker: WorkerConfig, ssh: SshConfig | undefined): Promise<WorkerCheck> {
 	const name = getWorkerName(worker.address);
-	const args = [[...REQUIRED_COMMANDS, ...WORKER_COMMANDS].join(' '), ssh?.host ?? '', ssh?.dir ?? ''];
 	try {
-		return { name, ...parseFindings(await runScript(worker, 'check', { args, timeoutSeconds: 60 })) };
+		return {
+			name,
+			...parseFindings(await runScript(worker, 'check', { args: getArguments(ssh), timeoutSeconds: 60 })),
+		};
 	} catch (err) {
 		return { name, problems: [err instanceof Error ? err.message : String(err)], warnings: [] };
 	}

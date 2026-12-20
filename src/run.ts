@@ -30,6 +30,7 @@ import {
 	type RunReporter,
 	type TaskContext,
 } from './run/index.ts';
+import { EXIT_TAKEN, holdRegion, QueueStorage, sshShell, TakenError } from './queue/index.ts';
 import { getAllPipelineIds } from './regions/index.ts';
 
 /** Saves the progress for `./workers.sh`, from the moment the build starts. */
@@ -122,10 +123,21 @@ async function main(): Promise<void> {
 
 		const ctx: TaskContext = { name, dataDir, tempDir };
 
-		console.log(`Running tasks: ${tasks.join(' ')}`);
-		for (const taskNum of tasks) {
-			report?.startTask(taskNum);
-			await runTask(taskNum, ctx);
+		const runTasks = async () => {
+			console.log(`Running tasks: ${tasks.join(' ')}`);
+			for (const taskNum of tasks) {
+				report?.startTask(taskNum);
+				await runTask(taskNum, ctx);
+			}
+		};
+		// Deleting needs no reservation: it only concerns this machine.
+		if (!ssh || !tasks.some((task) => task !== 3)) return runTasks();
+		try {
+			await holdRegion(new QueueStorage(sshShell(ssh), ssh.dir), name, runTasks);
+		} catch (err) {
+			// In a batch, the other regions may still be free.
+			if (!(err instanceof TakenError) || names.length === 1) throw err;
+			console.log(`Skipped: ${err.message}`);
 		}
 	}
 }
@@ -134,5 +146,5 @@ async function main(): Promise<void> {
 main().catch((error) => {
 	report?.end('failed');
 	console.error(`Error: ${formatErrorChain(error)}`);
-	process.exit(1);
+	process.exit(error instanceof TakenError ? EXIT_TAKEN : 1);
 });

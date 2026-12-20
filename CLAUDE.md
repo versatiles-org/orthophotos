@@ -18,6 +18,8 @@ npm run format:check       # Check formatting without modifying
 ./workers.sh update [<worker> …]  # git pull + npm install on the idle build servers
 ./workers.sh run <worker> <region> <tasks>  # Update an idle build server and start a build there in tmux (task 3 only together with 2)
 npm run status:fetch              # Probe new remote region files into data/region-stats.json (needs SSH); the status page does it hourly itself, see docs/status-page.md
+./workers.sh queue add|remove|retry <region> …  # Edit the queue of regions that all build servers share, see "Sharing the regions" in README.md
+./workers.sh work <worker>        # Let an idle build server build the queue in tmux (runs ./work.sh there)
 ./workers.sh check [<worker> …]   # Look for missing tools and settings on the build servers (read-only)
 ./workers.sh setup <worker>       # Configure a new build server: config.env and access to the storage box, see "Adding a build server" in README.md
 ./workers.sh                      # Show what the build servers in config.env are doing (read-only, via SSH)
@@ -62,6 +64,7 @@ Task spec supports: numbers (`2`), names (`fetch`), ranges (`1-3`), comma lists 
   - `src/server/` - VPL generation, frontend download
   - `src/country-masks/` - Builds the country masks in `data/masks/`
   - `src/workers/` - Overview and control of the build servers: shell scripts sent over SSH, and the status files that `src/run/status.ts` writes to `<dir_data>/.status/`
+  - `src/queue/` - The queue of regions, and the reservations of running builds, in `.queue` on the storage box; `src/work.ts` builds its next region
   - `src/status/` - Region scanning, status checking, GeoJSON loading
   - `src/lib/` - Utilities (command exec, retry, fs helpers, framework, validators, pipeline, progress)
 - `data/` - NUTS TopoJSON reference data, and country masks in `masks/`

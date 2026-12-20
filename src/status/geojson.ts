@@ -217,3 +217,24 @@ export function reducePrecision(geometry: Geometry | Feature | FeatureCollection
 			throw new Error(`Unknown geometry type: ${type}`);
 	}
 }
+
+/** Mean Earth radius in km. */
+const EARTH_RADIUS_KM = 6371.0088;
+
+/** The area of a region on the ground, in km². */
+export function getAreaKm2(geometry: Polygon | MultiPolygon): number {
+	const rad = Math.PI / 180;
+	// Twice the area between the ring and the equator, on a sphere
+	const ringArea = (ring: GeoJSON.Position[]): number => {
+		let sum = 0;
+		for (let i = 1; i < ring.length; i++) {
+			const [[x0, y0], [x1, y1]] = [ring[i - 1], ring[i]];
+			sum += (x1 - x0) * rad * (2 + Math.sin(y0 * rad) + Math.sin(y1 * rad));
+		}
+		return Math.abs((sum * EARTH_RADIUS_KM ** 2) / 2);
+	};
+	const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+	return polygons.reduce((sum, [outer, ...holes]) => {
+		return sum + ringArea(outer) - holes.reduce((hole, ring) => hole + ringArea(ring), 0);
+	}, 0);
+}

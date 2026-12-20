@@ -11,7 +11,7 @@ import { resolve } from 'node:path';
 import { getConfig, listRemoteVersatilesFiles } from './lib/index.ts';
 import { addEntries, describeQueue, QueueStorage, sshShell, type QueueState } from './queue/index.ts';
 import { getAllRegionMetadata } from './regions/index.ts';
-import { resolveRegionNames } from './run/index.ts';
+import { expandRegionPattern, resolveRegionNames } from './run/index.ts';
 import {
 	checkWorker,
 	findRetryProblem,
@@ -163,12 +163,17 @@ async function changeQueue(action: 'remove' | 'retry', patterns: string[]): Prom
 	const queue = getQueue();
 	const state = queue.read();
 	const [reports, finished] = await Promise.all([getWorkerReports(workers, regionIds), listFinishedRegions()]);
-	const regions = new Set(expandQueuePatterns(patterns));
 	if (action === 'remove') {
+		// Looked up in the queue, not in the code, where a region may have been renamed or split since.
+		const queued = state.entries.map(({ region }) => region);
+		const regions = new Set(patterns.flatMap((pattern) => expandRegionPattern(pattern, queued)));
+		if (!queued.some((region) => regions.has(region))) throw new Error('None of these regions is in the queue.');
 		const entries = state.entries.filter(({ region }) => !regions.has(region) && !finished.has(region));
 		queue.writeEntries(entries);
 	} else {
-		const marked = [...regions].filter((region) => state.taken.has(region) || state.failed.has(region));
+		const marked = expandQueuePatterns(patterns).filter(
+			(region) => state.taken.has(region) || state.failed.has(region),
+		);
 		if (marked.length === 0) throw new Error('None of these regions has failed or is reserved.');
 		// Two workers would build the same region if a running build lost its reservation.
 		for (const region of marked) {

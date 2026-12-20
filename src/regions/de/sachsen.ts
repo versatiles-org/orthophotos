@@ -2,6 +2,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineTileRegion, downloadFile, extractZipFile, runMosaicTile, withRetry } from '../../lib/index.ts';
+import { blockFromName } from './blocks.ts';
 
 export function parseUrlId(url: string): string {
 	const match = url.match(/\/(dop20rgb_[^/]+?)_2_sn_tiff\.zip$/);
@@ -43,6 +44,7 @@ export default defineTileRegion({
 		const urls = content.trim().split('\n').filter(Boolean);
 		return urls.map((url) => ({ id: parseUrlId(url), url })).filter((item) => item.id !== '');
 	},
+	group: ({ id }) => blockFromName(id),
 	download: async ({ url, id }, ctx) => {
 		const zipPath = ctx.tempFile(join(ctx.tempDir, `${id}.zip`));
 		const extractDir = ctx.tempFile(join(ctx.tempDir, id));

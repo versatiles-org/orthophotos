@@ -6,6 +6,16 @@ import { defineTileRegion, downloadFile, downloadRaster, runMosaicTile, withRetr
 const INDEX_URL =
 	'https://s3.storage.pub.lvdc.gov.lv/lgia-opendata/ortofoto_rgb_v6/LGIA_OpenData_Ortofoto_rgb_v6_saites.txt';
 
+/**
+ * Block of 25 × 25 km: `2434-14_4` is a quarter (2.5 km) of a 25th of the map sheet 2434, so the first
+ * part of the name stands for 100 neighbouring images.
+ */
+export function groupOf(id: string): string {
+	const match = /^(\d{4})-[1-5][1-5]_[1-4]$/.exec(id);
+	if (!match) throw new Error(`Unknown sheet name "${id}"`);
+	return match[1];
+}
+
 export default defineTileRegion({
 	name: 'lv',
 	meta: {
@@ -49,6 +59,7 @@ export default defineTileRegion({
 			tfwUrl: url.replace(/\.tif$/, '.tfw'),
 		}));
 	},
+	group: ({ id }) => groupOf(id),
 	download: async ({ url, tfwUrl, id }, ctx) => {
 		const src = ctx.tempFile(join(ctx.tempDir, `${id}.tif`));
 		const tfwPath = ctx.tempFile(join(ctx.tempDir, `${id}.tfw`));

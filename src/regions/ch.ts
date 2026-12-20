@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { defineTileRegion, downloadFile, downloadRaster, runMosaicTile, withRetry } from '../lib/index.ts';
+import { blockId, defineTileRegion, downloadFile, downloadRaster, runMosaicTile, withRetry } from '../lib/index.ts';
 
 const SEARCH_URL =
 	'https://ogd.swisstopo.admin.ch/services/swiseld/services/assets/ch.swisstopo.swissimage-dop10/search?format=image%2Ftiff%3B%20application%3Dgeotiff%3B%20profile%3Dcloud-optimized&resolution=0.1&srid=2056&state=current&csv=true';
@@ -19,6 +19,13 @@ export function deduplicateByCoord(urls: string[]): string[] {
 		}
 	}
 	return [...byCoord.values()].map((v) => v.url);
+}
+
+/** Block of 20 × 20 km: the names contain the kilometres of the images' corners in LV95. */
+export function groupOf(id: string): string {
+	const match = /_(\d{4})-(\d{4})_/.exec(id);
+	if (!match) throw new Error(`No coordinates in the image name "${id}"`);
+	return blockId(Number(match[1]), Number(match[2]), 20);
 }
 
 export default defineTileRegion({
@@ -62,6 +69,7 @@ export default defineTileRegion({
 		const urls = deduplicateByCoord(allUrls);
 		return urls.map((url) => ({ id: basename(url, '.tif'), url }));
 	},
+	group: ({ id }) => groupOf(id),
 	download: async ({ url, id }, ctx) => {
 		const src = ctx.tempFile(join(ctx.tempDir, `${id}.tif`));
 		const result = await downloadRaster(url, src, ctx.errors, `${id}.tif`);

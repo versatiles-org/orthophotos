@@ -9,6 +9,7 @@ import {
 	runMosaicTile,
 	withRetry,
 } from '../../lib/index.ts';
+import { blockFromName } from './blocks.ts';
 
 const ATOM_URL =
 	'https://geodatenportal.sachsen-anhalt.de/arcgisinspire/rest/directories/web/INSPIRE_ALKIS/ALKIS_OI_DOP20_MapServer/datasetoi.xml';
@@ -72,6 +73,7 @@ export default defineTileRegion({
 		const ids = parseTileIds(xml);
 		return ids.map((id) => ({ id, url: `${DOWNLOAD_BASE}${id}.tif` }));
 	},
+	group: ({ id }) => blockFromName(id),
 	download: async ({ url, id }, ctx) => {
 		const tifPath = ctx.tempFile(join(ctx.tempDir, `${id}.tif`));
 		const result = await downloadRaster(url, tifPath, ctx.errors, `${id}.tif`);

@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { defineTileRegion, downloadFile, isValidRaster, runMosaicTile, withRetry } from '../../lib/index.ts';
+import { blockFromName } from './blocks.ts';
 
 const INDEX_URL = 'https://geobasis-rlp.de/data/dop20rgb/current/jp2/';
 
@@ -54,6 +55,7 @@ export default defineTileRegion({
 		const filenames = parseFilenames(html);
 		return filenames.map((f) => ({ id: basename(f, '.jp2'), url: `${INDEX_URL}${f}` }));
 	},
+	group: ({ id }) => blockFromName(id),
 	download: async ({ url, id }, ctx) => {
 		const src = ctx.tempFile(join(ctx.tempDir, `${id}.jp2`));
 		// `-k` (insecure) is required because the server's TLS certificate is not trusted by curl.

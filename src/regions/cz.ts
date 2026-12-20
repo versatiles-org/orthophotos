@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
+	blockId,
 	createXmlParser,
 	defineTileRegion,
 	downloadFile,
@@ -40,6 +41,12 @@ export function parseTileIds(xml: string): { id: string; url: string }[] {
 	return items;
 }
 
+/** Block of 20 × 20 km: the IDs are the kilometres of the sheets' corners in UTM zone 33. */
+export function groupOf(id: string): string {
+	const [x, y] = id.split('_').map(Number);
+	return blockId(x, y, 20);
+}
+
 export default defineTileRegion({
 	name: 'cz',
 	meta: {
@@ -70,6 +77,7 @@ export default defineTileRegion({
 		const xml = await readFile(atomPath, 'utf-8');
 		return parseTileIds(xml);
 	},
+	group: ({ id }) => groupOf(id),
 	download: async ({ url, id }, ctx) => {
 		const zipPath = ctx.tempFile(join(ctx.tempDir, `${id}.zip`));
 		const extractDir = ctx.tempFile(join(ctx.tempDir, id));

@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { defineTileRegion, downloadFile, downloadRaster, runMosaicTile, withRetry } from '../../lib/index.ts';
+import { blockFromName } from './blocks.ts';
 
 const ATOM_URL = 'https://www.geodaten-mv.de/dienste/dop20_atom?type=dataset&id=f94d17fa-b29b-41f7-a4b8-6e10f1aae38e';
 
@@ -55,6 +56,7 @@ export default defineTileRegion({
 		const xml = await readFile(atomPath, 'utf-8');
 		return parseTileUrls(xml);
 	},
+	group: ({ id }) => blockFromName(id),
 	download: async ({ url, id }, ctx) => {
 		const tifPath = ctx.tempFile(join(ctx.tempDir, `${id}.tif`));
 		const result = await downloadRaster(url, tifPath, ctx.errors, `${id}.tif`);

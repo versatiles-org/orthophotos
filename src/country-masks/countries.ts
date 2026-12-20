@@ -8,6 +8,7 @@
  *
  * Most are the country's `admin_level=2` relation, which includes the territorial sea. France is
  * split into its mainland with Corsica (`fr`) and the overseas regions, and `nl` is the European part.
+ * The Vatican is missing on purpose, so that Italy's mask covers it.
  */
 export const RELATIONS: Record<string, number> = {
 	ad: 9407,
@@ -63,6 +64,7 @@ export const RELATIONS: Record<string, number> = {
 	se: 52822,
 	si: 218657,
 	sk: 14296,
+	sm: 54624,
 	sr: 287082,
 	ua: 60199,
 	xk: 2088990,
@@ -87,6 +89,7 @@ export const MASK_IDS: string[] = [
 	'hr',
 	'hu',
 	'is',
+	'it',
 	'li',
 	'lu',
 	'lv',

@@ -72,6 +72,10 @@ describe('data/masks', () => {
 			outside: { Llívia: [1.98, 42.465], Monaco: [7.42, 43.735], Jersey: [-2.13, 49.21] },
 		},
 		hr: { inside: { 'Dugi Otok': [15.0, 44.0] }, outside: { 'Neum (BA)': [17.615, 42.924] } },
+		it: {
+			inside: { Vatican: [12.4534, 41.9033], "Campione d'Italia": [8.971, 45.968], Lampedusa: [12.6, 35.51] },
+			outside: { 'San Marino': [12.447, 43.936], 'Nova Gorica': [13.648, 45.956] },
+		},
 		nl: {
 			inside: { Vlieland: [5.0, 53.28], 'Baarle-Nassau': [4.925, 51.447] },
 			outside: { 'Baarle-Hertog (BE)': [4.9388, 51.4426] },

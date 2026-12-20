@@ -154,6 +154,7 @@ Use WMS only when no download service exists, the download service uses a format
 We can ingest anything GDAL can open with the open-source plugins shipped by stock builds (Homebrew on macOS, the `gdal-bin` package on Debian/Ubuntu). In practice that means:
 
 - **Supported:** GeoTIFF, JPEG 2000 (`.jp2`/`.j2k` via OpenJPEG), PNG, JPEG, BMP, plus archive containers like ZIP and 7z that wrap any of the above.
+- **Zarr v3 with shards:** only through `unpackShard()` (`src/lib/zarr-shard.ts`), because GDAL reads it only since 3.13 and the build servers have 3.10. Convert its output with `convertToTiledTiff()` before tiling: `mosaic tile` damages the colours of some tiles when it reads uncompressed pixels through a VRT (`VRTRawRasterBand`). VRTs of GeoTIFFs aren't affected (December 2026).
 - **NOT supported: ECW.** GDAL's ECW driver depends on Hexagon's proprietary ERDAS ECW SDK. We don't redistribute the SDK, the install script doesn't pull it.
 - **MrSID** (`.sid`) is in the same boat — also a proprietary plugin, also unsupported.
 

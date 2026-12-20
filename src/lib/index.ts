@@ -71,6 +71,7 @@ export {
 	utmToLonLat,
 } from './geometry.ts';
 export { createXmlParser } from './xml.ts';
+export { unpackShard, type ShardLayout } from './zarr-shard.ts';
 export {
 	bboxesOverlap,
 	computeWmsBlocks,

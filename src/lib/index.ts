@@ -93,6 +93,7 @@ export {
 	type RemoteCogOptions,
 	type ExtractZipBuildVrtOptions,
 } from './gdal.ts';
+export { decodeUntiledJp2 } from './jp2.ts';
 export { runMosaicAssemble, runMosaicTile, type BorderFill } from './versatiles.ts';
 
 // Cross-tree re-exports — pragmatic facade for region scrapers, routed through

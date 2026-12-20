@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
-	convertToTiledTiff,
+	decodeUntiledJp2,
 	defineTileRegion,
 	downloadFile,
 	downloadRaster,
@@ -78,11 +78,10 @@ export default defineTileRegion({
 	// Decoding the largest files (up to 2.7 GB of JPEG 2000) needs a lot of memory.
 	convertLimit: { memoryGB: 20 },
 	convert: async ({ jp2Path, id }, ctx) => {
-		const tifPath = ctx.tempFile(join(ctx.tempDir, `${id}.tif`));
-		// GDAL's JPEG 2000 decoder is more robust than versatiles's; a tiled TIFF is fast to read.
-		await convertToTiledTiff(jp2Path, tifPath, { compress: 'lzw', predictor: false });
+		// Each file is one image without tiles of up to 24 billion pixels.
+		const vrtPath = await decodeUntiledJp2(jp2Path, ctx.tempFile(join(ctx.tempDir, `${id}_strips`)));
 		safeRm(jp2Path);
-		await runMosaicTile(tifPath, ctx.dest, { maxZoom: ctx.maxZoom, border: 'mask-white' });
+		await runMosaicTile(vrtPath, ctx.dest, { maxZoom: ctx.maxZoom, border: 'mask-white' });
 	},
 	// 100 municipalities in November 2026.
 	minFiles: 95,

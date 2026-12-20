@@ -47,9 +47,9 @@ export default defineTileRegion({
 			name: 'Bundesamt für Landestopografie swisstopo',
 			url: 'https://www.swisstopo.admin.ch/de/orthobilder-swissimage-10-cm',
 		},
-		date: '2017-2024',
+		date: '2017-2026',
 		resolution: 10,
-		checked: '2026-11-12',
+		checked: '2026-12-20',
 		releaseDate: '2026-03-27',
 		mask: true,
 	},
@@ -77,7 +77,8 @@ export default defineTileRegion({
 		return { src };
 	},
 	convert: async ({ src }, { dest, maxZoom }) => {
-		await runMosaicTile(src, dest, { maxZoom });
+		// The images of 2026 have near infrared as a fourth band, which crashes versatiles 5.19.
+		await runMosaicTile(src, dest, { maxZoom, bands: '1,2,3' });
 	},
 	minFiles: 42600,
 });

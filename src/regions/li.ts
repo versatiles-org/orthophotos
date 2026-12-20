@@ -76,7 +76,8 @@ export default defineTileRegion({
 		return { src };
 	},
 	convert: async ({ src }, { dest, maxZoom }) => {
-		await runMosaicTile(src, dest, { maxZoom });
+		// Without near infrared, like `ch`.
+		await runMosaicTile(src, dest, { maxZoom, bands: '1,2,3' });
 	},
 	// 301 squares in November 2026.
 	minFiles: 280,

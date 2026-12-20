@@ -62,6 +62,17 @@ describe('probe.sh', () => {
 		expect(output).toMatch(/^now\t\d+\n/);
 		expect(output).toContain('status\t4194305\t{"state":"finished"}\n');
 		expect(output).not.toContain('secret');
+		expect(output).toMatch(/^disk\tdir_data\t\/.*\t\d+$/m);
+	});
+
+	it('counts the finished items of a region, without unfinished files', () => {
+		const dir = mkdtempSync(join(tmpdir(), 'probe-'));
+		const tiles = join(dir, 'de', 'x', 'tiles');
+		mkdirSync(tiles, { recursive: true });
+		writeFileSync(join(dir, 'config.env'), `dir_data=${dir}\n`);
+		writeFileSync(join(dir, 'de', 'x', 'items.ndjson'), '{}\n{}\n{}\n');
+		for (const file of ['a.versatiles', 'b.skip', '.tmp.c.versatiles']) writeFileSync(join(tiles, file), '');
+		expect(probe(dir)).toMatch(/^tiles\tde\/x\t3\t2\t\d+$/m);
 	});
 
 	it('explains a missing checkout or configuration', () => {

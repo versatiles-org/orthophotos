@@ -7,11 +7,22 @@
 #   status   <pid> <JSON of src/run/status.ts>                         a build that saves its status, running or not
 #   files    <pid> <region> <task> <total> <done> <recent> <seconds>   a running build that doesn't save its status:
 #            `recent` of the `done` items were finished in the last `seconds`
+#   disk     <setting> <mount point> <free KiB>                        for dir_data and dir_temp
+#   tiles    <region> <items> <finished> <KiB>                         every region with local tiles
 
 enter_checkout "$1"
-# Only this setting is read: the file also holds credentials.
-data=$(sed -n 's/^dir_data=//p' config.env 2>/dev/null | tail -n 1 |
-	sed -e 's/[[:space:]]#.*$//' -e 's/[[:space:]]*$//' -e "s/^[\"']//" -e "s/[\"']\$//")
+# Only single settings are read: the file also holds credentials.
+setting() {
+	sed -n "s/^$1=//p" config.env 2>/dev/null | tail -n 1 |
+		sed -e 's/[[:space:]]#.*$//' -e 's/[[:space:]]*$//' -e "s/^[\"']//" -e "s/[\"']\$//"
+}
+# Prints the finished items in a folder of tiles. Further arguments are conditions for find.
+finished_items() {
+	folder=$1
+	shift
+	find "$folder" -type f \( -name '*.versatiles' -o -name '*.skip' \) ! -name '.*' "$@" 2>/dev/null | wc -l | tr -d ' '
+}
+data=$(setting dir_data)
 [ -d "$data" ] || refuse 'no dir_data in config.env'
 
 now=$(date +%s)
@@ -59,7 +70,24 @@ node_processes 'src/run\.ts' | while read -r pid command; do
 	minutes=$((seconds / 60 + 1))
 	printf 'files\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$pid" "$region" "$task" \
 		"$(grep -c . "$dir/items.ndjson")" \
-		"$(find "$dir/tiles" -type f \( -name '*.versatiles' -o -name '*.skip' \) | wc -l | tr -d ' ')" \
-		"$(find "$dir/tiles" -type f \( -name '*.versatiles' -o -name '*.skip' \) -mmin "-$minutes" | wc -l | tr -d ' ')" \
+		"$(finished_items "$dir/tiles")" "$(finished_items "$dir/tiles" -mmin "-$minutes")" \
 		"$((minutes * 60))"
+done
+
+for name in dir_data dir_temp; do
+	folder=$(setting "$name")
+	[ -d "$folder" ] || continue
+	# The mount point is the last column and may contain spaces.
+	df -Pk "$folder" | awk -v name="$name" 'NR == 2 {
+		mount = $6
+		for (i = 7; i <= NF; i++) mount = mount " " $i
+		printf "disk\t%s\t%s\t%s\n", name, mount, $4
+	}'
+done
+
+for items in "$data"/*/items.ndjson "$data"/*/*/items.ndjson; do
+	dir=${items%/items.ndjson}
+	[ -d "$dir/tiles" ] || continue
+	printf 'tiles\t%s\t%s\t%s\t%s\n' "${dir#"$data"/}" "$(grep -c . "$items")" \
+		"$(finished_items "$dir/tiles")" "$(du -sk "$dir/tiles" 2>/dev/null | cut -f 1)"
 done

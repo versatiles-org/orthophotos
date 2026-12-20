@@ -76,12 +76,16 @@ Before rebuilding regions for a release, work through [docs/building-a-release.m
 `./workers.sh` shows what your build servers are doing and when they finish. List their SSH addresses, separated by spaces, as `workers` in the `config.env` of your local machine. If the checkout isn't in `~/orthophotos`, add its folder: `root@worker-1.example.org:/path/to/orthophotos`. Your SSH key must give access to the servers without a password.
 
 ```
-WORKER    REGION       TASK   DONE  TASK FINISHES            THEN
-worker-1  fr/bretagne  fetch  64 %  today, 23:40             5 more regions
-worker-2  hr           fetch  31 %  crashed today, 18:02     –
+WORKER    FREE      REGION       TASK   DONE  TASK FINISHES         THEN
+worker-1  171 GB !  fr/bretagne  fetch  64 %  today, 23:40          5 more regions
+worker-2  2.9 TB    hr           fetch  31 %  crashed today, 18:02  –
+
+! worker-1: fr/bretagne needs about 240 GB more, but only 171 GB are free.
 ```
 
 The time is the end of the current task; merging and the waiting regions can't be estimated. A `~` marks a rough estimate for a build that was started before it could report its progress.
+
+`FREE` is the space left on the disk of `dir_data`. The warning compares it with what the running region still needs: the missing tiles, estimated from the finished ones, and the merged result. It also appears when less than 20 GB are free.
 
 Two more commands save logging in to the servers:
 
@@ -166,7 +170,7 @@ Z["remote-zip.ts"]
 10["versatiles.ts"]
 11["wms.ts"]
 12["xml.ts"]
-1X["fill-mask.worker.ts"]
+1Y["fill-mask.worker.ts"]
 end
 subgraph 7["status"]
 8["index.ts"]
@@ -177,7 +181,7 @@ C["current.ts"]
 D["stats.ts"]
 E["regions.ts"]
 F["style.ts"]
-2B["status.ts"]
+2C["status.ts"]
 end
 15["build-quality-zones.ts"]
 subgraph 16["quality-zones"]
@@ -200,9 +204,10 @@ end
 subgraph 1J["workers"]
 1K["index.ts"]
 1T["command.ts"]
-1U["report.ts"]
-1V["ssh.ts"]
-1W["table.ts"]
+1U["disk.ts"]
+1V["report.ts"]
+1W["ssh.ts"]
+1X["table.ts"]
 end
 subgraph 1L["run"]
 1M["index.ts"]
@@ -213,21 +218,21 @@ subgraph 1L["run"]
 1R["status.ts"]
 1S["tasks.ts"]
 end
-1Y["preview.ts"]
-subgraph 1Z["server"]
-20["index.ts"]
-21["availability.ts"]
-22["vpl.ts"]
-23["coastline.ts"]
-24["frontend.ts"]
+1Z["preview.ts"]
+subgraph 20["server"]
+21["index.ts"]
+22["availability.ts"]
+23["vpl.ts"]
+24["coastline.ts"]
+25["frontend.ts"]
 end
-25["publish-check.ts"]
-26["publish-hashes.ts"]
-27["publish-world.ts"]
-28["run.ts"]
-29["status-build.ts"]
-2A["status-fetch.ts"]
-2C["workers.ts"]
+26["publish-check.ts"]
+27["publish-hashes.ts"]
+28["publish-world.ts"]
+29["run.ts"]
+2A["status-build.ts"]
+2B["status-fetch.ts"]
+2D["workers.ts"]
 end
 1-->3
 1-->6
@@ -323,6 +328,7 @@ Y-->L
 1K-->1U
 1K-->1V
 1K-->1W
+1K-->1X
 1M-->1N
 1M-->1P
 1M-->1Q
@@ -338,43 +344,45 @@ Y-->L
 1S-->1P
 1S-->1O
 1T-->1M
-1X-->N
-1Y-->6
-1Y-->1M
-1Y-->20
-20-->21
-20-->23
-20-->24
-20-->22
-21-->6
-21-->1E
+1X-->1U
+1Y-->N
+1Z-->6
+1Z-->1M
+1Z-->21
 21-->22
-22-->3
+21-->24
+21-->25
+21-->23
 22-->6
 22-->1E
 22-->23
+23-->3
 23-->6
+23-->1E
+23-->24
 24-->6
-25-->3
 25-->6
-25-->1E
+26-->3
 26-->6
+26-->1E
 27-->6
-27-->1M
-27-->20
 28-->6
 28-->1M
-29-->1E
-29-->8
-2A-->6
+28-->21
+29-->6
+29-->1M
 2A-->1E
 2A-->8
-2C-->6
-2C-->1E
-2C-->1M
-2C-->1K
+2B-->6
+2B-->1E
+2B-->8
+2D-->6
+2D-->1E
+2D-->1M
+2D-->8
+2D-->1K
 
-class 0,2,5,7,16,1C,1D,1F,1J,1L,1Z subgraphs;
+class 0,2,5,7,16,1C,1D,1F,1J,1L,20 subgraphs;
 classDef subgraphs fill-opacity:0.1, fill:#888, color:#888, stroke:#888;
 ```
 

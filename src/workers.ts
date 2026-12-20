@@ -7,9 +7,11 @@
  *   workers="root@worker-1.example.org root@worker-2.example.org:/path/to/orthophotos"
  */
 
+import { resolve } from 'node:path';
 import { getConfig } from './lib/index.ts';
 import { getAllRegionMetadata } from './regions/index.ts';
 import { resolveRegionNames } from './run/index.ts';
+import { loadRegionStats } from './status/index.ts';
 import {
 	findStartProblem,
 	findWorker,
@@ -26,8 +28,12 @@ import {
 const { workers } = getConfig();
 
 async function showStatus(): Promise<void> {
-	const reports = await getWorkerReports(workers, [...getAllRegionMetadata().keys()]);
+	const stats = loadRegionStats(resolve(import.meta.dirname, '../data/region-stats.json'));
+	const sizes = new Map([...(stats?.regions ?? [])].map(([id, { size }]) => [id, size]));
+	const reports = await getWorkerReports(workers, [...getAllRegionMetadata().keys()], sizes);
 	console.log(formatTable(reports, Date.now()));
+	const warnings = reports.flatMap(({ name, disk }) => (disk?.warnings ?? []).map((text) => `! ${name}: ${text}`));
+	if (warnings.length > 0) console.log(`\n${warnings.join('\n')}`);
 	if (reports.some(({ builds }) => builds.some((build) => build.isRough))) {
 		console.log(
 			'\n~ Estimated from the files on the server, because the build started before it could report its progress.',

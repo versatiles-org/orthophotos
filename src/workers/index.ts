@@ -4,6 +4,7 @@
 
 import type { WorkerConfig } from '../lib/index.ts';
 import { expandRegionPattern } from '../run/index.ts';
+import { parseDisk } from './disk.ts';
 import { parseProbe } from './report.ts';
 import { BusyError, runScript } from './ssh.ts';
 import type { WorkerReport } from './table.ts';
@@ -58,14 +59,23 @@ export async function updateWorker(worker: WorkerConfig): Promise<UpdateResult> 
 	}
 }
 
-/** Asks all workers at the same time. A worker that fails doesn't affect the others. */
-export async function getWorkerReports(workers: WorkerConfig[], regionIds: string[]): Promise<WorkerReport[]> {
+/**
+ * Asks all workers at the same time. A worker that fails doesn't affect the others.
+ *
+ * @param resultSizes - Bytes per region ID in an earlier release, for the forecast of the disk space.
+ */
+export async function getWorkerReports(
+	workers: WorkerConfig[],
+	regionIds: string[],
+	resultSizes = new Map<string, number>(),
+): Promise<WorkerReport[]> {
 	return Promise.all(
 		workers.map(async (worker) => {
 			const name = getWorkerName(worker.address);
 			try {
 				const output = await runScript(worker, 'probe', { timeoutSeconds: 30 });
-				return { name, builds: parseProbe(output, (pattern) => expandRegionPattern(pattern, regionIds)) };
+				const builds = parseProbe(output, (pattern) => expandRegionPattern(pattern, regionIds));
+				return { name, builds, disk: parseDisk(output, builds, resultSizes) };
 			} catch (err) {
 				return { name, builds: [], error: err instanceof Error ? err.message : String(err) };
 			}

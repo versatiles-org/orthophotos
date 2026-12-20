@@ -27,6 +27,7 @@ describe('formatTable', () => {
 			[
 				{
 					name: 'a',
+					disk: { free: 171e9, warnings: ['…'] },
 					builds: [
 						build({
 							region: 'fr/bretagne',
@@ -39,24 +40,28 @@ describe('formatTable', () => {
 						}),
 					],
 				},
-				{ name: 'b', builds: [build({ region: 'ee', task: 'fetch', progress: 0.1, finishesAt: NOW, isRough: true })] },
+				{
+					name: 'b',
+					disk: { free: 3e12, warnings: [] },
+					builds: [build({ region: 'ee', task: 'fetch', progress: 0.1, finishesAt: NOW, isRough: true })],
+				},
 				{ name: 'c', builds: [build({ region: 'hr', task: 'fetch', progress: 0.3, progressAt: NOW - 2 * HOUR })] },
 				{ name: 'd', builds: [build({ region: 'li', task: 'merge', progressAt: NOW - 2 * HOUR, waiting: 1 })] },
 				{ name: 'e', builds: [build({ state: 'crashed', region: 'ro', task: 'fetch', endedAt: NOW })] },
-				{ name: 'f', builds: [] },
+				{ name: 'f', builds: [], disk: { free: 50e9, warnings: [] } },
 				{ name: 'g', builds: [], error: 'not reachable: a long message that must not widen the columns' },
 			],
 			NOW,
 		);
 		expect(table.split('\n')).toEqual([
-			'WORKER  REGION       TASK   DONE  TASK FINISHES         THEN',
-			'a       fr/bretagne  fetch  64 %  today, 13:00          5 more regions; failed: fr/corse',
-			'b       ee           fetch  10 %  ~ today, 12:00        –',
-			'c       hr           fetch  30 %  nothing done for 2 h  –',
-			'd       li           merge  –     ?                     1 more region',
-			'e       ro           fetch  –     crashed today, 12:00  –',
-			'f       idle',
-			'g       not reachable: a long message that must not widen the columns',
+			'WORKER  FREE      REGION       TASK   DONE  TASK FINISHES         THEN',
+			'a       171 GB !  fr/bretagne  fetch  64 %  today, 13:00          5 more regions; failed: fr/corse',
+			'b       3.0 TB    ee           fetch  10 %  ~ today, 12:00        –',
+			'c       –         hr           fetch  30 %  nothing done for 2 h  –',
+			'd       –         li           merge  –     ?                     1 more region',
+			'e       –         ro           fetch  –     crashed today, 12:00  –',
+			'f       50 GB     idle',
+			'g       –         not reachable: a long message that must not widen the columns',
 		]);
 	});
 
@@ -66,8 +71,8 @@ describe('formatTable', () => {
 			{ name: 'long-name', builds: [], error: 'not reachable' },
 		];
 		expect(formatTable(reports, NOW).split('\n').slice(1)).toEqual([
-			'a          ee      –     –     ?              –',
-			'long-name  not reachable',
+			'a          –     ee      –     –     ?              –',
+			'long-name  –     not reachable',
 		]);
 	});
 });

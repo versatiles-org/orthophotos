@@ -2,6 +2,7 @@
  * The table printed by `./workers.sh`.
  */
 
+import { type Disk, formatBytes } from './disk.ts';
 import type { Build } from './report.ts';
 
 export interface WorkerReport {
@@ -9,6 +10,7 @@ export interface WorkerReport {
 	name: string;
 	/** The builds that are running, or the last one that ended. Empty if there was none. */
 	builds: Build[];
+	disk?: Disk;
 	/** Why the worker couldn't be asked. */
 	error?: string;
 }
@@ -58,18 +60,26 @@ function describeBuild(build: Build, now: number): string[] {
 	return [build.region ?? '?', build.task ?? '–', progress, describeFinish(build, now), describeRegions(build)];
 }
 
+/** Free disk space, marked if there is a warning about it. */
+function describeDisk(disk: Disk | undefined): string {
+	if (!disk) return '–';
+	return formatBytes(disk.free) + (disk.warnings.length > 0 ? ' !' : '');
+}
+
 export function formatTable(reports: WorkerReport[], now: number): string {
-	const rows = [['WORKER', 'REGION', 'TASK', 'DONE', 'TASK FINISHES', 'THEN']];
-	for (const { name, builds, error } of reports) {
-		if (error !== undefined) rows.push([name, error]);
-		else if (builds.length === 0) rows.push([name, 'idle']);
-		else for (const build of builds) rows.push([name, ...describeBuild(build, now)]);
+	const rows = [['WORKER', 'FREE', 'REGION', 'TASK', 'DONE', 'TASK FINISHES', 'THEN']];
+	for (const { name, builds, disk, error } of reports) {
+		const start = [name, describeDisk(disk)];
+		if (error !== undefined) rows.push([...start, error]);
+		else if (builds.length === 0) rows.push([...start, 'idle']);
+		else for (const build of builds) rows.push([...start, ...describeBuild(build, now)]);
 	}
-	// Messages span the other columns, so they don't make the region column wider.
+	// A message instead of a build spans the other columns, so it doesn't make the region column wider.
+	const isMessage = (row: string[], column: number) => column >= 2 && row.length < rows[0].length;
 	const widths = rows[0].map((_, column) =>
-		Math.max(...rows.filter((row) => column === 0 || row.length > 2).map((row) => row[column].length)),
+		Math.max(...rows.filter((row) => !isMessage(row, column)).map((row) => row[column].length)),
 	);
 	const pad = (row: string[]): string[] =>
-		row.map((cell, column) => (column === 0 || row.length > 2 ? cell.padEnd(widths[column]) : cell));
+		row.map((cell, column) => (isMessage(row, column) ? cell : cell.padEnd(widths[column])));
 	return rows.map((row) => pad(row).join('  ').trimEnd()).join('\n');
 }

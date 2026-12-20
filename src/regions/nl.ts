@@ -47,7 +47,8 @@ export default defineTileRegion({
 		return { src };
 	},
 	convert: async ({ src }, { dest, maxZoom }) => {
-		await runMosaicTile(src, dest, { maxZoom });
+		// Sheets at the edge of the survey are filled with black, e.g. 106000_574000 (December 2026).
+		await runMosaicTile(src, dest, { maxZoom, border: 'mask-black' });
 	},
 	minFiles: 3500,
 });

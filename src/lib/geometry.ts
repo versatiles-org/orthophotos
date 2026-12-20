@@ -162,13 +162,33 @@ export function findClosestArea(point: Position, areas: Map<string, Polygon | Mu
 	return closest;
 }
 
-/** Longitude and latitude of a point in a northern UTM zone, in metres. Accurate to a metre inside the zone. */
-export function utmToLonLat(zone: number, easting: number, northing: number): Position {
+/** A transverse Mercator projection on the GRS80 ellipsoid, such as a UTM zone or a national grid. */
+export interface TransverseMercator {
+	/** Central meridian, in degrees. */
+	lon0: number;
+	/** Scale on the central meridian. */
+	k0: number;
+	falseEasting: number;
+	falseNorthing: number;
+}
+
+/** UTM zone `zone`, northern hemisphere. */
+export function utmZone(zone: number): TransverseMercator {
+	return { lon0: zone * 6 - 183, k0: 0.9996, falseEasting: 500000, falseNorthing: 0 };
+}
+
+/** Longitude and latitude of a point in a transverse Mercator projection, in metres. Accurate to a metre near its central meridian. */
+export function transverseMercatorToLonLat(
+	projection: TransverseMercator,
+	easting: number,
+	northing: number,
+): Position {
+	const { lon0, k0, falseEasting, falseNorthing } = projection;
 	// Krüger's series for the GRS80 ellipsoid, which differs from WGS84 by less than a millimetre
 	const n = 1 / (2 * 298.257222101 - 1);
 	const radius = (6378137 / (1 + n)) * (1 + n ** 2 / 4);
-	const xi = northing / (0.9996 * radius);
-	const eta = (easting - 500000) / (0.9996 * radius);
+	const xi = (northing - falseNorthing) / (k0 * radius);
+	const eta = (easting - falseEasting) / (k0 * radius);
 	const beta = [n / 2 - (2 / 3) * n ** 2, n ** 2 / 48];
 	let x = xi;
 	let y = eta;
@@ -180,5 +200,10 @@ export function utmToLonLat(zone: number, easting: number, northing: number): Po
 	const chi = Math.asin(Math.sin(x) / Math.cosh(y));
 	const lat = chi + (2 * n - (2 / 3) * n ** 2) * Math.sin(2 * chi) + (7 / 3) * n ** 2 * Math.sin(4 * chi);
 	const lon = Math.atan2(Math.sinh(y), Math.cos(x));
-	return [zone * 6 - 183 + (lon * 180) / Math.PI, (lat * 180) / Math.PI];
+	return [lon0 + (lon * 180) / Math.PI, (lat * 180) / Math.PI];
+}
+
+/** Longitude and latitude of a point in a northern UTM zone, in metres. Accurate to a metre inside the zone. */
+export function utmToLonLat(zone: number, easting: number, northing: number): Position {
+	return transverseMercatorToLonLat(utmZone(zone), easting, northing);
 }

@@ -116,17 +116,6 @@ export default [
 		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
 	},
 	{
-		id: 'si',
-		metadata: {
-			status: 'planned',
-			notes: [
-				'Surveying and Mapping Authority (GURS) publishes the national orthophoto under CC BY 4.0 via the e-Prostor geoportal.',
-				'Product page: https://www.e-prostor.gov.si/podrocja/drzavni-topografski-sistem/daljinsko-zaznavanje/?acitem=1292-1302 — most recent data from 2024.',
-				'Investigate whether a download service (GeoTIFF / JP2 tiles) or a WMS is available. The INSPIRE Geoportal record for Slovenia may list service endpoints: https://inspire-geoportal.ec.europa.eu/srv/eng/catalog.search#/overview?view=themeOverview&theme=oi',
-			],
-		},
-	},
-	{
 		id: 'tr',
 		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
 	},

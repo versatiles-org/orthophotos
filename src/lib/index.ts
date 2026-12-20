@@ -68,6 +68,8 @@ export {
 	latTo3857,
 	pointInPolygon,
 	projectGeometry3857,
+	transverseMercatorToLonLat,
+	type TransverseMercator,
 	utmToLonLat,
 } from './geometry.ts';
 export { createXmlParser } from './xml.ts';

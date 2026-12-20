@@ -7,6 +7,7 @@ import {
 	latTo3857,
 	pointInPolygon,
 	projectGeometry3857,
+	transverseMercatorToLonLat,
 	utmToLonLat,
 } from './geometry.ts';
 import type { MultiPolygon, Polygon } from 'geojson';
@@ -195,6 +196,19 @@ test('utmToLonLat - matches gdaltransform', () => {
 		[33, 700000, 6000000, 18.0595937, 54.1092064],
 	]) {
 		const point = utmToLonLat(zone, x, y);
+		expect(point[0]).toBeCloseTo(lon, 5);
+		expect(point[1]).toBeCloseTo(lat, 5);
+	}
+});
+
+test('transverseMercatorToLonLat - matches gdaltransform for EPSG:3794', () => {
+	const d96tm = { lon0: 15, k0: 0.9999, falseEasting: 500000, falseNorthing: -5000000 };
+	for (const [x, y, lon, lat] of [
+		[374588.5, 31091.75, 13.397841, 45.4085234],
+		[500000, 100000, 15, 46.0398026],
+		[623945.75, 194003, 16.6260224, 46.87399],
+	]) {
+		const point = transverseMercatorToLonLat(d96tm, x, y);
 		expect(point[0]).toBeCloseTo(lon, 5);
 		expect(point[1]).toBeCloseTo(lat, 5);
 	}

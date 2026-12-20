@@ -34,6 +34,7 @@ import pl from './pl/index.ts';
 import pt from './pt.ts';
 import ro from './ro.ts';
 import se from './se.ts';
+import si from './si.ts';
 import sk from './sk.ts';
 import us from './us/index.ts';
 
@@ -66,6 +67,7 @@ const pipelines: RegionPipeline[] = [
 	pt,
 	ro,
 	se,
+	si,
 	sk,
 	...us,
 	..._planned,

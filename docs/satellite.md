@@ -51,7 +51,7 @@ Sentinel-2 looks good on land and in a narrow strip of coastal water. Further ou
 
 - **Land:** OpenStreetMap's land polygons from osmdata.openstreetmap.de (ODbL, so credit "© OpenStreetMap contributors"), in the version simplified for low zooms. `ensureCoastline()` downloads and converts them once to `<dir_data>/coastline/land-polygons.geojson`, and `npm run preview` and `publish:world` call it. Delete the file to get current ones. Lakes count as land, so the satellite layer covers them.
 - **The mask is applied in the VPL,** not when the satellite layer is built. Its container holds everything Sentinel-2 has, so the fade can change without building it again.
-- **Fade per zoom (#87):** `COASTLINE_FADE` sets the buffer and blur of [`raster_mask`](https://versatiles.org/versatiles-rs/vpl/raster_mask.html) per zoom, in pixels, so the fade looks the same at every latitude. This needs versatiles 5.19.
+- **Fade per zoom (#87):** `COASTLINE_FADE` sets the buffer and blur of [`raster_mask`](https://versatiles.org/versatiles-rs/vpl/raster_mask.html) per zoom, in pixels, so the fade looks the same at every latitude. This needs versatiles 5.19, and 5.19.0 itself still draws a dark line along 180° in eastern Siberia up to zoom 7, where the land polygons end. Publish with a newer version, or one built from `dev` since 2026-12-20 (versatiles-rs#355).
   - **Zooms 0–7** fade over the land: the satellite layer starts to fade 8 px inland and is gone at the coast, where Blue Marble's land takes over. A fade at sea would show Sentinel-2's coastal water as a thin rim along the coasts at these zooms, also on GEBCO's ocean: turquoise around the Bahamas, white from sea ice in Siberia, dark around the Baltic Sea.
   - **From zoom 8** the fade lies at sea: it starts at the coast and is 10 px wide at zoom 8, growing to 210 px at zoom 11 (8 km at the equator, 4 km at 60°). From there it keeps its width on the ground. The sea has the same colour there in both layers, and the buffer hides that the polygons are simplified.
 
@@ -84,7 +84,7 @@ Orthophotos aren't cut at the coast (see [country-masks.md](country-masks.md)), 
 
 ### Levels
 
-Blue Marble shows the land where the satellite layer has none: Antarctica (Sentinel-2 ends at 56.7° S) and the far north. `src/server/vpl.ts` masks it to the land polygons, because NASA's image also shows ice that isn't land today, such as ice shelves that have broken off and frozen fjords. The mask reaches one pixel further than the land, or its edge would show as a line along 180°, where the polygons end. `BLUEMARBLE_LEVELS` = `gamma=0.8 contrast=0.8` keeps the ice from being plain white.
+Blue Marble shows the land where the satellite layer has none: Antarctica (Sentinel-2 ends at 56.7° S) and the far north. `src/server/vpl.ts` masks it to the land polygons, because NASA's image also shows ice that isn't land today, such as ice shelves that have broken off and frozen fjords. The mask reaches one pixel further than the land, or versatiles 5.19.0 would show its edge as a line along 180°, where the polygons end. `BLUEMARBLE_LEVELS` = `gamma=0.8 contrast=0.8` keeps the ice from being plain white.
 
 ## Ocean
 
@@ -103,6 +103,5 @@ It replaced Blue Marble's ocean (#93), which is bright blue on the shelves, so e
 
 ## Still to do
 
-- **Line at 180°:** up to zoom 7, the satellite layer also fades out along the 180° meridian in eastern Siberia, because the land polygons end there. This needs versatiles-rs#355.
 - **Check the new satellite file** once it's built. `src/server/vpl.ts` already reads it from where task 2 uploads it. Until then, `npm run preview` leaves the layer out, and `publish:world` refuses to run.
 - **Clean up:** archive `versatiles-satellite`, move its open issue (snow becoming nodata, versatiles-satellite#2) here, and close #30.

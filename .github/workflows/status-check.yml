@@ -1,11 +1,13 @@
 name: Status Check
 
+# Builds the status page and publishes it, see docs/status-page.md.
+
 on:
   push:
     branches:
       - main
   schedule:
-    - cron: '0 6 * * 4' # Run weekly on Thursday at 6:00 UTC
+    - cron: '17 * * * *' # Every hour, not on the hour, when GitHub is busiest
   workflow_dispatch:
 
 permissions:
@@ -20,6 +22,14 @@ concurrency:
 jobs:
   status-check:
     runs-on: ubuntu-latest
+    env:
+      HAS_STORAGE_BOX: ${{ secrets.STORAGE_BOX_HOST != '' }}
+      LISTING_URL: https://versatiles.org/orthophotos/region-stats.json
+      dir_data: ${{ github.workspace }}/data-output
+      dir_temp: ${{ github.workspace }}/temp-output
+    outputs:
+      # A scheduled run publishes only if the listing has changed, which its date does once a day.
+      publish: ${{ github.event_name != 'schedule' || steps.compare.outputs.changed == 'true' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -33,10 +43,53 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Get the last published listing
+        if: env.HAS_STORAGE_BOX == 'true'
+        run: |
+          if curl -fsS --retry 3 -o published.json "$LISTING_URL"; then
+            cp published.json data/region-stats.json
+          else
+            echo 'None yet, starting with the committed one.'
+          fi
+
+      - name: List the files on the storage box
+        id: listing
+        if: env.HAS_STORAGE_BOX == 'true'
+        # Then the page is built with the last published listing.
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY: ${{ secrets.STORAGE_BOX_KEY }}
+          KNOWN_HOSTS: ${{ secrets.STORAGE_BOX_KNOWN_HOSTS }}
+          ssh_host: ${{ secrets.STORAGE_BOX_HOST }}
+          ssh_port: 23
+          ssh_id: ${{ github.workspace }}/storage-box-key
+          # The sub-account's home is the orthophoto folder.
+          ssh_dir: /home
+        run: |
+          mkdir -p ~/.ssh ~/bin
+          printf '%s\n' "$KNOWN_HOSTS" >> ~/.ssh/known_hosts
+          (umask 077 && printf '%s\n' "$KEY" > "$ssh_id")
+          trap 'rm -f "$ssh_id"' EXIT
+          gh release download -R versatiles-org/versatiles-rs -p versatiles-linux-musl-x86_64.tar.gz -O - | tar -xz -C ~/bin versatiles
+          PATH="$HOME/bin:$PATH" npx tsx src/status-fetch.ts
+
+      - name: Report a storage box that can't be reached
+        if: steps.listing.outcome == 'failure'
+        run: |
+          date=$(jq -r .generated data/region-stats.json)
+          echo "::warning::The storage box could not be listed. The page shows the listing of $date."
+          # Fails after two days, so that GitHub sends a mail.
+          [[ $GITHUB_EVENT_NAME != schedule || $date > $(date -d '2 days ago' +%F) ]]
+
+      - name: Compare with the published listing
+        id: compare
+        if: env.HAS_STORAGE_BOX == 'true'
+        run: cmp -s published.json data/region-stats.json || echo 'changed=true' >> "$GITHUB_OUTPUT"
+
       - name: Build the status page
         run: npx tsx src/status-build.ts
-        env:
-          dir_data: ${{ github.workspace }}/data-output
 
       - name: Setup Pages
         uses: actions/configure-pages@v6
@@ -52,6 +105,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     needs: status-check
+    if: needs.status-check.outputs.publish == 'true'
     steps:
       - name: Deploy to GitHub Pages
         id: deployment

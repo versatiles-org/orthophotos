@@ -2,8 +2,7 @@
  * Size statistics of the published region files, for the status page.
  *
  * `npm run status:fetch` reads them from the remote with `versatiles probe` and writes
- * `data/region-stats.json`, which is committed, because the status page is built in CI
- * without SSH access.
+ * `data/region-stats.json`. The "Status Check" workflow does that every hour, see `docs/status-page.md`.
  */
 
 import { existsSync, readFileSync } from 'node:fs';
@@ -81,6 +80,34 @@ export function summarizeStats(size: number, levels: PyramidLevel[]): RegionStat
 		maxZoom: top.level,
 		areaKm2: Math.round(top.tiles * tileAreaKm2(top.level, middleRow)),
 	};
+}
+
+/** A region file on the storage box. */
+export interface ListedFile {
+	id: string;
+	size: number;
+	mtime: Date;
+}
+
+/**
+ * Stats of all listed files. Takes those of unchanged files, with the same size and date, from the
+ * `previous` listing, and calls `probe` for the others, because that takes about 4 s per file.
+ */
+export async function updateStats(
+	files: ListedFile[],
+	previous: Map<string, RegionStats>,
+	probe: (file: ListedFile) => Promise<PyramidLevel[]>,
+): Promise<Record<string, RegionStats>> {
+	const regions: Record<string, RegionStats> = {};
+	for (const file of [...files].sort((a, b) => a.id.localeCompare(b.id))) {
+		const date = file.mtime.toISOString().slice(0, 10);
+		const known = previous.get(file.id);
+		regions[file.id] =
+			known?.size === file.size && known.date === date
+				? known
+				: { ...summarizeStats(file.size, await probe(file)), date };
+	}
+	return regions;
 }
 
 /** The listing of the storage box: its date and the stats of every region file on it. */

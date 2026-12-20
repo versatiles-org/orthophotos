@@ -1,5 +1,12 @@
-import { describe, expect, test } from 'vitest';
-import { aggregateStats, parseProbePyramid, summarizeStats, tileAreaKm2, type RegionStats } from './stats.ts';
+import { describe, expect, test, vi } from 'vitest';
+import {
+	aggregateStats,
+	parseProbePyramid,
+	summarizeStats,
+	tileAreaKm2,
+	updateStats,
+	type RegionStats,
+} from './stats.ts';
 
 // Shortened output of `versatiles probe` for de/berlin.versatiles (November 2026).
 const PROBE_BERLIN = `meta_data:
@@ -91,5 +98,31 @@ describe('aggregateStats', () => {
 			['fr/b', { aggregateUnder: 'fr' }],
 		]);
 		expect(aggregateStats(new Map([['fr/a', a]]), metadata).has('fr')).toBe(false);
+	});
+});
+
+describe('updateStats', () => {
+	const known = (size: number, date: string): RegionStats => ({ size, tiles: 1, maxZoom: 17, areaKm2: 1, date });
+	const file = (id: string, size: number, mtime: string) => ({ id, size, mtime: new Date(mtime) });
+
+	test('probes only new and changed files, and drops those that are gone', async () => {
+		const probe = vi.fn(async () => [{ level: 18, y0: 85776, y1: 86205, tiles: 5 }]);
+		const previous = new Map([
+			['same', known(10, '2026-12-01')],
+			['size', known(10, '2026-12-01')],
+			['date', known(10, '2026-12-01')],
+			['gone', known(10, '2026-12-01')],
+		]);
+		const files = [
+			file('size', 11, '2026-12-01T08:00:00Z'),
+			file('same', 10, '2026-12-01T08:00:00Z'),
+			file('new', 12, '2026-12-20T08:00:00Z'),
+			file('date', 10, '2026-12-20T08:00:00Z'),
+		];
+		const regions = await updateStats(files, previous, probe);
+		expect(Object.keys(regions)).toEqual(['date', 'new', 'same', 'size']);
+		expect(probe).toHaveBeenCalledTimes(3);
+		expect(regions.same).toBe(previous.get('same'));
+		expect(regions.new).toMatchObject({ size: 12, tiles: 5, maxZoom: 18, date: '2026-12-20' });
 	});
 });

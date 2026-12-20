@@ -1,0 +1,29 @@
+# Status page
+
+[versatiles.org/orthophotos](https://versatiles.org/orthophotos/) shows the status of every region. The workflow "Status Check" builds and publishes it on every push to `main`, and every hour if the files on the storage box have changed. Nothing has to be committed for that.
+
+1. It takes the last published listing, `region-stats.json` on the page itself.
+2. `src/status-fetch.ts` lists the files on the storage box. It reads the tile counts only of new or changed files, by size and date.
+3. `src/status-build.ts` builds the page. Which status a region gets from the listing is in `src/status/current.ts`.
+
+If the storage box can't be reached, the page keeps the last published listing, and the run shows a warning. After two days, the hourly run fails, so that GitHub sends a mail. GitHub also stops the hourly runs after 60 days without a commit in the repository.
+
+The listing in the repository, `data/region-stats.json`, isn't needed for the page any more. `./workers.sh` uses its file sizes to forecast the disk space, so update it with `npm run status:fetch` and commit it after a release.
+
+## Access to the storage box
+
+The workflow uses a sub-account of the storage box that can only read the orthophoto folder. Without the three secrets below, for example in a fork, it builds the page with the listing in the repository.
+
+1. Create a key without a passphrase: `ssh-keygen -t ed25519 -N '' -C orthophotos-status -f status-key`
+2. In the Hetzner Console, create a sub-account of the storage box with the orthophoto folder as its base directory, and with SSH support and external reachability.
+3. Install the key, while the sub-account can still write: `ssh -p 23 <sub-account>@<host> install-ssh-key < status-key.pub`
+4. Set the sub-account to read-only.
+5. Compare the host key with the one your machine already knows, then save the secrets of the repository:
+
+```bash
+gh secret set STORAGE_BOX_HOST --body '<sub-account>@<host>'
+gh secret set STORAGE_BOX_KEY < status-key
+ssh-keygen -F '[<host>]:23' | grep -v '^#' | gh secret set STORAGE_BOX_KNOWN_HOSTS
+```
+
+6. Delete the two key files and start the workflow: `gh workflow run status-check.yml`

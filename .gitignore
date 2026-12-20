@@ -7,6 +7,7 @@ coverage/
 node_modules/
 test-data/vpl
 web/index.html
+web/region-stats.json
 web/sources.json
 web/status.json
 web/style.json

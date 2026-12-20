@@ -17,7 +17,7 @@ npm run format:check       # Check formatting without modifying
 ./run.sh <region> <tasks>         # Run pipeline tasks for a region
 ./workers.sh update [<worker> …]  # git pull + npm install on the idle build servers
 ./workers.sh run <worker> <region> <tasks>  # Update an idle build server and start a build there in tmux (tasks 1-2 only)
-npm run status:fetch              # Probe the remote region files into data/region-stats.json (needs SSH)
+npm run status:fetch              # Probe new remote region files into data/region-stats.json (needs SSH); the status page does it hourly itself, see docs/status-page.md
 ./workers.sh                      # Show what the build servers in config.env are doing (read-only, via SSH)
 npm run status:build              # Scan regions, validate status, export JSON
 npm run build:country-masks       # Build data/masks/ from OSM country borders, see docs/country-masks.md

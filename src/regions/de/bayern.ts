@@ -9,7 +9,6 @@ import {
 	pipeline,
 	runMosaicTile,
 	safeRm,
-	shuffle,
 	withRetry,
 } from '../../lib/index.ts';
 
@@ -78,7 +77,7 @@ export default defineTileRegion({
 			console.log(`  Found ${meta4Urls.length} gemeinde meta4 URLs`);
 
 			const allTileUrls = new Set<string>();
-			await pipeline(shuffle(meta4Urls), { progress: { labels: ['fetched'] } }).forEach(4, async (url) => {
+			await pipeline(meta4Urls, { progress: { labels: ['fetched'] } }).forEach(4, async (url) => {
 				const meta4Path = join(ctx.tempDir, basename(url));
 				try {
 					await withRetry(() => downloadFile(url, meta4Path), { maxAttempts: 3 });

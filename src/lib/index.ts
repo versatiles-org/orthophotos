@@ -12,7 +12,6 @@
  */
 
 // Internal libs
-export { shuffle } from './array.ts';
 export {
 	downloadFile,
 	downloadFiles,

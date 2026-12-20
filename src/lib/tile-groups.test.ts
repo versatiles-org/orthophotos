@@ -82,10 +82,9 @@ describe('defineTileRegion with groups', () => {
 	});
 
 	it('processes the items of a group together', async () => {
-		await run({ downloadLimit: 1, convertLimit: 1 });
-		const groups = converted.map((id) => id[0]).join('');
-		expect(groups).toMatch(/^(a{3}|b{2}|c)(?!.*\1)/);
-		for (const group of ['aaa', 'bb', 'c']) expect(groups).toContain(group);
+		const init = () => ['a1', 'b1', 'a2', 'c1', 'b2', 'a3'].map((id) => ({ id }));
+		await run({ init, downloadLimit: 1, convertLimit: 1 });
+		expect(converted).toEqual(['a1', 'a2', 'a3', 'b1', 'b2', 'c1']);
 	});
 
 	it('does not process finished groups again', async () => {

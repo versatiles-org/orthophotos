@@ -2,7 +2,7 @@
  * High-level tile processing helper built on top of `pipeline`.
  *
  * Handles the boilerplate that every region repeats:
- * tilesDir setup, shuffle, skip checks, progress, and expectMinFiles.
+ * tilesDir setup, skip checks, progress, and expectMinFiles.
  *
  * Usage via defineTileRegion() — returns a RegionPipeline:
  *
@@ -20,7 +20,6 @@
 import { createReadStream, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { join } from 'node:path';
-import { shuffle } from './array.ts';
 import { getMaxZoom, type RegionMetadata, type RegionPipeline, type StepContext } from './framework.ts';
 import { safeRm } from './fs.ts';
 import { type ConcurrencyLimit, pipeline, resolveConcurrency, skip } from './pipeline.ts';
@@ -67,7 +66,7 @@ export interface TileRegionOptions<T extends TileItem, D> {
 	name: string;
 	/** Region metadata */
 	meta: RegionMetadata;
-	/** Generate the items to process */
+	/** Generate the items to process. They are processed in this order, or by group, see `group`. */
 	init: (ctx: TileInitContext) => T[] | Promise<T[]>;
 	/** Download concurrency (default: 4) */
 	/** Download concurrency limit. Default: 4. */
@@ -80,12 +79,6 @@ export interface TileRegionOptions<T extends TileItem, D> {
 	convert: (data: Exclude<D, 'empty' | 'invalid' | void>, ctx: TileContext) => Promise<void>;
 	/** Minimum number of *.versatiles output files required */
 	minFiles: number;
-	/**
-	 * Shuffle items before processing. Default: `true`. Set `false` when item
-	 * ordering matters (e.g. rate-limited servers that prefer in-order requests,
-	 * or when init's order already encodes a useful priority).
-	 */
-	shuffle?: boolean;
 	/**
 	 * Which output is drawn on top where outputs overlap: a higher priority wins. Use it when
 	 * items overlap on purpose, e.g. a newer acquisition over an older one. Default: all equal,
@@ -181,7 +174,6 @@ async function processTiles<T extends TileItem, D>(
 	const freed = removeItemLeftovers(ctx.tempDir, tilesDir);
 	if (freed > 0) console.log(`  Removed ${formatBytes(freed)} of unfinished files from an earlier run.`);
 
-	let ordered = (options.shuffle ?? true) ? shuffle([...items]) : [...items];
 	const errors = new ErrorBucket();
 
 	const destFor = (item: T): string => join(tilesDir, `${item.id}.versatiles`);
@@ -195,7 +187,8 @@ async function processTiles<T extends TileItem, D>(
 			items.map((item) => ({ id: item.id, group: group(item) })),
 			(id) => join(tilesDir, `${id}.versatiles`),
 		);
-	if (groups) ordered = groups.sort(ordered);
+	// Always the same order, so that a resumed run first completes the group it was stopped in.
+	const ordered = groups?.sort(items) ?? items;
 
 	const isSkipped = (item: T): boolean =>
 		existsSync(destFor(item)) || existsSync(skipDestFor(item)) || (groups?.has(item.id) ?? false);
@@ -236,6 +229,7 @@ async function processTiles<T extends TileItem, D>(
 		progress: {
 			labels: [...LABELS],
 			initial: { skipped: ordered.length - open.length },
+			idle: ['skipped', 'empty'],
 			terminalProgress: true,
 			title: options.name,
 			report: true,

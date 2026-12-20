@@ -60,7 +60,7 @@ export default defineTileRegion({
 - `errors` — `ErrorBucket` for collecting invalid download errors
 - `tempFile(path)` — register a path for automatic cleanup after this item finishes (success, error, or `'empty'`/`'invalid'`). Returns the path unchanged so it can be used inline.
 
-**Built-in behavior:** shuffles items, skips existing `.versatiles`/`.skip` files, shows progress bar, runs `expectMinFiles` after completion.
+**Built-in behavior:** processes the items in the order `init` returns them (by group, if there are any), skips existing `.versatiles`/`.skip` files, shows progress bar, runs `expectMinFiles` after completion.
 
 ### Groups for regions with many small images
 
@@ -115,7 +115,7 @@ Region fetch implementations should follow these patterns consistently:
 
 For "the response decoded fine but contains no actual data" (e.g. an all-black WMTS tile from outside the coverage area), use `isRasterAllZero(path)` from `src/lib/validators.ts` between `isValidRaster` and the convert stage (see `fi.ts` for an example). It's safe to write `.skip` in this case — the source won't suddenly start having data there.
 
-**Resumability:** The pipeline automatically skips items with existing `.versatiles` or `.skip` files. Use `shuffle()` to distribute load across servers.
+**Resumability:** The pipeline automatically skips items with existing `.versatiles` or `.skip` files. Items are always processed in the same order, so a resumed run goes on where the last one stopped. Already finished and empty items don't count for the ETA.
 
 **Transparent borders:** Orthophoto tiles must not have black or white borders around the imagery. Borders cause visible rectangles when tiles are stacked. To ensure clean transparency:
 

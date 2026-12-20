@@ -68,6 +68,12 @@ export interface ProgressOptions {
 	 * this run, so the ETA of a resumed run is right. `total` includes them.
 	 */
 	initial?: Record<string, number>;
+	/**
+	 * Labels of items that take next to no time, such as images that don't exist. They count as done,
+	 * but the ETA ignores them, or a long run of them would make it far too short. The items left are
+	 * all expected to be work, so the ETA is rather too long while more such items are to come.
+	 */
+	idle?: string[];
 	/** Whether this bar stands for the running task and is passed to `setProgressListener`. Default: false. */
 	report?: boolean;
 	/** Title prefix shown in the terminal window title (e.g., region code). Only used when terminalProgress is true. */
@@ -78,18 +84,21 @@ export function createProgress(total: number, options: ProgressOptions): Progres
 	const { labels, barWidth = 30, logInterval = 100, terminalProgress = false } = options;
 	const counts = new Map<string, number>();
 	for (const l of labels) counts.set(l, options.initial?.[l] ?? 0);
-	const initiallyDone = [...counts.values()].reduce((sum, n) => sum + n, 0);
+	const { idle = [], initial = {} } = options;
 
 	const startTime = performance.now();
 	const isTTY = process.stderr.isTTY ?? false;
 
 	function getState() {
 		let done = 0;
-		for (const v of counts.values()) done += v;
+		let worked = 0;
+		for (const [label, n] of counts) {
+			done += n;
+			if (!idle.includes(label)) worked += n - (initial[label] ?? 0);
+		}
 		const remaining = total - done;
 		const elapsedMs = performance.now() - startTime;
-		const doneNow = done - initiallyDone;
-		const secondsLeft = doneNow > 0 ? ((elapsedMs / doneNow) * remaining) / 1000 : undefined;
+		const secondsLeft = worked > 0 ? ((elapsedMs / worked) * remaining) / 1000 : undefined;
 		const percent = total > 0 ? Math.min(done / total, 1) * 100 : 0;
 		const eta = secondsLeft === undefined ? '' : formatDuration(secondsLeft);
 		return { done, percent, eta, secondsLeft };

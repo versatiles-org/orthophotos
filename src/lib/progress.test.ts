@@ -35,6 +35,16 @@ describe('createProgress', () => {
 		expect(progress.count('skipped')).toBe(900);
 	});
 
+	it('ignores idle items in the estimate', () => {
+		const progress = createProgress(100, { labels: ['converted', 'empty'], idle: ['empty'], report: true });
+		vi.advanceTimersByTime(20_000);
+		progress.tick('empty', 40);
+		expect(snapshots.at(-1)).toEqual({ done: 40, total: 100, secondsLeft: undefined });
+		progress.tick('converted', 10);
+		vi.advanceTimersByTime(1000);
+		expect(snapshots.at(-1)).toEqual({ done: 50, total: 100, secondsLeft: 105 });
+	});
+
 	it('reports the final state and nothing from bars without `report`', () => {
 		const other = createProgress(5, { labels: ['page'] });
 		other.tick('page');

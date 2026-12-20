@@ -154,9 +154,12 @@ export default defineTileRegion<EeItem, EeDownload>({
 			const tifFile = readdirSync(extractDir).find((f) => f.endsWith('.tif'));
 			if (!tifFile) throw new Error(`No .tif found in ${filename}`);
 			// The files' own mask also marks dark shadows in forests as transparent. Without it, the area
-			// the flight doesn't cover is plain black.
+			// the flight doesn't cover is plain black. Their overviews are lossy, so the black isn't pure
+			// there, and a sheet whose fill they hide counted as complete (a 135 m strip south-west of
+			// Tallinn, December 2026). Without them, finding the fill takes about 6 seconds longer.
 			const vrtPath = ctx.tempFile(`${base}.vrt`);
-			await runCommand('gdal_translate', ['-q', '-of', 'VRT', '-mask', 'none', join(extractDir, tifFile), vrtPath]);
+			const source = ['-mask', 'none', '-oo', 'OVERVIEW_LEVEL=NONE', join(extractDir, tifFile)];
+			await runCommand('gdal_translate', ['-q', '-of', 'VRT', ...source, vrtPath]);
 			rasters.push(vrtPath);
 
 			const fill = await measureBorderFill(vrtPath, `${base}_sample`);

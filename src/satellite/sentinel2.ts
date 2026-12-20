@@ -18,7 +18,8 @@
 import { existsSync, renameSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { defineTileRegion, getConfig, isValidRaster, runCommand, runMosaicTile, withRetry } from '../lib/index.ts';
+import { defineTileRegion, getConfig, isValidRaster, runCommand, withRetry } from '../lib/index.ts';
+import { tileAcrossDateLine } from './date-line.ts';
 
 const STAC_SEARCH_URL = 'https://stac.dataspace.copernicus.eu/v1/search';
 const COLLECTION = 'sentinel-2-global-mosaics';
@@ -208,9 +209,8 @@ export default defineTileRegion<Sentinel2Item, { tifPath: string }>({
 		return { tifPath };
 	},
 	convertLimit: { memoryGB: 8 },
-	convert: async ({ tifPath }, { dest, maxZoom }) => {
-		// Snow, ice and clouds are white up to the tile edges; that is imagery, not a fill.
-		await runMosaicTile(tifPath, dest, { maxZoom, border: 'mask-none' });
+	convert: async ({ tifPath }, { dest, maxZoom, tempFile }) => {
+		await tileAcrossDateLine(tifPath, dest, { maxZoom, sourceResolution: 10, tempFile });
 	},
 	// 29,586 tiles for 2026 Q3.
 	minFiles: 25000,

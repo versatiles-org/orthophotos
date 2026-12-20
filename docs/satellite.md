@@ -32,6 +32,8 @@ Check the uploaded result before running task 3: it deletes all tiles, and build
 
 Per tile, task 1 reads the red, green and blue band, converts them with a colour curve to an 8-bit RGBA GeoTIFF with alpha from the nodata mask, and tiles it with `versatiles mosaic tile` up to zoom 13 (10 m). As soon as all tiles of a field of the UTM grid, such as `33U`, are done, they are assembled into one container in `groups/` and deleted (see "Groups" in [adding-a-region.md](adding-a-region.md)). Task 2 assembles the fields. Where neighbouring Sentinel-2 tiles overlap, such as across a UTM zone boundary, `mosaic assemble` doesn't blend them: of two opaque map tiles, it keeps the one from the input listed first, which is the alphabetical order of the tile IDs, in a field as well as between fields. Only a map tile that no input covers fully, such as one along the outer edge of the data, is alpha-composited.
 
+About 150 tiles in the UTM zones 1 and 60 lie on both sides of the 180° meridian. `mosaic tile` takes them for a band around the world, so `src/satellite/date-line.ts` splits them there and tiles both parts.
+
 A test tile (Berlin, `33UUU`) took 45 s to read and convert and 12 s to tile, and gave a 65 MB container. The whole layer is a long run for the build server.
 
 ## Colours

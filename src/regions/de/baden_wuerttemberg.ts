@@ -110,7 +110,9 @@ export default defineTileRegion({
 			return;
 		}
 
-		await runMosaicTile(vrtPath, ctx.dest, { maxZoom: ctx.maxZoom });
+		// Images beyond the end of the imagery, such as along the Rhine, are filled with white: the CSV next to
+		// each image says so (`Hintergrundwert` 255, checked around the whole border in December 2026).
+		await runMosaicTile(vrtPath, ctx.dest, { maxZoom: ctx.maxZoom, border: 'mask-white' });
 	},
 	// 9,356 of the 14,112 guessed squares intersect the state; the server has no archive for the rest.
 	minFiles: 8500,

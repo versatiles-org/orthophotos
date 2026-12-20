@@ -4,18 +4,20 @@ A checklist for rebuilding orthophoto regions and publishing them. Work through 
 
 ## 1. Tools
 
-- [ ] **versatiles with GDAL.** `versatiles mosaic tile` only exists when versatiles is built with the `gdal` feature. The release binaries on GitHub and the Homebrew formula don't have it. Build it from source on the build machine, with the scripts in a checkout of `versatiles-rs`:
+- [ ] **versatiles with GDAL.** `versatiles mosaic tile` only exists when versatiles is built with the `gdal` feature. The release binaries on GitHub and the Homebrew formula don't have it. Build the `dev` branch from source, on the build machines and on the one that publishes. The GDAL script is in a checkout of `versatiles-rs`:
 
       ```bash
       ./scripts/install-gdal.sh                  # GDAL development files
-      ./scripts/install-from-source.sh           # the latest release, or e.g. v5.19.0 as an argument
+      cd ~ && cargo install --git https://github.com/versatiles-org/versatiles-rs.git --branch dev --locked --all-features --force versatiles
       ```
 
-      On our Hetzner servers, `./server-run versatiles-from-source <server>` in the `hetzner` repo does both, always with the latest release. Don't use `cargo install versatiles` from crates.io: that version doesn't build against GDAL 3.13.
+      `./scripts/install-from-source.sh` isn't enough: it only builds releases, also when it's started in a checkout of `dev`.
 
-      Check with `versatiles --version` and `versatiles mosaic --help`, which must list `tile`. Make sure no older `versatiles` comes earlier in `PATH`. `./run.sh` stops at "Checking required commands" if `mosaic tile` is missing.
+      On our Hetzner servers, `./server-run versatiles-from-source <server>` in the `hetzner` repo installs GDAL, Rust and the latest release. Then run the `cargo install` above on the server for `dev`. Don't use `cargo install versatiles` from crates.io: that version doesn't build against GDAL 3.13.
 
-- [ ] **The release contains the fixes this build needs.** Read the versatiles-rs changelog since the last build, especially for `mosaic tile` and `mosaic assemble`. The machine that publishes needs v5.19.0 or later, because the VPL gives `raster_mask` values per zoom and in pixels for the satellite layer. The preview and publish scripts stop if it's older.
+      Check with `cargo install --list`, which must show `branch=dev` and the commit, because `versatiles --version` is the same for `dev` and the last release. `versatiles mosaic --help` must list `tile`. Make sure no older `versatiles` comes earlier in `PATH`. `./run.sh` stops at "Checking required commands" if `mosaic tile` is missing.
+
+- [ ] **The build contains the fixes this release needs.** Read the commits on the `dev` branch of versatiles-rs since the last build, especially for `mosaic tile` and `mosaic assemble`. The machine that publishes needs a version after 5.19.0, or `dev` from commit `5b3a98f3` on: 5.19.0 draws a dark line along 180° in eastern Siberia (versatiles-rs#355). The preview and publish scripts only stop if it's older than 5.19.0, because the VPL gives `raster_mask` values per zoom and in pixels.
 - [ ] **The checkout is current** and `npm run check` passes.
 - [ ] **The quality map**, if `QUALITY_MAP_ENABLED` is on in `src/lib/constants.ts` (it is off for now). `<dir_data>/settlement_proximity.png` must then exist on the build machine: every `mosaic tile` and `mosaic assemble` reads it to choose the quality (see "Using it" in [quality-zones.md](quality-zones.md)), and they fail without it. Build it with `npm run build:quality-zones`, which takes hours for the planet, or copy it from an earlier build. Rebuild it when the OSM data has changed a lot.
 

@@ -13,7 +13,7 @@ A checklist for rebuilding orthophoto regions and publishing them. Work through 
 
       `./scripts/install-from-source.sh` isn't enough: it only builds releases, also when it's started in a checkout of `dev`.
 
-      On our Hetzner servers, `./server-run orthophotos <server>` in the `hetzner` repo does both, and updates the checkout. Don't use `cargo install versatiles` from crates.io: that version doesn't build against GDAL 3.13.
+      A new build server needs more than that, see [build-servers.md](build-servers.md). Don't use `cargo install versatiles` from crates.io: that version doesn't build against GDAL 3.13.
 
       Check with `cargo install --list`, which must show `branch=dev` and the commit, because `versatiles --version` is the same for `dev` and the last release. `versatiles mosaic --help` must list `tile`. Make sure no older `versatiles` comes earlier in `PATH`. `./run.sh` stops at "Checking required commands" if `mosaic tile` is missing.
 

@@ -149,19 +149,12 @@ The queue is in the folder `.queue` next to the region files on the storage box.
 
 ### Adding a build server
 
-1. Install the software on the server: the checkout in `~/orthophotos`, its dependencies, tmux and `versatiles`, see "Tools" in [docs/building-a-release.md](docs/building-a-release.md). On our Hetzner servers, `./server-run orthophotos <server>` in the `hetzner` repo does all of it.
-2. For large regions, mount a volume. [docs/building-a-release.md](docs/building-a-release.md) explains how much space a region needs.
-3. Add the server to `workers` in your local `config.env`, and log in once with `ssh` to accept its host key.
-4. Configure it:
+Any Linux server you can reach with SSH can be a worker. [docs/build-servers.md](docs/build-servers.md) lists what it needs and how to install the software. Then add it to `workers` in your local `config.env` and configure it:
 
 ```bash
-./workers.sh setup worker-3                                   # data in ~/orthophotos-data
-./workers.sh setup worker-3 --data /mnt/volume/orthophotos    # … or on a volume
+./workers.sh setup worker-3    # write its config.env, and give it access to the storage box
+./workers.sh check worker-3    # look for missing tools and settings, at any time
 ```
-
-`setup` writes the server's `config.env`, which only its user can read, with all settings and logins from yours, except for the folders, the SSH key and `workers`. It creates an SSH key if there is none, and adds it to the storage box next to the existing ones. A `config.env` that's already there isn't changed.
-
-At the end it runs `./workers.sh check`, which looks for missing tools, folders and settings, tests the login to the storage box, and warns if `versatiles` lacks a fix this pipeline needs. It changes nothing, so you can run it any time, also on busy servers. `./workers.sh run` runs it too, and refuses to start a build if something is missing.
 
 ### Tab completion
 

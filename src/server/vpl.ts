@@ -11,17 +11,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = resolve(__dirname, '../../data');
 
 /**
- * `raster_levels` for Blue Marble's ocean: less saturated and brighter than the raw image, with
- * more contrast, but still clearly darker than the land. See "Blue Marble's levels" in
- * docs/satellite.md. Needs versatiles with `saturation` (versatiles-rs#328).
+ * `raster_levels` for Blue Marble, which shows the land where the satellite layer has no data: Antarctica
+ * and the far north. They keep the ice from being plain white.
  */
-export const BLUEMARBLE_OCEAN_LEVELS = 'saturation=0.5 contrast=1.4 brightness=70';
-
-/**
- * `raster_levels` for Blue Marble on land, which shows where the satellite layer has no data:
- * Antarctica and the far north. The ocean's levels would blow the ice out to plain white.
- */
-export const BLUEMARBLE_LAND_LEVELS = 'gamma=0.8 contrast=0.8';
+export const BLUEMARBLE_LEVELS = 'gamma=0.8 contrast=0.8';
 
 /**
  * How far imagery reaches over the border to another country, in metres on the ground: about a pixel
@@ -33,7 +26,7 @@ const MASK_OVERLAP = 30;
 const BLUEMARBLE_LAND_BLUR = 1000;
 
 /** IDs of the layers below the orthophotos, which `./run.sh` builds and uploads like regions. */
-export const SATELLITE_LAYERS = ['satellite/sentinel2', 'satellite/bluemarble'];
+export const SATELLITE_LAYERS = ['satellite/sentinel2', 'satellite/bluemarble', 'satellite/gebco'];
 
 export interface VPLOptions {
 	/** If true, shows all orthophoto layers with level_min = 0 for debugging. */
@@ -119,18 +112,19 @@ export function generateVPL(outputDir: string, filename: string, options: VPLOpt
 
 	// Add satellite base layers
 	const coastlinePath = resolve(coastline.land);
-	// The satellite layer shows on land and in a strip of coastal water; Blue Marble shows the sea.
+	// The satellite layer shows on land and in a strip of coastal water.
 	if (!skipRegions.has('satellite/sentinel2')) {
 		layers.push(getCoastlineLayer(sftpUrl(getRegionPath('satellite/sentinel2')), coastlinePath));
 	}
-	// Blue Marble with separate levels for land and sea, see "Blue Marble's levels" in docs/satellite.md.
+	// Below it, Blue Marble shows the land without satellite data, and GEBCO's depths the sea.
 	if (!skipRegions.has('satellite/bluemarble')) {
-		const bluemarble = `from_container filename="${sftpUrl(getRegionPath('satellite/bluemarble'))}"`;
 		const landMask = `raster_mask geojson="${coastlinePath}" blur=${BLUEMARBLE_LAND_BLUR} blur_function=cosine`;
 		layers.push(
-			`${bluemarble} | ${landMask} | raster_levels ${BLUEMARBLE_LAND_LEVELS}`,
-			`${bluemarble} | raster_levels ${BLUEMARBLE_OCEAN_LEVELS}`,
+			`from_container filename="${sftpUrl(getRegionPath('satellite/bluemarble'))}" | ${landMask} | raster_levels ${BLUEMARBLE_LEVELS}`,
 		);
+	}
+	if (!skipRegions.has('satellite/gebco')) {
+		layers.push(`from_container filename="${sftpUrl(getRegionPath('satellite/gebco'))}"`);
 	}
 
 	const vpl = `from_stacked_raster auto_overscale=true [

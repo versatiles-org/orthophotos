@@ -1,6 +1,5 @@
 /**
- * NASA's Blue Marble, the lowest layer of the map: it shows at sea and where the satellite layer has no
- * data, such as Antarctica.
+ * NASA's Blue Marble: it shows the land where the satellite layer has no data, such as Antarctica.
  *
  * Source: "Blue Marble: Next Generation", a cloud-free MODIS composite per month of 2004 at 500 m, in the
  * version with topography and bathymetry. NASA splits each month into eight GeoTIFFs of 90° × 90°.

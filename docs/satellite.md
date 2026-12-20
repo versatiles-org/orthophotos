@@ -1,6 +1,6 @@
 # Satellite base layer
 
-The orthophotos are stacked over a global satellite layer and, below it, NASA's Blue Marble (`src/server/vpl.ts`). This page covers how both are built and combined. The satellite layer replaces the S2GM pipeline of the former `versatiles-satellite` repository.
+The orthophotos are stacked over three global layers (`src/server/vpl.ts`): Sentinel-2 on land, below it NASA's Blue Marble where Sentinel-2 has no land, and the depths of the GEBCO grid at sea. This page covers how they are built and combined. The satellite layer replaces the S2GM pipeline of the former `versatiles-satellite` repository.
 
 ## Source
 
@@ -47,12 +47,13 @@ A plain square root that reaches white at 3,250 looks the same in Berlin and Lis
 
 ## Coastline
 
-Sentinel-2 looks good on land and in a narrow strip of coastal water. Further out at sea the mosaics turn into a grey haze with visible swath edges, and the tiles reach up to 300 km offshore, ending in a staircase of squares. Blue Marble's ocean looks better there. So the VPL clips the satellite layer to the land and fades it out (`src/server/coastline.ts`):
+Sentinel-2 looks good on land and in a narrow strip of coastal water. Further out at sea the mosaics turn into a grey haze with visible swath edges, and the tiles reach up to 300 km offshore, ending in a staircase of squares. So the ocean there comes from [GEBCO](#ocean), and the VPL clips the satellite layer to the land and fades it out (`src/server/coastline.ts`):
 
 - **Land:** OpenStreetMap's land polygons from osmdata.openstreetmap.de (ODbL, so credit "© OpenStreetMap contributors"), in the version simplified for low zooms. `ensureCoastline()` downloads and converts them once to `<dir_data>/coastline/land-polygons.geojson`, and `npm run preview` and `publish:world` call it. Delete the file to get current ones. Lakes count as land, so the satellite layer covers them.
+- **The mask is applied in the VPL,** not when the satellite layer is built. Its container holds everything Sentinel-2 has, so the fade can change without building it again.
 - **Fade per zoom (#87):** `COASTLINE_FADE` sets the buffer and blur of [`raster_mask`](https://versatiles.org/versatiles-rs/vpl/raster_mask.html) per zoom, in pixels, so the fade looks the same at every latitude. This needs versatiles 5.19.
-  - **Zooms 0–7** fade over the land: the satellite layer starts to fade 8 px inland and is gone at the coast, where Blue Marble's land takes over. A fade at sea would draw a dark rim along every coast at these zooms, because Sentinel-2's coastal water is much darker than Blue Marble's shallow sea.
-  - **From zoom 8** the fade lies at sea: it starts at the coast and is 10 px wide at zoom 8, growing to 210 px at zoom 11 (8 km at the equator, 4 km at 60°). From there it keeps its width on the ground. There, Sentinel-2 and Blue Marble show the same sea, and the buffer hides that the polygons are simplified.
+  - **Zooms 0–7** fade over the land: the satellite layer starts to fade 8 px inland and is gone at the coast, where Blue Marble's land takes over. This dates from when Blue Marble also showed the sea: its shallow water is much brighter than Sentinel-2's, so a fade at sea drew a dark rim along every coast.
+  - **From zoom 8** the fade lies at sea: it starts at the coast and is 10 px wide at zoom 8, growing to 210 px at zoom 11 (8 km at the equator, 4 km at 60°). From there it keeps its width on the ground. The sea has the same colour there in both layers, and the buffer hides that the polygons are simplified.
 
 The prototype for this was built around Lisbon, comparing it with masks from the Sentinel-2 coverage and from `coastline-fade-mask`'s land buffered by 10 km. Both left a wide band of grey or dark sea along the coast.
 
@@ -82,26 +83,22 @@ Orthophotos aren't cut at the coast (see [country-masks.md](country-masks.md)), 
 
 ### Levels
 
-Blue Marble shows at sea and where the satellite layer has no data: Antarctica (Sentinel-2 ends at 56.7° S) and the far north. The two need different levels (`src/server/vpl.ts`), so Blue Marble is stacked twice:
+Blue Marble shows the land where the satellite layer has none: Antarctica (Sentinel-2 ends at 56.7° S) and the far north. `src/server/vpl.ts` masks it to the land polygons with a 1 km blur, and `BLUEMARBLE_LEVELS` = `gamma=0.8 contrast=0.8` keeps the ice from being plain white.
 
-- **Land:** masked to the land polygons with a 1 km blur, `BLUEMARBLE_LAND_LEVELS` = `gamma=0.8 contrast=0.8`, the levels of the previous single layer. The ocean's levels blow the ice out to plain white.
-- **Ocean:** below it, unmasked, `BLUEMARBLE_OCEAN_LEVELS` = `saturation=0.5 contrast=1.4 brightness=70`.
+## Ocean
 
-Measured on the whole globe at zoom 3:
+`src/satellite/gebco.ts` builds the lowest layer from the depths of the sea:
 
-|                                                                | Mean luma | Luma std | HSV saturation |
-| -------------------------------------------------------------- | --------- | -------- | -------------- |
-| Satellite land (S2GM)                                          | 115       | 50       | 0.28           |
-| Blue Marble ocean, raw                                         | 23        | 18       | 0.86           |
-| Blue Marble ocean, previous levels                             | 62        | 16       | 0.42           |
-| Blue Marble ocean, `saturation=0.65 brightness=65 gamma=1.1`   | 80        | 18       | 0.28           |
-| Blue Marble ocean, `saturation=0.5 contrast=1.4 brightness=70` | 52        | 26       | 0.42           |
+```bash
+./run.sh satellite/gebco 1-2
+```
 
-- **Matching the land** in saturation (the fourth row) made the ocean too bright and flat. Matching its contrast breaks the image: the ocean's variation is bathymetry, not texture.
-- **The chosen levels** were picked by eye from a few variants on the globe: the ocean stays clearly darker than the land, with more contrast in the bathymetry and less saturation than the raw image. `saturation` needs versatiles with versatiles-rs#328 (after v5.12.0).
-- **`brightness`** is in 0–255 units. The previous `brightness=0.2` had practically no effect.
+- **Source:** the [GEBCO_2026 Grid](https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa), elevations every 15 arc seconds (about 450 m), as one ZIP file of 4.2 GB, without an account. Land counts as depth 0.
+- **Licence:** [public domain](https://www.gebco.net/data-products/gridded-bathymetry/terms-of-use), but GEBCO has to be named as the source: "GEBCO Bathymetric Compilation Group 2026 (2026), The GEBCO_2026 Grid, doi:10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa". It must not be used for navigation.
+- **Colours** (`DEPTH_COLORS` in `src/satellite/ocean.ts`): a ramp by depth. Shallow water has about the colour of Sentinel-2's coastal water, so the edge between the two layers doesn't show, and the deep sea stays darker than any land.
+- **Relief:** lit from the north-west, and at most 32% darker or lighter (`RELIEF_STRENGTH`). Slopes get flatter the larger a pixel is, so the relief is exaggerated more at low zooms. That's why every zoom level from 3 to 8 is drawn on its own instead of scaling down the highest one. `mosaic assemble` merges them, and the container with the lowest zoom wins, because each also has the scaled-down levels below its own.
 
-Whether the ocean should show bathymetry at all, or a flat colour or a mix, is open in #93.
+It replaced Blue Marble's ocean (#93), which is bright blue on the shelves, so every coast had a dark rim or a visible edge, and which is blurry from about zoom 9. Compared at zoom 3, in Europe, around Lisbon and in the Wadden Sea, it also looked better than Blue Marble without depths, where the deep sea is one flat and nearly black area, and than a mix of both, which is blotchy.
 
 ## Still to do
 

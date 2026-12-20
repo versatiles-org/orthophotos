@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getAllRegionMetadata } from '../regions/index.ts';
-import { BLUEMARBLE_LAND_LEVELS, BLUEMARBLE_OCEAN_LEVELS, generateLocalVPL, generateVPL } from './vpl.ts';
+import { BLUEMARBLE_LEVELS, generateLocalVPL, generateVPL } from './vpl.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const TEST_DIR = resolve(__dirname, '../../test-data/vpl');
@@ -96,20 +96,19 @@ test('generateVPL - leaves out satellite layers without a file', () => {
 	expect(vpl).toContain('/satellite/bluemarble.versatiles');
 });
 
-test('generateVPL - tones bluemarble separately on land and at sea', () => {
-	generateVPL(TEST_DIR, 'gamma.vpl', { coastline: COASTLINE });
-	const vpl = readFileSync(resolve(TEST_DIR, 'gamma.vpl'), 'utf-8');
+test('generateVPL - shows Blue Marble on land below the satellite layer, and GEBCO at sea', () => {
+	generateVPL(TEST_DIR, 'base.vpl', { coastline: COASTLINE });
+	const layers = readFileSync(resolve(TEST_DIR, 'base.vpl'), 'utf-8')
+		.split('\n')
+		.filter((line) => line.includes('/satellite/'));
 
-	const bluemarble = vpl.split('\n').filter((line) => line.includes('bluemarble.versatiles'));
-	expect(bluemarble).toHaveLength(2);
-	const [land, ocean] = bluemarble;
-	// Land above the ocean, so it shows where the satellite layer has no data, like Antarctica.
+	expect(layers).toHaveLength(3);
+	const [satellite, land, ocean] = layers;
+	expect(satellite).toContain('/satellite/sentinel2.versatiles');
+	expect(land).toContain('/satellite/bluemarble.versatiles');
 	expect(land).toContain(`| raster_mask geojson="${LAND}" blur=1000 blur_function=cosine`);
-	expect(land).toContain(`| raster_levels ${BLUEMARBLE_LAND_LEVELS}`);
-	expect(ocean).toContain(`bluemarble.versatiles" | raster_levels ${BLUEMARBLE_OCEAN_LEVELS}`);
-	expect(ocean).not.toContain('raster_mask');
-	// Both below the satellite layer.
-	expect(vpl.indexOf('satellite/sentinel2.versatiles')).toBeLessThan(vpl.indexOf('bluemarble.versatiles'));
+	expect(land).toContain(`| raster_levels ${BLUEMARBLE_LEVELS}`);
+	expect(ocean).toMatch(/\/satellite\/gebco\.versatiles"$/);
 });
 
 test('generateLocalVPL - shows only the given containers, cut at the borders', () => {

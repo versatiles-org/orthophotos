@@ -2,10 +2,9 @@
  * Coastline masks for the satellite layer and the orthophotos.
  *
  * Sentinel-2 looks good on land and in a narrow strip of coastal water, but turns into a grey haze
- * further out at sea, where Blue Marble's ocean looks better. So the satellite layer is clipped to
- * the land and faded out: at high zooms over a few kilometres of sea, where both layers show the same
- * water, and at low zooms over the land along the coast. Sentinel-2's coastal water is much darker
- * than Blue Marble's shallow sea, so at low zooms a fade at sea would draw a dark rim along the coast.
+ * further out at sea, where the ocean drawn from GEBCO's depths looks better. So the satellite layer is
+ * clipped to the land and faded out: at high zooms over a few kilometres of sea, where both layers have
+ * the same colour, and at low zooms over the land along the coast.
  *
  * The land comes from OpenStreetMap's land polygons (osmdata.openstreetmap.de, ODbL), in the
  * version simplified for low zooms. At high zooms, where the simplification would be visible, the

@@ -22,8 +22,11 @@ export const BLUEMARBLE_LEVELS = 'gamma=0.8 contrast=0.8';
  */
 const MASK_OVERLAP = 30;
 
-/** Blur of the land mask of Blue Marble, in metres on the ground. */
-const BLUEMARBLE_LAND_BLUR = 1000;
+/**
+ * How far Blue Marble's mask reaches beyond the land polygons. They end at 180°, and without this pixel the
+ * mask's edge there would be a line through Antarctica (versatiles-rs#355).
+ */
+const BLUEMARBLE_MASK = 'buffer=1 unit=px';
 
 /** IDs of the layers below the orthophotos, which `./run.sh` builds and uploads like regions. */
 export const SATELLITE_LAYERS = ['satellite/sentinel2', 'satellite/bluemarble', 'satellite/gebco'];
@@ -118,7 +121,7 @@ export function generateVPL(outputDir: string, filename: string, options: VPLOpt
 	}
 	// Below it, Blue Marble shows the land without satellite data, and GEBCO's depths the sea.
 	if (!skipRegions.has('satellite/bluemarble')) {
-		const landMask = `raster_mask geojson="${coastlinePath}" blur=${BLUEMARBLE_LAND_BLUR} blur_function=cosine`;
+		const landMask = `raster_mask geojson="${coastlinePath}" ${BLUEMARBLE_MASK}`;
 		layers.push(
 			`from_container filename="${sftpUrl(getRegionPath('satellite/bluemarble'))}" | ${landMask} | raster_levels ${BLUEMARBLE_LEVELS}`,
 		);

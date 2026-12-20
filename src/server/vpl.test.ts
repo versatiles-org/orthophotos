@@ -106,7 +106,7 @@ test('generateVPL - shows Blue Marble on land below the satellite layer, and GEB
 	const [satellite, land, ocean] = layers;
 	expect(satellite).toContain('/satellite/sentinel2.versatiles');
 	expect(land).toContain('/satellite/bluemarble.versatiles');
-	expect(land).toContain(`| raster_mask geojson="${LAND}" blur=1000 blur_function=cosine`);
+	expect(land).toContain(`| raster_mask geojson="${LAND}" buffer=1 unit=px |`);
 	expect(land).toContain(`| raster_levels ${BLUEMARBLE_LEVELS}`);
 	expect(ocean).toMatch(/\/satellite\/gebco\.versatiles"$/);
 });

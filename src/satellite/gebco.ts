@@ -21,6 +21,7 @@ import {
 	withRetry,
 } from '../lib/index.ts';
 import { drawOceanFile } from './ocean.ts';
+import { getHeaderPath } from './raw-image.ts';
 
 const SOURCE_URL =
 	'https://dap.ceda.ac.uk/bodc/gebco/global/gebco_2026/ice_surface_elevation/geotiff/gebco_2026_geotiff.zip?download=1';
@@ -100,7 +101,7 @@ export default defineTileRegion<{ id: string; zoom: number }, { zoom: number; vr
 		const grid = getGrid(zoom);
 		const elevations = tempFile(join(tempDir, `elevations-${zoom}.img`));
 		const image = tempFile(join(tempDir, `ocean-${zoom}.img`));
-		for (const path of [elevations, image]) tempFile(path.replace('.img', '.hdr'));
+		for (const path of [elevations, image]) tempFile(getHeaderPath(path));
 		const size = [String(grid.width), String(grid.height)];
 		await runCommand(
 			'gdal_translate',

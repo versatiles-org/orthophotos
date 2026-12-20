@@ -5,6 +5,7 @@
  */
 
 import { open } from 'node:fs/promises';
+import { writeHeader } from './raw-image.ts';
 
 /**
  * Colour by depth in metres, linear in between. Shallow water has the colour of Sentinel-2's coastal
@@ -95,8 +96,7 @@ export function drawOcean(
 const ROWS = 64;
 
 /**
- * Draws a file of raw 16-bit elevations (little-endian) as a raw RGB image in GDAL's ENVI format: `output`
- * with its header next to it, `<output without extension>.hdr`.
+ * Draws a file of raw 16-bit elevations (little-endian) as a raw RGB image, see `writeHeader()`.
  */
 export async function drawOceanFile(input: string, output: string, grid: GlobalGrid, zoom: number): Promise<void> {
 	const { width, height } = grid;
@@ -128,25 +128,5 @@ export async function drawOceanFile(input: string, output: string, grid: GlobalG
 		await target.close();
 	}
 
-	const step = 360 / width;
-	const header = await open(output.replace(/\.[^.]+$/, '') + '.hdr', 'w');
-	try {
-		await header.writeFile(
-			[
-				'ENVI',
-				`samples = ${width}`,
-				`lines = ${height}`,
-				'bands = 3',
-				'header offset = 0',
-				'file type = ENVI Standard',
-				'data type = 1',
-				'interleave = bip',
-				'byte order = 0',
-				`map info = {Geographic Lat/Lon, 1, 1, -180, 90, ${step}, ${180 / height}, WGS-84, units=Degrees}`,
-				'',
-			].join('\n'),
-		);
-	} finally {
-		await header.close();
-	}
+	await writeHeader(output, { width, height, bands: 3, west: -180, north: 90, step: 360 / width });
 }

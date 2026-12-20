@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { defineTileRegion, downloadFile, downloadRaster, runMosaicTile, withRetry } from '../../lib/index.ts';
+import { blockFromName } from './blocks.ts';
 
 const INDEX_URL = 'https://www.opengeodata.nrw.de/produkte/geobasis/lusat/akt/dop/dop_jp2_f10/';
 
@@ -53,6 +54,7 @@ export default defineTileRegion({
 		const filenames = parseFilenames(html);
 		return filenames.map((f) => ({ id: basename(f, '.jp2'), url: `${INDEX_URL}${f}` }));
 	},
+	group: ({ id }) => blockFromName(id),
 	download: async ({ url, id }, ctx) => {
 		const src = ctx.tempFile(join(ctx.tempDir, `${id}.jp2`));
 		const result = await downloadRaster(url, src, ctx.errors, `${id}.jp2`);

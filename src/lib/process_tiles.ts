@@ -89,7 +89,7 @@ export interface TileRegionOptions<T extends TileItem, D> {
 	 * Name of the group an item belongs to, e.g. from `blockId()`. Items of a group are processed
 	 * together, and as soon as all are done, their containers are replaced by a single one. That saves
 	 * most of the local space in regions with many small images, see `tile-groups.ts`. Groups should be
-	 * compact blocks of about 100 neighbouring items. Can't be combined with `priority`, because a
+	 * compact blocks of 100 to 1,000 neighbouring items. Can't be combined with `priority`, because a
 	 * group is drawn as a whole.
 	 */
 	group?: (item: T) => string;

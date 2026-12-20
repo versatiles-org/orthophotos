@@ -9,6 +9,7 @@ import {
 	runMosaicTile,
 	withRetry,
 } from '../../lib/index.ts';
+import { blockFromName } from './blocks.ts';
 
 const BASE_URL = 'https://data.geobasis-bb.de/geobasis/daten/dop/rgb_jpg/';
 
@@ -63,6 +64,7 @@ export default defineTileRegion({
 		const filenames = parseZipFilenames(html);
 		return filenames.map((f) => ({ id: basename(f, '.zip'), url: `${BASE_URL}${f}` }));
 	},
+	group: ({ id }) => blockFromName(id),
 	download: async ({ url, id }, ctx) => {
 		const zipPath = ctx.tempFile(join(ctx.tempDir, `${id}.zip`));
 		const extractDir = ctx.tempFile(join(ctx.tempDir, id));

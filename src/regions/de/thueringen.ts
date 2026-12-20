@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { defineTileRegion, downloadFile, extractZipFile, runMosaicTile, withRetry } from '../../lib/index.ts';
+import { utmBlock } from './blocks.ts';
 
 export function generateCoords(): { x: number; y: number; id: string }[] {
 	const coords: { x: number; y: number; id: string }[] = [];
@@ -42,6 +43,7 @@ export default defineTileRegion({
 		releaseDate: '2026-03-23',
 	},
 	init: () => generateCoords(),
+	group: ({ x, y }) => utmBlock(x, y),
 	download: async ({ x, y, id }, ctx) => {
 		const jsonPath = ctx.tempFile(join(ctx.tempDir, `${id}.json`));
 		const zipPath = ctx.tempFile(join(ctx.tempDir, `${id}.zip`));

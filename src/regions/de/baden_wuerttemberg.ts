@@ -1,7 +1,6 @@
 import { statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-	blockId,
 	defineTileRegion,
 	downloadFile,
 	extractZipAndBuildVrt,
@@ -9,6 +8,7 @@ import {
 	runMosaicTile,
 	withRetry,
 } from '../../lib/index.ts';
+import { utmBlock } from './blocks.ts';
 
 const BASE_URL = 'https://opengeodata.lgl-bw.de/data/dop20/';
 
@@ -22,10 +22,9 @@ export function generateTileIds(): string[] {
 	return ids;
 }
 
-/** Blocks of 20 × 20 km, so of 10 × 10 archives. */
 export function groupOf(id: string): string {
 	const [x, y] = id.split('_').map(Number);
-	return blockId(x, y, 20);
+	return utmBlock(x, y);
 }
 
 /**

@@ -9,6 +9,7 @@ import {
 	runMosaicTile,
 	withRetry,
 } from '../../lib/index.ts';
+import { blockFromWmsUrl } from './blocks.ts';
 
 /**
  * The geoportal generates this feed from the WMS layer "SL DOP20rgb (2023)" (layer 46747): a grid of
@@ -89,6 +90,7 @@ export default defineTileRegion({
 		const xml = await readFile(atomPath, 'utf-8');
 		return parseAtomEntries(xml);
 	},
+	group: ({ url }) => blockFromWmsUrl(url),
 	download: async ({ url, id }, ctx) => {
 		const tifPath = ctx.tempFile(join(ctx.tempDir, `${id}.tif`));
 		const result = await downloadRaster(url, tifPath, ctx.errors, `${id}.tif`);

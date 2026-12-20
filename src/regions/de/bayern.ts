@@ -11,6 +11,7 @@ import {
 	safeRm,
 	withRetry,
 } from '../../lib/index.ts';
+import { blockFromName } from './blocks.ts';
 
 const KML_URL = 'https://geodaten.bayern.de/odd/a/dop20/meta/kml/gemeinde.kml';
 
@@ -99,6 +100,7 @@ export default defineTileRegion({
 		const urls: string[] = JSON.parse(await readFile(urlsPath, 'utf-8'));
 		return urls.map((url) => ({ id: basename(url, '.tif'), url }));
 	},
+	group: ({ id }) => blockFromName(id),
 	download: async ({ url, id }, ctx) => {
 		const tifPath = ctx.tempFile(join(ctx.tempDir, `${id}.tif`));
 		const result = await downloadRaster(url, tifPath, ctx.errors, `${id}.tif`);

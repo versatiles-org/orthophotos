@@ -10,6 +10,7 @@ import {
 	runMosaicTile,
 	withRetry,
 } from '../../lib/index.ts';
+import { blockFromWmsUrl } from './blocks.ts';
 
 const ATOM_URL =
 	'https://www.geoportal.hessen.de/mapbender/php/mod_inspireDownloadFeed.php?id=0b30f537-3bd0-44d4-83b0-e3c1542ca265&type=DATASET&generateFrom=wmslayer&layerid=54936';
@@ -90,6 +91,7 @@ export default defineTileRegion({
 		const xml = await readFile(atomPath, 'utf-8');
 		return parseAtomEntries(xml);
 	},
+	group: ({ url }) => blockFromWmsUrl(url),
 	download: async ({ url, id }, ctx) => {
 		const tifPath = ctx.tempFile(join(ctx.tempDir, `${id}.tif`));
 		// An error report instead of a raster is a refused request like an HTTP error: retry it.

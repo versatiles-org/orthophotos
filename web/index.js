@@ -34,7 +34,7 @@ function link(text, url) {
 	return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(text)}</a>`;
 }
 
-const STATUS_ORDER = ['Released', 'Outdated', 'Scraping', 'Planned', 'Blocked'];
+const STATUS_ORDER = ['Released', 'Built', 'Outdated', 'Scraping', 'Planned', 'Blocked'];
 
 // --- Columns ---
 
@@ -51,7 +51,8 @@ const COLUMNS = [
 		value: (r) => STATUS_ORDER.indexOf(r.status),
 		text: (r) => r.status,
 		html: (r) => statusHtml(r.status, r.statusColor),
-		title: 'Outdated: released before, but not rebuilt yet for the coming release',
+		title:
+			'Built: rebuilt for the coming release, but not checked yet. Outdated: released before, but not rebuilt yet for the coming release',
 		options: STATUS_ORDER.filter((s) => rowData.some((r) => r.status === s)),
 	},
 	{ key: 'id', label: 'ID', value: (r) => r.id, html: (r) => `<code>${escapeHtml(r.id)}</code>` },

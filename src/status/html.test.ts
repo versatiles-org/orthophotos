@@ -186,27 +186,35 @@ describe('generateStatusPage', () => {
 		expect(html).not.toContain('files as of');
 	});
 
-	test('marks a released region without a file as outdated, and one with a file as released', () => {
+	test('marks a released region without a file as outdated, one with an unchecked file as built, and a checked one as released', () => {
 		const metadata = new Map<string, RegionMetadata>([
 			['de/berlin', makeMetadata({ status: 'released', releaseDate: '2026-03-24' })],
 			['de/hessen', makeMetadata({ status: 'released', releaseDate: '2026-03-21' })],
+			['li', makeMetadata({ status: 'released', releaseDate: '2026-11-22' })],
 		]);
 		const html = generateStatusPage(metadata, new Map(), {
-			listing: listing(new Map([['de/berlin', file('2026-11-20')]])),
+			listing: listing(
+				new Map([
+					['de/berlin', file('2026-11-20')],
+					['li', file('2026-11-20')],
+				]),
+			),
 		});
 		const rows = extractRowData(html);
-		expect(rows[0]).toMatchObject({ status: 'Released', file: { date: '2026-11-20', size: 1000 } });
+		expect(rows[0]).toMatchObject({ status: 'Built', file: { date: '2026-11-20', size: 1000 } });
 		expect(rows[1]).toMatchObject({ status: 'Outdated', releaseDate: '2026-03-21', file: null });
+		expect(rows[2]).toMatchObject({ status: 'Released', releaseDate: '2026-11-22' });
 		expect(html).toContain('1 Outdated');
+		expect(html).toContain('1 Built');
 		expect(html).toContain('files as of 2026-11-18');
 	});
 
-	test('counts a scraping region with a file as released on its upload date', () => {
+	test('shows a scraping region with a file as built, as long as it has no releaseDate', () => {
 		const metadata = new Map<string, RegionMetadata>([['bg', makeMetadata({ status: 'scraping' })]]);
 		const rows = extractRowData(
 			generateStatusPage(metadata, new Map(), { listing: listing(new Map([['bg', file('2026-11-25')]])) }),
 		);
-		expect(rows[0]).toMatchObject({ status: 'Released', releaseDate: '2026-11-25' });
+		expect(rows[0]).toMatchObject({ status: 'Built', releaseDate: '', file: { date: '2026-11-25', size: 1000 } });
 	});
 
 	describe('a row that stands for several regions', () => {
@@ -223,7 +231,7 @@ describe('generateStatusPage', () => {
 			expect(rows[0]).toMatchObject({ id: 'fr', status: 'Outdated', releaseDate: '2026-05-04', file: null });
 			expect(rows[0].parts).toEqual([
 				expect.objectContaining({ id: 'fr/a', name: 'A', status: 'Outdated', releaseDate: '2026-04-29', file: null }),
-				expect.objectContaining({ id: 'fr/b', status: 'Released', file: { date: '2026-11-21', size: 1000 } }),
+				expect.objectContaining({ id: 'fr/b', status: 'Built', file: { date: '2026-11-21', size: 1000 } }),
 			]);
 		});
 
@@ -236,7 +244,7 @@ describe('generateStatusPage', () => {
 			const features = extractFeatures(generateStatusPage(rowMetadata, known, { regions, listing: files }));
 			expect(features.map((f) => f.properties)).toEqual([
 				expect.objectContaining({ id: 'fr', part: 'fr/a', name: 'France - A', status: 'Outdated' }),
-				expect.objectContaining({ id: 'fr', part: 'fr/b', name: 'France - B', status: 'Released' }),
+				expect.objectContaining({ id: 'fr', part: 'fr/b', name: 'France - B', status: 'Built' }),
 			]);
 			expect(features.map((f) => f.id)).toEqual([0, 1]);
 		});

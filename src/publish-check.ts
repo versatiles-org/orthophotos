@@ -27,10 +27,11 @@ import type { RegionMetadata, RegionStatus } from './lib/index.ts';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = resolve(__dirname, '../data');
 
-/** Mtime drift greater than this → warning. Builds take hours; one day is the comfortable bound. */
-const DATE_DRIFT_WARN_DAYS = 1;
-/** Mtime drift greater than this → error. Suggests the remote file is from a stale build. */
-const DATE_DRIFT_ERROR_DAYS = 7;
+/**
+ * `releaseDate` is the day a region's file was checked, so on its upload day or later. A file uploaded after it isn't
+ * checked yet (error); a file this many days older than it may be from a stale build (warning).
+ */
+const STALE_DAYS = 7;
 /** Files smaller than this → warning. Real region tiles are tens of MB upwards. */
 const MIN_REASONABLE_SIZE = 1_000_000;
 
@@ -185,11 +186,11 @@ function buildRow(id: string, meta: RegionMetadata, remote: RemoteFile | undefin
 			if (meta.status === 'released' && releaseDateValid) {
 				const drift = diffDays(remote.mtime, releaseDateObj!);
 				driftStr = drift < 1 ? '<1d' : `${Math.round(drift)}d`;
-				if (drift > DATE_DRIFT_ERROR_DAYS) {
-					notes.push(`mtime drifts ${Math.round(drift)}d from releaseDate`);
+				if (remote.mtime.toISOString().slice(0, 10) > releaseDate) {
+					notes.push('uploaded after releaseDate: check it, then set releaseDate');
 					severity = bumpSeverity(severity, 'error');
-				} else if (drift > DATE_DRIFT_WARN_DAYS) {
-					notes.push(`mtime drifts ${Math.round(drift)}d from releaseDate`);
+				} else if (drift > STALE_DAYS) {
+					notes.push(`uploaded ${Math.round(drift)}d before releaseDate`);
 					severity = bumpSeverity(severity, 'warn');
 				}
 			}

@@ -5,10 +5,11 @@ import type { KnownRegion } from './geojson.ts';
 import { aggregateStats, type RegionStatsListing } from './stats.ts';
 
 /** In the order of the summary and of the status filter. */
-const STATUSES: DisplayStatus[] = ['released', 'outdated', 'scraping', 'planned', 'blocked'];
+const STATUSES: DisplayStatus[] = ['released', 'built', 'outdated', 'scraping', 'planned', 'blocked'];
 
 const STATUS_LABELS: Record<DisplayStatus, string> = {
 	released: 'Released',
+	built: 'Built',
 	outdated: 'Outdated',
 	scraping: 'Scraping',
 	planned: 'Planned',
@@ -17,6 +18,7 @@ const STATUS_LABELS: Record<DisplayStatus, string> = {
 
 const STATUS_COLORS: Record<DisplayStatus, string> = {
 	released: '#14b83d', // hsl(135, 80%, 40%)
+	built: '#12a189', // hsl(170, 80%, 35%)
 	outdated: '#7d8f24', // hsl( 70, 60%, 35%)
 	scraping: '#1481b8', // hsl(200, 80%, 40%)
 	planned: '#5c6670', // hsl(210, 10%, 40%)
@@ -106,7 +108,7 @@ export function generateStatusPage(
 	function regionState(id: string, meta: RegionMetadata) {
 		const stat = files?.get(id);
 		const file: FileData | null = stat ? { date: stat.date ?? null, size: stat.size } : null;
-		const statusKey = currentStatus(meta.status, files ? files.has(id) : undefined);
+		const statusKey = currentStatus(meta.status, files ? file : undefined, meta.releaseDate);
 		const releaseDate =
 			meta.status === 'released' ? meta.releaseDate : statusKey === 'released' ? (file?.date ?? '') : '';
 		return { file, statusKey, releaseDate };

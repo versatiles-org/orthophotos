@@ -66,7 +66,10 @@ interface RegionMetadataBase {
 
 interface RegionMetadataReleased extends RegionMetadataBase {
 	status: 'released';
-	/** Date when the data was last released/published (e.g., '2025-03-27') */
+	/**
+	 * Day the region's file was checked and accepted (e.g. '2025-03-27'): its upload day or later. A file uploaded
+	 * after it shows as "Built" on the status page, see `docs/building-a-release.md`.
+	 */
 	releaseDate: string;
 }
 

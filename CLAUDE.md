@@ -96,7 +96,7 @@ Defined in `src/lib/framework.ts` as `RegionStatus`:
 
 Only `'released'` regions are included in the VPL file for the server.
 
-The status page also shows `'outdated'` (released before, but not rebuilt yet for the coming release). It isn't set in code: `src/status/current.ts` derives it, and a `'scraping'` region's switch to `'released'`, from the listing of the storage box in `data/region-stats.json`.
+The status page also shows `'outdated'` (released before, but not rebuilt yet for the coming release) and `'built'` (its file was uploaded after its `releaseDate`, so it isn't checked yet). They aren't set in code: `src/status/current.ts` derives them from the listing of the storage box in `data/region-stats.json`. `releaseDate` is the day a region's file was checked and accepted, so set it only after the checks in `docs/building-a-release.md`.
 
 ### Adding or Changing a Region
 

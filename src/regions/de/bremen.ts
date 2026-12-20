@@ -88,9 +88,10 @@ export default defineTileRegion({
 		mkdirSync(tilesDir, { recursive: true });
 		console.log(`  Converting ${imageFiles.length} image files...`);
 		const versatilesFiles: string[] = [];
-		// Each runMosaicTile spawns parallel GDAL readers; cap at half the host cores.
-		const innerConcurrency = Math.max(1, Math.floor(availableParallelism() / 2));
-		await pipeline(imageFiles, { progress: { labels: ['converted'] } }).forEach(innerConcurrency, async (imgPath) => {
+		// Each runMosaicTile spawns parallel GDAL readers, so use half the cores at most. Seven at a time ran
+		// out of memory with 8 GB.
+		const innerLimit = { concurrency: Math.floor(availableParallelism() / 2), memoryGB: 2 };
+		await pipeline(imageFiles, { progress: { labels: ['converted'] } }).forEach(innerLimit, async (imgPath) => {
 			const tileName = basename(imgPath).replace(/\.[^.]+$/, '.versatiles');
 			const tilePath = join(tilesDir, tileName);
 			// Partial sheets are filled with black (a `nodata: '0,0,0'` until November 2026).

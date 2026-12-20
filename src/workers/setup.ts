@@ -1,6 +1,6 @@
 /**
  * Configures a new build server, with `setup.sh`: its `config.env`, and its access to the storage box.
- * The software has to be installed before, see "Adding a build server" in the README.
+ * The software has to be installed before, see `docs/build-servers.md`.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -40,7 +40,9 @@ export function getKnownHostsName({ host, port }: SshConfig): string {
 function installKey({ host, port, keyFile }: SshConfig, publicKey: string): void {
 	if (!host.endsWith('.your-storagebox.de')) {
 		// `install-ssh-key` is a command of Hetzner's storage boxes.
-		throw new Error(`Add this key of the worker to the authorized keys of the storage box:\n\n${publicKey}`);
+		throw new Error(
+			`Add this key of the worker to the authorized keys of the storage box, and run this command again:\n\n${publicKey}`,
+		);
 	}
 	const options = ['-o', 'BatchMode=yes', ...(port ? ['-p', port] : []), ...(keyFile ? ['-i', keyFile] : [])];
 	const { status, stderr } = spawnSync('ssh', [...options, host, 'install-ssh-key'], {

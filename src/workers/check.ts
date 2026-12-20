@@ -14,8 +14,8 @@ export interface WorkerCheck {
 	warnings: string[];
 }
 
-/** Needed on a worker in addition to what every build needs. */
-const WORKER_COMMANDS = ['git', 'npm', 'tmux'];
+/** Needed on a worker in addition to what every build needs. Without `pgrep`, a busy one would look idle. */
+const WORKER_COMMANDS = ['git', 'npm', 'pgrep', 'tmux'];
 
 export function parseFindings(output: string): Omit<WorkerCheck, 'name'> {
 	const lines = output.split('\n').map((line) => line.split('\t'));
@@ -23,8 +23,8 @@ export function parseFindings(output: string): Omit<WorkerCheck, 'name'> {
 	return { problems: select('problem'), warnings: select('warning') };
 }
 
-function getArguments(ssh: SshConfig | undefined): string[] {
-	return [[...REQUIRED_COMMANDS, ...WORKER_COMMANDS].join(' '), ssh?.host ?? '', ssh?.dir ?? ''];
+function getArguments(ssh: SshConfig | undefined, name = ''): string[] {
+	return [[...REQUIRED_COMMANDS, ...WORKER_COMMANDS].join(' '), ssh?.host ?? '', ssh?.dir ?? '', name];
 }
 
 /** Checks this machine itself. */
@@ -44,7 +44,7 @@ export async function checkWorker(worker: WorkerConfig, ssh: SshConfig | undefin
 	try {
 		return {
 			name,
-			...parseFindings(await runScript(worker, 'check', { args: getArguments(ssh), timeoutSeconds: 60 })),
+			...parseFindings(await runScript(worker, 'check', { args: getArguments(ssh, name), timeoutSeconds: 60 })),
 		};
 	} catch (err) {
 		return { name, problems: [err instanceof Error ? err.message : String(err)], warnings: [] };

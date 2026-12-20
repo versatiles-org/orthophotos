@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { chmodSync, mkdirSync, mkdtempSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { formatCheck, parseFindings } from './check.ts';
@@ -23,9 +23,9 @@ describe('check.sh', () => {
 			`case "$*" in\n*help*) echo '${commands}' ;;\nprobe*) echo '${PYRAMID(lastColumn)}' >&2 ;;\n--version) echo 'versatiles 5.19.0' ;;\nesac`,
 		);
 	const config = (text: string) => writeFileSync(join(dir, 'config.env'), text);
-	const check = (commands = 'versatiles', host = 'me@box', folder = '/home/x') => {
+	const check = (commands = 'versatiles', host = 'me@box', folder = '/home/x', name = '') => {
 		const env = { HOME: dir, SHELL: join(bin, 'login-shell'), PATH: `${bin}:/usr/bin:/bin` };
-		const args = ['-s', '--', dir, commands, host, folder];
+		const args = ['-s', '--', dir, commands, host, folder, name];
 		return parseFindings(execFileSync('sh', args, { encoding: 'utf-8', input: loadScript('check'), env }));
 	};
 
@@ -79,6 +79,14 @@ describe('check.sh', () => {
 	it('needs no storage box if the local machine has none', () => {
 		config(`dir_data=${dir}/data\ndir_temp=${dir}/temp\n`);
 		expect(check('versatiles', '', '')).toEqual({ problems: [], warnings: [] });
+	});
+
+	it('warns if the queue would know the worker by another name', () => {
+		const ownName = hostname().split('.')[0];
+		expect(check('versatiles', 'me@box', '/home/x', ownName).warnings).toEqual([]);
+		expect(check('versatiles', 'me@box', '/home/x', 'other').warnings).toEqual([
+			expect.stringContaining(`its host name is "${ownName}"`),
+		]);
 	});
 
 	it('reports why the storage box refuses the login, and warns about another folder', () => {

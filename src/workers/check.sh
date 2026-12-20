@@ -1,7 +1,7 @@
 #!/bin/sh
 # Checks whether builds can run on a server, for `./workers.sh check`, `setup` and `run`. It changes nothing.
 # Arguments: the folder of the checkout, the required commands, and where the local machine's `config.env`
-# has the results uploaded to: `ssh_host` and `ssh_dir`, or nothing.
+# has the results uploaded to: `ssh_host` and `ssh_dir`, or nothing. The last one is the name of the worker there.
 #
 # Output: one finding per line, as "<problem|warning><tab><text>". Every command that could read from standard
 # input gets /dev/null, because this script itself comes from there.
@@ -9,6 +9,7 @@
 enter_checkout "$1"
 commands=$2
 storage=${3:+$3:${4%/}}
+name_there=$5
 
 problem() { printf 'problem\t%s\n' "$1"; }
 warning() { printf 'warning\t%s\n' "$1"; }
@@ -73,4 +74,10 @@ fi
 folder=$(setting ssh_dir)
 [ -z "$storage" ] || [ "$host:${folder%/}" = "$storage" ] ||
 	warning 'uploads to another place than the config.env of this machine says (ssh_host, ssh_dir)'
+
+# Reservations in the queue carry the host name, like `getOwnName()` in `hold.ts`.
+own_name=$(uname -n)
+own_name=${own_name%%.*}
+[ -z "$name_there" ] || [ "$own_name" = "$name_there" ] ||
+	warning "its host name is \"$own_name\", so the queue doesn't recognize it as \"$name_there\", see docs/build-servers.md"
 message=$(storage_login) || problem "no access to the storage box: $message"

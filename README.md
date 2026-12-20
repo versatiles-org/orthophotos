@@ -118,7 +118,7 @@ These commands save logging in to the servers:
 ./workers.sh run worker-1 'fr/*' 1-2          # update it and start a build in tmux
 ```
 
-Busy workers are never updated, because a running build still loads some of its code. `run` refuses if the worker is busy or can't be updated, if another worker is building one of the regions, or if one can't be reached to check that; `--force` ignores an unreachable one. The build starts in the tmux session that is open on the worker: in a pane with an empty prompt, or else in a new window. Without a session, it opens one called "orthophotos". Task 3 can't be started this way, because it deletes the tiles: check the result first, then run it on the worker.
+Busy workers are never updated, because a running build still loads some of its code. `run` refuses if the worker is busy or can't be updated, if another worker is building one of the regions, or if one can't be reached to check that; `--force` ignores an unreachable one. The build starts in the tmux session that is open on the worker: in a pane with an empty prompt, or else in a new window. Without a session, it opens one called "orthophotos". With `all` or `1-3`, the tiles of each region are deleted once its result is uploaded, so that a batch like `fr/*` doesn't fill the disk. With `1-2` they stay, and you can merge again if the result turns out to be wrong. Task 3 without task 2 is refused: run it on the worker, once the result is checked.
 
 ### Adding a build server
 

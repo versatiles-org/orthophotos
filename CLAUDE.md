@@ -16,7 +16,7 @@ npm run format:check       # Check formatting without modifying
 
 ./run.sh <region> <tasks>         # Run pipeline tasks for a region
 ./workers.sh update [<worker> …]  # git pull + npm install on the idle build servers
-./workers.sh run <worker> <region> <tasks>  # Update an idle build server and start a build there in tmux (tasks 1-2 only)
+./workers.sh run <worker> <region> <tasks>  # Update an idle build server and start a build there in tmux (task 3 only together with 2)
 npm run status:fetch              # Probe new remote region files into data/region-stats.json (needs SSH); the status page does it hourly itself, see docs/status-page.md
 ./workers.sh check [<worker> …]   # Look for missing tools and settings on the build servers (read-only)
 ./workers.sh setup <worker>       # Configure a new build server: config.env and access to the storage box, see "Adding a build server" in README.md

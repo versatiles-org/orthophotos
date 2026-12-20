@@ -55,10 +55,11 @@ export function parseCommand(args: string[]): WorkerCommand {
 	if (name === 'run' && worker && rest.length === 2) {
 		const parsed = parseArgs(rest);
 		if (!parsed) return { name: 'help' };
-		if (parsed.tasks.includes(3)) {
+		// After a merge, a region's tiles are only deleted if its result is on the storage box.
+		if (parsed.tasks.includes(3) && !parsed.tasks.includes(2)) {
 			throw new Error(
-				'Task 3 deletes the tiles of a region, so it can only be started on the worker itself. ' +
-					'Use 1-2, and check the result first.',
+				'Task 3 without task 2 would delete tiles whose result may not be uploaded yet. ' +
+					'Use 1-3 or all, or run task 3 on the worker itself.',
 			);
 		}
 		return { name, worker, region: parsed.name, tasks: parsed.tasks, force };

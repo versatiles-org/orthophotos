@@ -20,8 +20,16 @@ describe('parseCommand', () => {
 		expect(parse('run a hr fetch --force')).toMatchObject({ tasks: [1], force: true });
 	});
 
-	it.each(['all', '3', '1-3', 'delete', 'fetch,2-3'])('refuses to delete tiles with "%s"', (tasks) => {
-		expect(() => parse(`run a hr ${tasks}`)).toThrow('Task 3 deletes');
+	it.each([
+		['all', [1, 2, 3]],
+		['1-3', [1, 2, 3]],
+		['2-3', [2, 3]],
+	])('accepts "%s", which deletes the tiles after the upload', (tasks, expected) => {
+		expect(parse(`run a hr ${tasks}`)).toMatchObject({ tasks: expected });
+	});
+
+	it.each(['3', 'delete', '1,3'])('refuses "%s", which would delete tiles without an upload', (tasks) => {
+		expect(() => parse(`run a hr ${tasks}`)).toThrow('Task 3 without task 2');
 	});
 
 	it.each(['update a --force', 'run a hr', 'run a fr/x fr/y 1', 'stop a', 'run a hr 1 --foo'])(

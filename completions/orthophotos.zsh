@@ -46,7 +46,7 @@ _orthophotos() {
 		run)
 			_arguments '--force[start even if another worker cannot be reached]' \
 				'1:worker:_orthophotos_values workers' '2:region:_orthophotos_values regions' \
-				'3:tasks:((1\:fetch 2\:"merge and upload" 1-2\:"fetch, merge and upload"))'
+				'3:tasks:((1\:fetch 2\:"merge and upload" 1-2\:"fetch, merge and upload" all\:"fetch, merge, upload and delete"))'
 			;;
 	esac
 }

@@ -111,7 +111,7 @@ These are wrapped in `src/lib/versatiles.ts` as `runMosaicTile()` and `runMosaic
 
 `runMosaicTile()` requires `maxZoom` (pass `ctx.maxZoom` from the tile context) and supports options: `bands`, `nodata`, `crs`, `border`. Without `border` it refuses an input with more than 1% opaque white or black fill along its edge. Set `border` only where the source's documentation or a partial sheet shows how it fills the area without imagery: `'mask-white'`, `'mask-black'` or `'mask-both'` make that fill transparent, `'mask-none'` leaves the input as it is; with `border` nothing is checked (see "Transparent borders" in `docs/adding-a-region.md`). Masking is preferred over `nodata`, which also cuts holes into snow, white roofs and shadows. Use `crs` to override the source CRS (e.g., `{ crs: '3045' }` for EPSG:3045) — this avoids needing `gdal raster edit` to assign CRS before conversion.
 
-`runMosaicAssemble()` supports `lossless` option for lossless WebP encoding of translucent tiles.
+`runMosaicAssemble()` supports `lossless` option for lossless WebP encoding of translucent tiles. Regions with many small images should set `group` in `defineTileRegion()`: it assembles blocks of neighbouring images during the fetch, which saves most of the local space (`src/lib/tile-groups.ts`, see "Groups" in `docs/adding-a-region.md`).
 
 The `versatiles` CLI is developed in the sibling repo `versatiles-rs`. If a region scraper needs a feature that `versatiles mosaic tile` or `versatiles mosaic assemble` doesn't support yet (e.g., a new CLI flag, a different output format, or improved input handling), the feature can be added to `versatiles-rs` and a new release built.
 

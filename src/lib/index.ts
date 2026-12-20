@@ -34,6 +34,7 @@ export { extractZipFile, safeRm } from './fs.ts';
 export { pipeline, skip, type Skip } from './pipeline.ts';
 export { formatBytes, removeAll } from './temp.ts';
 export { getQualityMapPath, QUALITY_MAP_FILE, requireQualityMap } from './quality-map.ts';
+export { blockId } from './tile-groups.ts';
 export { defineTileRegion, type TileContext, type TileInitContext, type TileItem } from './process_tiles.ts';
 export {
 	createProgress,

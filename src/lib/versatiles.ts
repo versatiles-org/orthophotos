@@ -153,7 +153,13 @@ async function tile(
 export async function runMosaicAssemble(
 	filelistPath: string,
 	output: string,
-	options?: { lossless?: boolean; quiet?: boolean; quietOnError?: boolean },
+	options?: {
+		lossless?: boolean;
+		quiet?: boolean;
+		quietOnError?: boolean;
+		/** Memory for the translucent tiles, see `versatiles mosaic assemble --help`. Default: '50%'. */
+		maxBufferSize?: string;
+	},
 ): Promise<void> {
 	// Defence in depth: reject any path containing whitespace, quotes, or shell
 	// metacharacters before concatenating it into the `@<path>` versatiles
@@ -165,7 +171,7 @@ export async function runMosaicAssemble(
 		throw new Error(`runMosaicAssemble: filelist path contains unsafe characters: ${JSON.stringify(filelistPath)}`);
 	}
 	// No --max-zoom: include every zoom level present in the inputs.
-	const args = ['mosaic', 'assemble', '--max-buffer-size', '50%', ...qualityArgs()];
+	const args = ['mosaic', 'assemble', '--max-buffer-size', options?.maxBufferSize ?? '50%', ...qualityArgs()];
 	if (options?.lossless) {
 		args.push('--lossless');
 	}

@@ -9,11 +9,20 @@ vi.mock('../../lib/index.ts', async (importOriginal) => ({
 	runCommand: (...args: unknown[]) => runCommand(...args),
 }));
 
-const { downloadUnlessMissing } = await import('./baden_wuerttemberg.ts');
+const { downloadUnlessMissing, generateTileIds, groupOf } = await import('./baden_wuerttemberg.ts');
 
 function status(code: string) {
 	return { stdout: new TextEncoder().encode(code), stderr: new Uint8Array(), code: 0, success: true };
 }
+
+test('groupOf forms blocks of at most 10 × 10 archives', () => {
+	const sizes = new Map<string, number>();
+	for (const group of generateTileIds().map(groupOf)) sizes.set(group, (sizes.get(group) ?? 0) + 1);
+	expect(Math.max(...sizes.values())).toBe(100);
+	expect(groupOf('513_5402')).toBe('25_270');
+	expect(groupOf('519_5418')).toBe('25_270');
+	expect(groupOf('521_5402')).toBe('26_270');
+});
 
 describe('downloadUnlessMissing', () => {
 	beforeEach(() => {

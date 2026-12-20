@@ -48,7 +48,8 @@ export default defineTileRegion({
 - `download(item, tileCtx)` — per-item download. Return data for `convert`, `'empty'` for missing tiles, `'invalid'` for bad downloads, or `void` for single-stage.
 - `convertLimit?` — concurrency for `convert`. Same shape as `downloadLimit`. Use `{ memoryGB: N }` when each convert spawns parallel GDAL readers and you want to cap by host RAM.
 - `convert(data, tileCtx)` — receives non-empty download result. Produce the final `.versatiles` file at `tileCtx.dest`, passing `tileCtx.maxZoom` to `runMosaicTile`.
-- `minFiles` — minimum expected `*.versatiles` output files
+- `minFiles` — minimum number of items that must yield a `.versatiles` file
+- `group?(item)` — optional: name of the block of neighbouring items that `item` belongs to, see [Groups](#groups-for-regions-with-many-small-images)
 
 **`TileContext`** passed to download/convert callbacks:
 
@@ -60,6 +61,21 @@ export default defineTileRegion({
 - `tempFile(path)` — register a path for automatic cleanup after this item finishes (success, error, or `'empty'`/`'invalid'`). Returns the path unchanged so it can be used inline.
 
 **Built-in behavior:** shuffles items, skips existing `.versatiles`/`.skip` files, shows progress bar, runs `expectMinFiles` after completion.
+
+### Groups for regions with many small images
+
+The tiles along the edge of an image are partly transparent, so they are stored without loss and take about 16 times the space of an opaque tile. In a region of small images they dominate: in a test with 4 × 4 squares of 2 km in Baden-Württemberg they were 83 % of the local data. The final merge turns most of them into opaque, lossy tiles.
+
+With `group`, this happens during the fetch already: items of a group are processed together, and when the last one is done, `mosaic assemble --lossless` replaces their containers with one in `<dir_data>/<id>/groups/`. The merge then combines the groups. The test took half the local space with a single group, and the merged result has the same size as without groups.
+
+```typescript
+group: ({ x, y }) => blockId(x, y, 20), // 20 × 20 km, if x and y are in km
+```
+
+- Make the groups compact blocks of about 100 neighbouring images. A strip of 100 images saves far less, because it has more edge.
+- The space a region needs is the size of all groups plus the images of the few groups in progress.
+- Don't use it together with `priority`: a group is drawn as a whole, so an older image in one group could cover a newer one in another.
+- A group with a failed download stays open, and the next run completes it.
 
 ### Standard Fetch Patterns
 

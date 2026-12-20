@@ -75,6 +75,19 @@ describe('probe.sh', () => {
 		expect(probe(dir)).toMatch(/^tiles\tde\/x\t3\t2\t\d+$/m);
 	});
 
+	it('counts only assembled groups in a region that has them', () => {
+		const dir = mkdtempSync(join(tmpdir(), 'probe-'));
+		const region = join(dir, 'de', 'x');
+		for (const folder of ['tiles', 'groups']) mkdirSync(join(region, folder), { recursive: true });
+		writeFileSync(join(dir, 'config.env'), `dir_data=${dir}\n`);
+		writeFileSync(join(region, 'items.ndjson'), '{}\n'.repeat(9));
+		for (const file of ['a.versatiles', 'b.skip']) writeFileSync(join(region, 'tiles', file), '');
+		expect(probe(dir)).toMatch(/^tiles\tde\/x\t9\t1\t\d+$/m);
+		writeFileSync(join(region, 'groups', '1_1.items'), 'c\nd\n');
+		writeFileSync(join(region, 'groups', '1_2.items'), 'e\n');
+		expect(probe(dir)).toMatch(/^tiles\tde\/x\t9\t4\t\d+$/m);
+	});
+
 	it('explains a missing checkout or configuration', () => {
 		const dir = mkdtempSync(join(tmpdir(), 'probe-'));
 		expect(() => probe(join(dir, 'none'))).toThrow(`no folder "${join(dir, 'none')}"`);

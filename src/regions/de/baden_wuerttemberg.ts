@@ -1,6 +1,7 @@
 import { statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+	blockId,
 	defineTileRegion,
 	downloadFile,
 	extractZipAndBuildVrt,
@@ -19,6 +20,12 @@ export function generateTileIds(): string[] {
 		}
 	}
 	return ids;
+}
+
+/** Blocks of 20 × 20 km, so of 10 × 10 archives. */
+export function groupOf(id: string): string {
+	const [x, y] = id.split('_').map(Number);
+	return blockId(x, y, 20);
 }
 
 /**
@@ -73,6 +80,7 @@ export default defineTileRegion({
 		maxZoom: 18,
 	},
 	init: () => generateTileIds().map((id) => ({ id })),
+	group: ({ id }) => groupOf(id),
 	download: async ({ id }, ctx) => {
 		const zipPath = ctx.tempFile(join(ctx.tempDir, `${id}.zip`));
 		const url = `${BASE_URL}dop20rgb_32_${id}_2_bw.zip`;

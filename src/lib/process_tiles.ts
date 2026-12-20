@@ -25,6 +25,7 @@ import { getMaxZoom, type RegionMetadata, type RegionPipeline, type StepContext 
 import { safeRm } from './fs.ts';
 import { type ConcurrencyLimit, pipeline, resolveConcurrency, skip } from './pipeline.ts';
 import { formatBytes, noteTempFile, removeItemLeftovers } from './temp.ts';
+import { TileGroups } from './tile-groups.ts';
 import { ErrorBucket, expectMinFiles } from './validators.ts';
 
 /** Items must have an `id` property used to derive output and skip-file paths. */
@@ -91,6 +92,14 @@ export interface TileRegionOptions<T extends TileItem, D> {
 	 * and the merge order is the alphabetical order of the item IDs.
 	 */
 	priority?: (id: string) => number;
+	/**
+	 * Name of the group an item belongs to, e.g. from `blockId()`. Items of a group are processed
+	 * together, and as soon as all are done, their containers are replaced by a single one. That saves
+	 * most of the local space in regions with many small images, see `tile-groups.ts`. Groups should be
+	 * compact blocks of about 100 neighbouring items. Can't be combined with `priority`, because a
+	 * group is drawn as a whole.
+	 */
+	group?: (item: T) => string;
 }
 
 /**
@@ -107,6 +116,7 @@ export function orderTileIds(ids: string[], priority?: (id: string) => number): 
  * Returns a RegionPipeline ready for export.
  */
 export function defineTileRegion<T extends TileItem, D>(options: TileRegionOptions<T, D>): RegionPipeline {
+	if (options.group && options.priority) throw new Error(`${options.name}: group can't be combined with priority`);
 	return {
 		id: options.name,
 		metadata: options.meta,
@@ -155,6 +165,7 @@ function oneLine(err: unknown): string {
 }
 
 type ConvertEnvelope<D> = {
+	id: string;
 	data: Exclude<D, 'empty' | 'invalid' | void>;
 	tileCtx: TileContext;
 	runCleanup: () => void;
@@ -170,18 +181,30 @@ async function processTiles<T extends TileItem, D>(
 	const freed = removeItemLeftovers(ctx.tempDir, tilesDir);
 	if (freed > 0) console.log(`  Removed ${formatBytes(freed)} of unfinished files from an earlier run.`);
 
-	const ordered = (options.shuffle ?? true) ? shuffle([...items]) : [...items];
+	let ordered = (options.shuffle ?? true) ? shuffle([...items]) : [...items];
 	const errors = new ErrorBucket();
 
 	const destFor = (item: T): string => join(tilesDir, `${item.id}.versatiles`);
 	const skipDestFor = (item: T): string => join(tilesDir, `${item.id}.skip`);
 
-	const isSkipped = (item: T): boolean => existsSync(destFor(item)) || existsSync(skipDestFor(item));
+	const { group } = options;
+	const groups =
+		group &&
+		new TileGroups(
+			ctx.dataDir,
+			items.map((item) => ({ id: item.id, group: group(item) })),
+			(id) => join(tilesDir, `${id}.versatiles`),
+		);
+	if (groups) ordered = groups.sort(ordered);
+
+	const isSkipped = (item: T): boolean =>
+		existsSync(destFor(item)) || existsSync(skipDestFor(item)) || (groups?.has(item.id) ?? false);
 	const maxZoom = getMaxZoom(options.meta);
 
 	// Finished in an earlier run. Taken out here, so that they don't count as work of this run and
 	// the ETA is right from the start.
 	const open = ordered.filter((item) => !isSkipped(item));
+	await groups?.start(open);
 
 	const makeCtx = (item: T): { tileCtx: TileContext; runCleanup: () => void } => {
 		const cleanupPaths: string[] = [];
@@ -220,23 +243,14 @@ async function processTiles<T extends TileItem, D>(
 	})
 		.map(dlConcurrency, async (item: T) => {
 			// Again, because two items can share an ID.
-			if (isSkipped(item)) return skip('skipped');
+			if (isSkipped(item)) {
+				await groups?.finish(item.id);
+				return skip('skipped');
+			}
 			const { tileCtx, runCleanup } = makeCtx(item);
+			let result: Awaited<ReturnType<typeof download>>;
 			try {
-				const result = await download(item, tileCtx);
-				if (result === 'empty') {
-					runCleanup();
-					return skip('empty');
-				}
-				if (result === 'invalid') {
-					runCleanup();
-					return skip('invalid');
-				}
-				if (result == null) {
-					runCleanup();
-					return null;
-				}
-				return { data: result, tileCtx, runCleanup } as ConvertEnvelope<D>;
+				result = await download(item, tileCtx);
 			} catch (err) {
 				runCleanup();
 				failedDownloads++;
@@ -249,26 +263,42 @@ async function processTiles<T extends TileItem, D>(
 				errors.add(`${item.id}: download failed: ${oneLine(err)}`);
 				return skip('failed');
 			}
+			if (result === 'invalid') {
+				runCleanup();
+				return skip('invalid');
+			}
+			if (result === 'empty' || result == null) {
+				runCleanup();
+				await groups?.finish(item.id);
+				return result === 'empty' ? skip('empty') : null;
+			}
+			return { id: item.id, data: result, tileCtx, runCleanup } as ConvertEnvelope<D>;
 		})
 		.forEach(cvConcurrency, async (envelope) => {
-			const { data, tileCtx, runCleanup } = envelope as ConvertEnvelope<D>;
+			const { id, data, tileCtx, runCleanup } = envelope as ConvertEnvelope<D>;
 			try {
 				await convert(data, tileCtx);
-				return 'converted';
 			} finally {
 				runCleanup();
 			}
+			await groups?.finish(id);
+			return 'converted';
 		});
 
 	errors.throwIfAny();
-	await expectMinFiles(tilesDir, '*.versatiles', options.minFiles);
+	if (!groups) {
+		await expectMinFiles(tilesDir, '*.versatiles', options.minFiles);
+	} else if (groups.size < options.minFiles) {
+		throw new Error(`Expected at least ${options.minFiles} tiled items in the groups, found ${groups.size}`);
+	}
 
 	// Write filelist.txt with all .versatiles paths for the merge step. `mosaic assemble` draws
 	// earlier files over later ones, so the order decides which file shows where they overlap.
 	const ids = readdirSync(tilesDir)
 		.filter((entry) => entry.endsWith('.versatiles'))
 		.map((entry) => entry.slice(0, -'.versatiles'.length));
-	const versatilesFiles = orderTileIds(ids, options.priority).map((id) => join(tilesDir, `${id}.versatiles`));
+	const versatilesFiles =
+		groups?.containers ?? orderTileIds(ids, options.priority).map((id) => join(tilesDir, `${id}.versatiles`));
 	const filelistPath = join(ctx.dataDir, 'filelist.txt');
 	writeFileSync(filelistPath, versatilesFiles.join('\n'));
 	console.log(`  Wrote filelist.txt with ${versatilesFiles.length} entries.`);

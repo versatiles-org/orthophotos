@@ -88,6 +88,15 @@ done
 for items in "$data"/*/items.ndjson "$data"/*/*/items.ndjson; do
 	dir=${items%/items.ndjson}
 	[ -d "$dir/tiles" ] || continue
+	if [ -d "$dir/groups" ]; then
+		# Containers of single items are only there until their group is assembled, and take several times
+		# the space. Counting them would make the forecast for the whole region far too high.
+		finished=$(($(cat "$dir"/groups/*.items 2>/dev/null | wc -l) + $(find "$dir/tiles" -name '*.skip' | wc -l)))
+		folder=$dir/groups
+	else
+		finished=$(finished_items "$dir/tiles")
+		folder=$dir/tiles
+	fi
 	printf 'tiles\t%s\t%s\t%s\t%s\n' "${dir#"$data"/}" "$(grep -c . "$items")" \
-		"$(finished_items "$dir/tiles")" "$(du -sk "$dir/tiles" 2>/dev/null | cut -f 1)"
+		"$finished" "$(du -sk "$folder" 2>/dev/null | cut -f 1)"
 done

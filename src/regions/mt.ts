@@ -1,5 +1,13 @@
 import { join } from 'node:path';
-import { convertToTiledTiff, defineTileRegion, downloadFile, runMosaicTile, withRetry } from '../lib/index.ts';
+import {
+	BORDER_FILL_OPTIONS,
+	convertToTiledTiff,
+	defineTileRegion,
+	downloadFile,
+	maskFillFile,
+	runMosaicTile,
+	withRetry,
+} from '../lib/index.ts';
 
 /**
  * Malta WMS returns paletted PNG and does not support EPSG:3857.
@@ -9,8 +17,8 @@ import { convertToTiledTiff, defineTileRegion, downloadFile, runMosaicTile, with
 const WMS_BASE = 'https://malta.coverage.wetransform.eu/wms/ortho_2018/ows';
 const LAYER = 'OI.OrthoimageCoverage';
 
-/** Malta bbox in EPSG:4326 */
-const BBOX = { xmin: 14.18, ymin: 35.8, xmax: 14.58, ymax: 36.08 };
+/** The imagery in EPSG:4326, rounded up: 14.1784 to 14.5788° E, 35.7826 to 36.0864° N (measured in December 2026). */
+const BBOX = { xmin: 14.175, ymin: 35.78, xmax: 14.585, ymax: 36.09 };
 const BLOCK_DEG = 0.043;
 const BLOCK_PX = 4000;
 
@@ -30,6 +38,7 @@ interface MtDownload {
 	ymax: number;
 }
 
+/** All blocks have the full size, also beyond the bbox: the server refuses narrow ones with 4000 pixels. */
 function generateGrid(): MtItem[] {
 	const items: MtItem[] = [];
 	let col = 0;
@@ -40,8 +49,8 @@ function generateGrid(): MtItem[] {
 				id: `${col}_${row}`,
 				xmin: x,
 				ymin: y,
-				xmax: Math.min(x + BLOCK_DEG, BBOX.xmax),
-				ymax: Math.min(y + BLOCK_DEG, BBOX.ymax),
+				xmax: x + BLOCK_DEG,
+				ymax: y + BLOCK_DEG,
 			});
 		}
 		row = 0;
@@ -94,8 +103,14 @@ export default defineTileRegion<MtItem, MtDownload>({
 			srs: 'EPSG:4326',
 			ullr: [data.xmin, data.ymax, data.xmax, data.ymin],
 		});
-		// The WMS fills the area without imagery with black (a `nodata: '0,0,0'` until November 2026).
-		await runMosaicTile(tifPath, ctx.dest, { maxZoom: ctx.maxZoom, border: 'mask-black', crs: '4326' });
+		// The WMS fills the area without imagery with black. Not only along the edge: between Malta and Comino is a gap
+		// with imagery all around it, which `border: 'mask-black'` would leave. The blocks cut such gaps into small
+		// pieces; from 480 pixels on (20 × 20 m), they are masked. No shadow in Valletta is that large and pure black.
+		const maskedPath = ctx.tempFile(data.pngPath.replace(/\.png$/, '_masked.tif'));
+		const options = { ...BORDER_FILL_OPTIONS, fills: ['black' as const], edgeOnly: false, minArea: 0.00003 };
+		await maskFillFile(tifPath, maskedPath, options);
+		await runMosaicTile(maskedPath, ctx.dest, { maxZoom: ctx.maxZoom, border: 'mask-none', crs: '4326' });
 	},
-	minFiles: 70,
+	// 10 × 8 blocks.
+	minFiles: 80,
 });

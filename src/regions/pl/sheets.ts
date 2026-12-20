@@ -4,7 +4,7 @@
  */
 
 import type { MultiPolygon, Polygon, Position } from 'geojson';
-import { pointInPolygon } from '../../lib/index.ts';
+import { findClosestArea } from '../../lib/index.ts';
 
 /**
  * The name starts with that of the 1:100,000 sheet. Sheets of the local PL-2000 grid (`6.175.12.22`), such
@@ -49,43 +49,11 @@ export function getSheetCenter(name: string): Position {
 	return [west + width / 2, north - height / 2];
 }
 
-/** Squared distance from `point` to the closest edge, in degrees of latitude. */
-function distanceSquared([px, py]: Position, geometry: Polygon | MultiPolygon): number {
-	const scale = Math.cos((py * Math.PI) / 180);
-	const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
-	let best = Infinity;
-	for (const ring of polygons.flat()) {
-		for (let i = 1; i < ring.length; i++) {
-			const x = (ring[i - 1][0] - px) * scale;
-			const y = ring[i - 1][1] - py;
-			const dx = (ring[i][0] - ring[i - 1][0]) * scale;
-			const dy = ring[i][1] - ring[i - 1][1];
-			const length = dx * dx + dy * dy;
-			const t = length === 0 ? 0 : Math.max(0, Math.min(1, -(x * dx + y * dy) / length));
-			best = Math.min(best, (x + t * dx) ** 2 + (y + t * dy) ** 2);
-		}
-	}
-	return best;
-}
-
 /**
- * The voivodeship a sheet is built with: the one at its centre, or the closest one for sheets along the
- * border and the coast. So every sheet is in exactly one of them, and their images neither overlap nor
- * leave a gap.
+ * The voivodeship a sheet is built with, see `findClosestArea()`.
  *
  * @param areas - Outlines of all voivodeships by region ID.
  */
 export function findVoivodeship(sheet: string, areas: Map<string, Polygon | MultiPolygon>): string {
-	const center = getSheetCenter(sheet);
-	let closest: string | undefined;
-	let closestDistance = Infinity;
-	for (const [id, geometry] of areas) {
-		if (pointInPolygon(center, geometry)) return id;
-	}
-	for (const [id, geometry] of areas) {
-		const distance = distanceSquared(center, geometry);
-		if (distance < closestDistance) [closest, closestDistance] = [id, distance];
-	}
-	if (closest === undefined) throw new Error('No voivodeships to choose from');
-	return closest;
+	return findClosestArea(getSheetCenter(sheet), areas);
 }

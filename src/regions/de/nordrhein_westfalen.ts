@@ -1,7 +1,18 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { basename, join } from 'node:path';
-import { defineTileRegion, downloadFile, downloadRaster, runMosaicTile, withRetry } from '../../lib/index.ts';
+import { basename, join, resolve } from 'node:path';
+import type { Position } from 'geojson';
+import {
+	defineTileRegion,
+	downloadFile,
+	downloadRaster,
+	findClosestArea,
+	loadKnownRegions,
+	type RegionPipeline,
+	runMosaicTile,
+	utmToLonLat,
+	withRetry,
+} from '../../lib/index.ts';
 import { blockFromName } from './blocks.ts';
 
 const INDEX_URL = 'https://www.opengeodata.nrw.de/produkte/geobasis/lusat/akt/dop/dop_jp2_f10/';
@@ -16,53 +27,83 @@ export function parseFilenames(html: string): string[] {
 	return filenames;
 }
 
-export default defineTileRegion({
-	name: 'de/nordrhein_westfalen',
-	meta: {
-		status: 'released',
-		notes: [
-			'National license instead of an international standard.',
-			'Rather than a national mosaic, inconsistent regional mosaics with different access and formats are available instead.',
-		],
-		entries: ['result'],
-		license: {
-			name: 'DL-DE->Zero-2.0',
-			url: 'https://www.govdata.de/dl-de/zero-2-0',
-			requiresAttribution: false,
+/**
+ * The state is split into its administrative districts (Regierungsbezirke), so that each fits on the disk of
+ * a small server. `minFiles` is a little below the count in December 2026, 36,616 images in total.
+ */
+export const DISTRICTS = [
+	{ name: 'de/arnsberg', minFiles: 8600 },
+	{ name: 'de/detmold', minFiles: 6800 },
+	{ name: 'de/duesseldorf', minFiles: 5300 },
+	{ name: 'de/koeln', minFiles: 7800 },
+	{ name: 'de/muenster', minFiles: 7100 },
+];
+
+/** Longitude and latitude of the centre of an image of 1 km, such as `dop10rgbi_32_280_5652_1_nw_2025.jp2`. */
+export function getImageCenter(filename: string): Position {
+	const match = /_32_(\d{3})_(\d{4})_1_/.exec(filename);
+	if (!match) throw new Error(`No UTM coordinates in the image name "${filename}"`);
+	return utmToLonLat(32, Number(match[1]) * 1000 + 500, Number(match[2]) * 1000 + 500);
+}
+
+function defineDistrict({ name, minFiles }: (typeof DISTRICTS)[number]): RegionPipeline {
+	return defineTileRegion({
+		name,
+		meta: {
+			status: 'released',
+			notes: [
+				'National license instead of an international standard.',
+				'Rather than a national mosaic, inconsistent regional mosaics with different access and formats are available instead.',
+			],
+			entries: ['result'],
+			license: {
+				name: 'DL-DE->Zero-2.0',
+				url: 'https://www.govdata.de/dl-de/zero-2-0',
+				requiresAttribution: false,
+			},
+			creator: {
+				name: 'Geobasis NRW',
+				url: 'https://www.opengeodata.nrw.de/produkte/geobasis/lusat/akt/dop/dop_jp2_f10/',
+			},
+			date: '2022-2026',
+			resolution: 10,
+			checked: '2026-11-12',
+			releaseDate: '2026-03-22',
+			mask: true,
+			aggregateUnder: 'de/nordrhein_westfalen',
+			// 10 cm source pixels, about 0.16 m in Web Mercator at 51° N: zoom 19 (0.15 m) shows the
+			// full resolution, at QUALITY's low quality for zooms 18 and 19 (#26). A test on Cologne
+			// estimated about 127 GB for the region, 5.3 times the zoom-17 release.
+			maxZoom: 19,
 		},
-		creator: {
-			name: 'Geobasis NRW',
-			url: 'https://www.opengeodata.nrw.de/produkte/geobasis/lusat/akt/dop/dop_jp2_f10/',
+		init: async (ctx) => {
+			const indexPath = join(ctx.tempDir, 'index.xml');
+			if (!existsSync(indexPath)) {
+				console.log('  Fetching index...');
+				await withRetry(() => downloadFile(INDEX_URL, indexPath), { maxAttempts: 3 });
+			}
+			const html = await readFile(indexPath, 'utf-8');
+			const filenames = parseFilenames(html);
+
+			const known = loadKnownRegions(resolve(import.meta.dirname, '../../../data'));
+			const outlines = new Map(known.map(({ properties, geometry }) => [properties.id, geometry]));
+			const areas = new Map(DISTRICTS.map((district) => [district.name, outlines.get(district.name)!]));
+			const own = filenames.filter((f) => findClosestArea(getImageCenter(f), areas) === name);
+			console.log(`  Selected ${own.length} of ${filenames.length} images for ${name}`);
+			return own.map((f) => ({ id: basename(f, '.jp2'), url: `${INDEX_URL}${f}` }));
 		},
-		date: '2025',
-		resolution: 10,
-		checked: '2026-11-12',
-		releaseDate: '2026-03-22',
-		mask: true,
-		// 10 cm source pixels, about 0.16 m in Web Mercator at 51° N: zoom 19 (0.15 m) shows the
-		// full resolution, at QUALITY's low quality for zooms 18 and 19 (#26). A test on Cologne
-		// estimated about 127 GB for the region, 5.3 times the zoom-17 release.
-		maxZoom: 19,
-	},
-	init: async (ctx) => {
-		const indexPath = join(ctx.tempDir, 'index.xml');
-		if (!existsSync(indexPath)) {
-			console.log('  Fetching index...');
-			await withRetry(() => downloadFile(INDEX_URL, indexPath), { maxAttempts: 3 });
-		}
-		const html = await readFile(indexPath, 'utf-8');
-		const filenames = parseFilenames(html);
-		return filenames.map((f) => ({ id: basename(f, '.jp2'), url: `${INDEX_URL}${f}` }));
-	},
-	group: ({ id }) => blockFromName(id),
-	download: async ({ url, id }, ctx) => {
-		const src = ctx.tempFile(join(ctx.tempDir, `${id}.jp2`));
-		const result = await downloadRaster(url, src, ctx.errors, `${id}.jp2`);
-		if (result === 'invalid') return 'invalid';
-		return { src };
-	},
-	convert: async ({ src }, { dest, maxZoom }) => {
-		await runMosaicTile(src, dest, { maxZoom });
-	},
-	minFiles: 36000,
-});
+		group: ({ id }) => blockFromName(id),
+		download: async ({ url, id }, ctx) => {
+			const src = ctx.tempFile(join(ctx.tempDir, `${id}.jp2`));
+			const result = await downloadRaster(url, src, ctx.errors, `${id}.jp2`);
+			if (result === 'invalid') return 'invalid';
+			return { src };
+		},
+		convert: async ({ src }, { dest, maxZoom }) => {
+			await runMosaicTile(src, dest, { maxZoom });
+		},
+		minFiles,
+	});
+}
+
+export default DISTRICTS.map(defineDistrict);

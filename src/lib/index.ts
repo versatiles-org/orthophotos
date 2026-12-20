@@ -62,11 +62,13 @@ export {
 export {
 	bboxIntersectsPolygon,
 	filterBlocksByPolygon,
+	findClosestArea,
 	lonLatTo3857,
 	lonTo3857,
 	latTo3857,
 	pointInPolygon,
 	projectGeometry3857,
+	utmToLonLat,
 } from './geometry.ts';
 export { createXmlParser } from './xml.ts';
 export {

@@ -120,3 +120,65 @@ export function filterBlocksByPolygon<T extends WmsBlockItem>(
 		),
 	);
 }
+
+/** Squared distance from `point` to the closest edge, in degrees of latitude. */
+function distanceSquared([px, py]: Position, geometry: Polygon | MultiPolygon): number {
+	const scale = Math.cos((py * Math.PI) / 180);
+	const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+	let best = Infinity;
+	for (const ring of polygons.flat()) {
+		for (let i = 1; i < ring.length; i++) {
+			const x = (ring[i - 1][0] - px) * scale;
+			const y = ring[i - 1][1] - py;
+			const dx = (ring[i][0] - ring[i - 1][0]) * scale;
+			const dy = ring[i][1] - ring[i - 1][1];
+			const length = dx * dx + dy * dy;
+			const t = length === 0 ? 0 : Math.max(0, Math.min(1, -(x * dx + y * dy) / length));
+			best = Math.min(best, (x + t * dx) ** 2 + (y + t * dy) ** 2);
+		}
+	}
+	return best;
+}
+
+/**
+ * The area that contains a point, or else the closest one. Splits a source into several regions: every image
+ * goes to the area at its centre, also those along the outer border and the coast. So each one is in exactly
+ * one region, and the regions neither overlap nor leave a gap.
+ *
+ * @param point - Longitude and latitude.
+ * @param areas - Outlines by ID, in EPSG:4326.
+ */
+export function findClosestArea(point: Position, areas: Map<string, Polygon | MultiPolygon>): string {
+	for (const [id, geometry] of areas) {
+		if (pointInPolygon(point, geometry)) return id;
+	}
+	let closest: string | undefined;
+	let closestDistance = Infinity;
+	for (const [id, geometry] of areas) {
+		const distance = distanceSquared(point, geometry);
+		if (distance < closestDistance) [closest, closestDistance] = [id, distance];
+	}
+	if (closest === undefined) throw new Error('No areas to choose from');
+	return closest;
+}
+
+/** Longitude and latitude of a point in a northern UTM zone, in metres. Accurate to a metre inside the zone. */
+export function utmToLonLat(zone: number, easting: number, northing: number): Position {
+	// Krüger's series for the GRS80 ellipsoid, which differs from WGS84 by less than a millimetre
+	const n = 1 / (2 * 298.257222101 - 1);
+	const radius = (6378137 / (1 + n)) * (1 + n ** 2 / 4);
+	const xi = northing / (0.9996 * radius);
+	const eta = (easting - 500000) / (0.9996 * radius);
+	const beta = [n / 2 - (2 / 3) * n ** 2, n ** 2 / 48];
+	let x = xi;
+	let y = eta;
+	for (const [i, b] of beta.entries()) {
+		const k = 2 * (i + 1);
+		x -= b * Math.sin(k * xi) * Math.cosh(k * eta);
+		y -= b * Math.cos(k * xi) * Math.sinh(k * eta);
+	}
+	const chi = Math.asin(Math.sin(x) / Math.cosh(y));
+	const lat = chi + (2 * n - (2 / 3) * n ** 2) * Math.sin(2 * chi) + (7 / 3) * n ** 2 * Math.sin(4 * chi);
+	const lon = Math.atan2(Math.sinh(y), Math.cos(x));
+	return [zone * 6 - 183 + (lon * 180) / Math.PI, (lat * 180) / Math.PI];
+}

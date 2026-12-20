@@ -1,5 +1,6 @@
 /**
- * German Bundesländer — explicit list of 16 sub-region pipelines.
+ * German Bundesländer — explicit list of 16 sub-region pipelines, with Nordrhein-Westfalen
+ * split into its 5 districts.
  *
  * Add new Bundesländer to `bundeslaender` below, not via wildcard re-export,
  * so a renamed/removed export fails loudly at compile time instead of being
@@ -34,7 +35,7 @@ const bundeslaender: RegionPipeline[] = [
 	hessen,
 	mecklenburgVorpommern,
 	niedersachsen,
-	nordrheinWestfalen,
+	...nordrheinWestfalen,
 	rheinlandPfalz,
 	saarland,
 	sachsen,

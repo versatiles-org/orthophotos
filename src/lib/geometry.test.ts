@@ -2,10 +2,12 @@ import { describe, expect, test } from 'vitest';
 import {
 	bboxIntersectsPolygon,
 	filterBlocksByPolygon,
+	findClosestArea,
 	lonTo3857,
 	latTo3857,
 	pointInPolygon,
 	projectGeometry3857,
+	utmToLonLat,
 } from './geometry.ts';
 import type { MultiPolygon, Polygon } from 'geojson';
 
@@ -165,4 +167,35 @@ describe('filterBlocksByPolygon', () => {
 		const tagged = items.map((b) => ({ ...b, tag: b.id.length }));
 		expect(filterBlocksByPolygon(tagged, square)[0]).toEqual({ ...tagged[0] });
 	});
+});
+
+describe('findClosestArea', () => {
+	const areas = new Map([
+		['west', square],
+		['east', { ...square, coordinates: square.coordinates.map((ring) => ring.map(([x, y]) => [x + 12, y])) }],
+	]);
+
+	test('takes the area that contains the point', () => {
+		expect(findClosestArea([9.9, 5], areas)).toBe('west');
+		expect(findClosestArea([12.1, 5], areas)).toBe('east');
+	});
+
+	test('takes the closest one otherwise', () => {
+		expect(findClosestArea([10.9, 5], areas)).toBe('west');
+		expect(findClosestArea([11.1, 5], areas)).toBe('east');
+		expect(findClosestArea([20, 40], areas)).toBe('east');
+		expect(() => findClosestArea([0, 0], new Map())).toThrow('No areas');
+	});
+});
+
+test('utmToLonLat - matches gdaltransform', () => {
+	for (const [zone, x, y, lon, lat] of [
+		[32, 280500, 5652500, 5.872741, 50.9821849],
+		[32, 500000, 5300000, 9.0, 47.8533419],
+		[33, 700000, 6000000, 18.0595937, 54.1092064],
+	]) {
+		const point = utmToLonLat(zone, x, y);
+		expect(point[0]).toBeCloseTo(lon, 5);
+		expect(point[1]).toBeCloseTo(lat, 5);
+	}
 });

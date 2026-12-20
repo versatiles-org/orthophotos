@@ -65,6 +65,7 @@ Before a large region runs for hours or days, tile a few neighbouring source ima
 
 ## 6. Check and publish
 
+- [ ] **Fill.** `npm run check:fill -- <region>` reads one zoom level of a region's file on the storage box (or of a local `.versatiles`) and lists opaque areas of pure black or white: fill of a source that wasn't made transparent. It exits with 1 if there is black. White can be real (snow, sun glint on water, tailings ponds), so look at it. Run it on every region as soon as it's uploaded: in December 2026 it would have caught a gap in the survey of Malta and black strips in Estonia, whose lossy overviews hid the fill.
 - [ ] **File sizes.** Compare each new `.versatiles` with its predecessor in the renamed folder, and similar regions with each other. A region much bigger than expected for its area and zoom needs a look; a heat map of tile sizes usually shows why.
 - [ ] **Release dates.** Set `releaseDate` in the metadata of every rebuilt region, and `status: 'released'` for new ones.
 - [ ] **Remote check.** `npm run publish:check` checks the metadata against the files on the storage box, including that each file's date matches its `releaseDate`.

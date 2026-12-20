@@ -7,4 +7,4 @@
 export { findMissingRegions, requireAllRegions } from './availability.ts';
 export { ensureCoastline } from './coastline.ts';
 export { downloadFrontend } from './frontend.ts';
-export { generateLocalVPL, generateVPL, type VPLOptions } from './vpl.ts';
+export { generateLocalVPL, generateVPL, getRegionPath, type VPLOptions } from './vpl.ts';

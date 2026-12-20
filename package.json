@@ -7,6 +7,7 @@
 		"build:country-masks": "node --env-file=config.env --import tsx/esm src/build-country-masks.ts",
 		"build:quality-zones": "node --env-file=config.env --import tsx/esm src/build-quality-zones.ts",
 		"check": "npm run format:check && npm run lint && npm run typecheck && npm run test",
+		"check:fill": "node --env-file=config.env --import tsx/esm src/check-fill.ts",
 		"docs:graph": "vrt deps-graph --collapse-dir 'src/regions/**/*.ts' | vrt doc-insert README.md '### Dependency Graph'",
 		"format": "prettier --log-level warn --write .",
 		"format:check": "prettier --check .",

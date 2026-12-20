@@ -13,6 +13,25 @@ import { getAllRegionMetadata, getRegionPipeline, suggestSimilarRegions } from '
 import { expandRegionPattern } from './args.ts';
 import { getConfig } from '../lib/index.ts';
 
+/** The merged container of a region, in its data folder. */
+const RESULT_FILENAME = 'result.versatiles';
+
+/** Path of the merged container of a region on this machine. */
+export function getLocalResultPath(name: string): string {
+	return resolve(getConfig().dirData, name, RESULT_FILENAME);
+}
+
+/**
+ * Throws if the tasks would build a region and then delete it: without a storage box, the merged
+ * container exists only in the folder that the delete task removes.
+ */
+export function requireSafeTasks(tasks: number[], hasRemote: boolean): void {
+	if (hasRemote || !tasks.includes(2) || !tasks.includes(3)) return;
+	throw new Error(
+		'Without a storage box (ssh_host in config.env), the delete task would remove the only copy of the result. Use the tasks 1-2.',
+	);
+}
+
 export interface TaskContext {
 	name: string; // Region identifier (e.g., "de/bw")
 	dataDir: string; // Path to $dir_data/<name>
@@ -94,7 +113,7 @@ async function taskFetch(ctx: TaskContext): Promise<void> {
 /**
  * Task 2: Merge all per-file .versatiles into one result, then upload.
  * Reads filelist.txt, runs `versatiles mosaic assemble` to write a local file,
- * then uploads it to the remote server via scp.
+ * then uploads it to the remote server via scp. Without a storage box, the local file is the result.
  */
 async function taskMerge(ctx: TaskContext): Promise<void> {
 	console.log('Merging .versatiles files...');
@@ -105,7 +124,7 @@ async function taskMerge(ctx: TaskContext): Promise<void> {
 	}
 
 	const localTmp = resolve(ctx.dataDir, 'tmp.result.versatiles');
-	const localFinal = resolve(ctx.dataDir, 'result.versatiles');
+	const localFinal = resolve(ctx.dataDir, RESULT_FILENAME);
 
 	try {
 		await runMosaicAssemble(filelistPath, localTmp);
@@ -116,7 +135,8 @@ async function taskMerge(ctx: TaskContext): Promise<void> {
 		throw err;
 	}
 
-	await uploadToRemote(localFinal, ctx.name);
+	if (getConfig().ssh) await uploadToRemote(localFinal, ctx.name);
+	else console.log('  Not uploaded: no storage box is configured (ssh_host in config.env).');
 }
 
 /**

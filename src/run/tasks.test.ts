@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runTask, type TaskContext } from './tasks.ts';
+import { requireSafeTasks, runTask, type TaskContext } from './tasks.ts';
 import { safeRm } from '../lib/fs.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -19,6 +19,14 @@ function createTestContext(name: string): TaskContext {
 async function cleanupTestTemp(): Promise<void> {
 	safeRm(TEST_TEMP_DIR);
 }
+
+test('requireSafeTasks - refuses to delete a result that was not uploaded', () => {
+	expect(() => requireSafeTasks([1, 2, 3], false)).toThrow('only copy of the result');
+	expect(() => requireSafeTasks([1, 2, 3], true)).not.toThrow();
+	expect(() => requireSafeTasks([1, 2], false)).not.toThrow();
+	// Asked for on its own, so it's meant.
+	expect(() => requireSafeTasks([3], false)).not.toThrow();
+});
 
 test('runTask - throws on unknown task number', async () => {
 	const ctx = createTestContext('test-region');

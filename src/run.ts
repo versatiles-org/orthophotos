@@ -21,6 +21,7 @@ import {
 	getHelpText,
 	parseArgs,
 	remoteFileExists,
+	requireSafeTasks,
 	resolveRegionNames,
 	runRegions,
 	runSshCommand,
@@ -57,6 +58,8 @@ async function main(): Promise<void> {
 	}
 
 	const names = resolveRegionNames(args.name);
+	const ssh = getConfig().ssh;
+	requireSafeTasks(args.tasks, ssh !== undefined);
 
 	cleanUpTemp(getConfig(), getAllPipelineIds());
 
@@ -70,11 +73,10 @@ async function main(): Promise<void> {
 	}
 
 	// If merge is requested anywhere, verify the remote up front so we fail fast.
-	if (args.tasks.includes(2)) {
+	if (ssh && args.tasks.includes(2)) {
 		await checkRemoteServer();
 	}
 
-	const ssh = getConfig().ssh;
 	const requestedTasks = args.tasks;
 	report = startRunReport(getConfig().dirData);
 

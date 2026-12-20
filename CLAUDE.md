@@ -23,7 +23,7 @@ npm run status:build              # Scan regions, validate status, export JSON
 npm run build:country-masks       # Build data/masks/ from OSM country borders, see docs/country-masks.md
 npm run build:quality-zones -- <osm.versatiles>  # Build the settlement-proximity PNG, see docs/quality-zones.md
 ./run.sh satellite/sentinel2 1-2          # Build the satellite base layer (task 3 deletes all tiles), see docs/satellite.md
-npm run preview                   # Prepare data + start server on port 8080
+npm run preview                   # Prepare data + start server on port 8080; with `-- --local` or without a storage box: the regions merged on this machine
 npm run publish:check             # Check the metadata against the files on the remote, before npm run publish:world (needs SSH)
 ```
 

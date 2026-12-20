@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getAllRegionMetadata } from '../regions/index.ts';
-import { BLUEMARBLE_LAND_LEVELS, BLUEMARBLE_OCEAN_LEVELS, generateVPL } from './vpl.ts';
+import { BLUEMARBLE_LAND_LEVELS, BLUEMARBLE_OCEAN_LEVELS, generateLocalVPL, generateVPL } from './vpl.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const TEST_DIR = resolve(__dirname, '../../test-data/vpl');
@@ -102,6 +102,22 @@ test('generateVPL - tones bluemarble separately on land and at sea', () => {
 	expect(ocean).not.toContain('raster_mask');
 	// Both below the satellite layer.
 	expect(vpl.indexOf('s2gm_overview.versatiles')).toBeLessThan(vpl.indexOf('bluemarble.versatiles'));
+});
+
+test('generateLocalVPL - shows only the given containers, cut at the borders', () => {
+	const files = new Map([
+		['li', '/data/li/result.versatiles'],
+		['de/hamburg', '/data/de/hamburg/result.versatiles'],
+	]);
+	generateLocalVPL(TEST_DIR, 'local.vpl', files);
+	const vpl = readFileSync(resolve(TEST_DIR, 'local.vpl'), 'utf-8');
+
+	expect(vpl).toContain(
+		'from_container filename="/data/li/result.versatiles" | raster_mask geojson="masks/li.geojson" buffer=30 | filter level_min=0,',
+	);
+	expect(vpl).toContain('from_container filename="/data/de/hamburg/result.versatiles" | filter level_min=0\n');
+	expect(vpl).not.toContain('sftp://');
+	expect(vpl.match(/from_container/g)).toHaveLength(2);
 });
 
 test('generateVPL - includes meta_update with attribution', () => {

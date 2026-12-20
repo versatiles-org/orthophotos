@@ -56,6 +56,38 @@ export function getRegionPath(id: string): string {
 }
 
 /**
+ * VPL layer of a region's container, cut with the region's mask if it has one. Writes the mask to
+ * `<outputDir>/masks/`.
+ */
+function getRegionLayer(id: string, source: string, levelMin: number, outputDir: string): string {
+	const mask = getAllRegionMetadata().get(id)?.mask;
+	let layer = `from_container filename="${source}"`;
+	if (mask) {
+		// A country mask reaches a little over the border, a region's own mask ends where the fill
+		// around its imagery begins.
+		const [file, buffer] = mask === true ? [getMaskFile(id), MASK_OVERLAP] : [mask, 0];
+		const maskPath = resolve(outputDir, 'masks', basename(file, '.gz'));
+		mkdirSync(dirname(maskPath), { recursive: true });
+		writeFileSync(maskPath, gunzipSync(readFileSync(resolve(DATA_DIR, file))));
+		layer += ` | raster_mask geojson="${relative(outputDir, maskPath)}"`;
+		if (buffer !== 0) layer += ` buffer=${buffer}`;
+	}
+	return `${layer} | filter level_min=${levelMin}`;
+}
+
+/**
+ * Generates a VPL with only the given containers on this machine, so that a region can be looked at
+ * without a storage box. Without the satellite layer and the fade along the coast, which need large files.
+ * @param files - Paths of the containers by region ID
+ */
+export function generateLocalVPL(outputDir: string, filename: string, files: Map<string, string>): void {
+	mkdirSync(outputDir, { recursive: true });
+	const layers = [...files].map(([id, path]) => getRegionLayer(id, path, 0, outputDir));
+	const vpl = `from_stacked_raster auto_overscale=true [\n  ${layers.join(',\n  ')}\n]\n`;
+	writeFileSync(resolve(outputDir, filename), vpl);
+}
+
+/**
  * Generates a VersaTiles Pipeline Language (VPL) configuration file.
  * Stacks orthophoto containers from all successful regions onto satellite imagery.
  * Uses GeoJSON masks (from NUTS or custom files) to cleanly clip the raster data at region borders.
@@ -71,30 +103,13 @@ export function generateVPL(outputDir: string, filename: string, options: VPLOpt
 	const skipRegions = new Set(options.skipRegions);
 
 	mkdirSync(outputDir, { recursive: true });
-	const masksDir = resolve(outputDir, 'masks');
-	mkdirSync(masksDir, { recursive: true });
-
 	const orthophotos: string[] = [];
 	const allMetadata = getAllRegionMetadata();
 	const levelMin = debug ? 0 : 11;
 
 	for (const [id, meta] of allMetadata) {
 		if (meta.status !== 'released' || skipRegions.has(id)) continue;
-
-		let layer = `from_container filename="${sftpUrl(getRegionPath(id))}"`;
-
-		if (meta.mask) {
-			// A country mask reaches a little over the border, a region's own mask ends where the fill
-			// around its imagery begins.
-			const [file, buffer] = meta.mask === true ? [getMaskFile(id), MASK_OVERLAP] : [meta.mask, 0];
-			const maskPath = resolve(masksDir, basename(file, '.gz'));
-			writeFileSync(maskPath, gunzipSync(readFileSync(resolve(DATA_DIR, file))));
-			layer += ` | raster_mask geojson="${relative(outputDir, maskPath)}"`;
-			if (buffer !== 0) layer += ` buffer=${buffer}`;
-		}
-
-		layer += ` | filter level_min=${levelMin}`;
-		orthophotos.push(layer);
+		orthophotos.push(getRegionLayer(id, sftpUrl(getRegionPath(id)), levelMin, outputDir));
 	}
 
 	const layers = orthophotos.length > 0 ? [getOrthophotoLayer(orthophotos, resolve(coastline.shore))] : [];

@@ -81,7 +81,8 @@ export default defineTileRegion({
 		return { tifPath };
 	},
 	convert: async ({ tifPath }, { dest, maxZoom }) => {
-		await runMosaicTile(tifPath, dest, { maxZoom });
+		// The images are cut along the state border, and the rest is filled with white.
+		await runMosaicTile(tifPath, dest, { maxZoom, border: 'mask-white' });
 	},
 	minFiles: 5400,
 });

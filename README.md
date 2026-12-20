@@ -147,6 +147,8 @@ The disk space a region needs is estimated from its last result or its area, see
 
 The queue is in the folder `.queue` next to the region files on the storage box. Builds started with `./run.sh` or `./workers.sh run` reserve their regions there as well, so nothing is built twice.
 
+**Several builds on one server.** A region with a slow source (a WMS, or a download limited per client like `pl/*`) leaves most cores idle. Other slow regions can run next to it: start each with `./run.sh <region> all` in a tmux window of its own on the server. They share the disk, so add up the space they need. `./workers.sh` shows all of them. Never start a second `./work.sh` on the same server: it would take the region its server has reserved as its own, and build it a second time. `./workers.sh update` and `run` refuse busy servers, because a running build loads some code later, such as the worker thread of `maskFillFile`. A `git pull` by hand is safe if `git diff --stat <its commit> origin/main -- package.json package-lock.json src/lib/fill-mask.ts src/lib/fill-mask.worker.ts src/lib/command.ts src/lib/fs.ts src/lib/retry.ts src/lib/delay.ts src/lib/progress.ts` shows nothing: these are the files that thread loads (December 2026).
+
 ### Adding a build server
 
 Any Linux server you can reach with SSH can be a worker. [docs/build-servers.md](docs/build-servers.md) lists what it needs and how to install the software. Then add it to `workers` in your local `config.env` and configure it:

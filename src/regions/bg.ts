@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import {
 	bboxesOverlap,
@@ -7,12 +7,11 @@ import {
 	defineTileRegion,
 	downloadFile,
 	extractWmsBlock,
+	filterBlocksWithImagery,
 	generateWmsXml,
 	isValidRaster,
 	parseWmsCapabilities,
-	runCommand,
 	runMosaicTile,
-	safeRm,
 	type TileInitContext,
 	type WmsBbox,
 	type WmsBlockItem,
@@ -36,12 +35,6 @@ const YEAR_LAYERS = [
 	'RasterData:Orthoimagery_2025_TB',
 ];
 
-/**
- * Pixels per block in the overview of a year layer that finds the blocks it covers: about 150 m each. One overview
- * of a whole layer takes a few seconds, a block of a year about a minute (December 2026).
- */
-const OVERVIEW_PX = 32;
-
 interface YearLayer {
 	layer: string;
 	wmsXmlPath: string;
@@ -51,56 +44,6 @@ interface YearLayer {
 interface BgItem extends WmsBlockItem {
 	years: YearLayer[];
 	blockPx: number;
-}
-
-/**
- * The blocks in which an overview of their area has a pixel that isn't transparent. `alpha` is the alpha band of the
- * overview, `px` pixels per block and `width` pixels wide, starting at the northwest corner (`x0`, `y1`) of the blocks.
- */
-export function filterBlocksByAlpha<T extends WmsBlockItem>(
-	items: T[],
-	alpha: Uint8Array,
-	{ x0, y1, width, px }: { x0: number; y1: number; width: number; px: number },
-): T[] {
-	return items.filter((item) => {
-		const size = item.x1 - item.x0;
-		const left = Math.round((item.x0 - x0) / size) * px;
-		const top = Math.round((y1 - item.y1) / size) * px;
-		for (let y = top; y < top + px; y++) {
-			const start = y * width + left;
-			if (alpha.subarray(start, start + px).some((value) => value > 0)) return true;
-		}
-		return false;
-	});
-}
-
-/**
- * The blocks a year layer has imagery in. Its bounding box is much larger than its imagery: about 4,600 of the
- * 13,800 blocks that touch one lie entirely outside Bulgaria, and many blocks inside get one or two empty years.
- */
-async function filterBlocksWithImagery<T extends WmsBlockItem>(
-	items: T[],
-	wmsXmlPath: string,
-	tempPath: string,
-): Promise<T[]> {
-	if (items.length === 0) return [];
-	const x0 = Math.min(...items.map((i) => i.x0));
-	const x1 = Math.max(...items.map((i) => i.x1));
-	const y0 = Math.min(...items.map((i) => i.y0));
-	const y1 = Math.max(...items.map((i) => i.y1));
-	const size = items[0].x1 - items[0].x0;
-	const width = Math.round((x1 - x0) / size) * OVERVIEW_PX;
-	const height = Math.round((y1 - y0) / size) * OVERVIEW_PX;
-	const args = ['-q', '-b', '4', '-of', 'ENVI', '-projwin', String(x0), String(y1), String(x1), String(y0)];
-	args.push('-outsize', String(width), String(height), wmsXmlPath, tempPath);
-	try {
-		await withRetry(() => runCommand('gdal_translate', args, { quiet: true }), { maxAttempts: 3 });
-		const alpha = readFileSync(tempPath);
-		if (alpha.length !== width * height) throw new Error(`bg: the overview has ${alpha.length} bytes`);
-		return filterBlocksByAlpha(items, alpha, { x0, y1, width, px: OVERVIEW_PX });
-	} finally {
-		for (const path of [tempPath, `${tempPath}.hdr`, `${tempPath}.aux.xml`]) safeRm(path);
-	}
 }
 
 /** The blocks with imagery, each with the years that have imagery in it. */

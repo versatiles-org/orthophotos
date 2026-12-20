@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { filterBlocksByAlpha } from './bg.ts';
+import { filterBlocksByAlpha } from './wms.ts';
 
 describe('filterBlocksByAlpha', () => {
 	// Two by two blocks of 10 m with 2 pixels each; the overview starts at their northwest corner (0, 20).

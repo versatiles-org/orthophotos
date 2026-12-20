@@ -5,8 +5,11 @@
  * from a WMS service via GDAL's WMS driver.
  */
 
+import { readFileSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { runCommand } from './command.ts';
+import { safeRm } from './fs.ts';
+import { withRetry } from './retry.ts';
 import { createXmlParser } from './xml.ts';
 
 const WORLD_EXTENT = 20037508.342789244;
@@ -280,5 +283,60 @@ export async function generateWmsXml(
 		if (!xml.includes('</GDAL_WMS>')) throw new Error(`generateWmsXml: no </GDAL_WMS> in ${outputPath}`);
 		const element = '  <ZeroBlockOnServerException>true</ZeroBlockOnServerException>\n';
 		await writeFile(outputPath, xml.replace('</GDAL_WMS>', `${element}</GDAL_WMS>`));
+	}
+}
+
+/** Pixels per block in the overview of `filterBlocksWithImagery`: about 150 m for blocks of 8192 px at zoom 17. */
+const OVERVIEW_PX = 32;
+
+/**
+ * The blocks in which an overview of their area has a pixel that isn't transparent. `alpha` is the alpha band of the
+ * overview, `px` pixels per block and `width` pixels wide, starting at the northwest corner (`x0`, `y1`) of the blocks.
+ */
+export function filterBlocksByAlpha<T extends WmsBlockItem>(
+	items: T[],
+	alpha: Uint8Array,
+	{ x0, y1, width, px }: { x0: number; y1: number; width: number; px: number },
+): T[] {
+	return items.filter((item) => {
+		const size = item.x1 - item.x0;
+		const left = Math.round((item.x0 - x0) / size) * px;
+		const top = Math.round((y1 - item.y1) / size) * px;
+		for (let y = top; y < top + px; y++) {
+			const start = y * width + left;
+			if (alpha.subarray(start, start + px).some((value) => value > 0)) return true;
+		}
+		return false;
+	});
+}
+
+/**
+ * The blocks in which a WMS layer has imagery, found on an overview of their area with `OVERVIEW_PX` pixels per block.
+ * For layers whose bounding box is much larger than their imagery, with transparency where there is none
+ * (`transparent: true` in `generateWmsXml`). One overview takes seconds, a block often a minute.
+ */
+export async function filterBlocksWithImagery<T extends WmsBlockItem>(
+	items: T[],
+	wmsXmlPath: string,
+	tempPath: string,
+): Promise<T[]> {
+	if (items.length === 0) return [];
+	const x0 = Math.min(...items.map((i) => i.x0));
+	const x1 = Math.max(...items.map((i) => i.x1));
+	const y0 = Math.min(...items.map((i) => i.y0));
+	const y1 = Math.max(...items.map((i) => i.y1));
+	const size = items[0].x1 - items[0].x0;
+	const width = Math.round((x1 - x0) / size) * OVERVIEW_PX;
+	const height = Math.round((y1 - y0) / size) * OVERVIEW_PX;
+	const args = ['-q', '-b', '4', '-of', 'ENVI', '-projwin', String(x0), String(y1), String(x1), String(y0)];
+	args.push('-outsize', String(width), String(height), wmsXmlPath, tempPath);
+	try {
+		await withRetry(() => runCommand('gdal_translate', args, { quiet: true }), { maxAttempts: 3 });
+		const alpha = readFileSync(tempPath);
+		if (alpha.length !== width * height)
+			throw new Error(`filterBlocksWithImagery: the overview has ${alpha.length} bytes`);
+		return filterBlocksByAlpha(items, alpha, { x0, y1, width, px: OVERVIEW_PX });
+	} finally {
+		for (const path of [tempPath, `${tempPath}.hdr`, `${tempPath}.aux.xml`]) safeRm(path);
 	}
 }

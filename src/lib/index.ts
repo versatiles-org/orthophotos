@@ -77,6 +77,8 @@ export { unpackShard, type ShardLayout } from './zarr-shard.ts';
 export {
 	bboxesOverlap,
 	computeWmsBlocks,
+	filterBlocksByAlpha,
+	filterBlocksWithImagery,
 	generateWmsXml,
 	parseWmsCapabilities,
 	type GenerateWmsXmlOptions,

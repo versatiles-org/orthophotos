@@ -94,6 +94,14 @@ describe('findFill with edgeOnly', () => {
 		expect([...findFill(image([L, L, L, L, G]), 5, 1, BORDER_FILL_OPTIONS)]).toEqual([1, 1, 1, 1, 0]);
 	});
 
+	test('counts black up to pureBlack, for services that fill with (1, 1, 1)', () => {
+		const D = [1, 1, 1, 255];
+		expect([...findFill(image([D, D, D, D, G]), 5, 1, BORDER_FILL_OPTIONS)]).toEqual([0, 0, 0, 0, 0]);
+		expect([...findFill(image([D, D, D, D, G]), 5, 1, { ...BORDER_FILL_OPTIONS, pureBlack: 1 })]).toEqual([
+			1, 1, 1, 1, 0,
+		]);
+	});
+
 	test('leaves textured areas, such as snow, below minPurity', () => {
 		// One pure white pixel at the edge, three near-white ones connected to it: 25% pure.
 		const snow = image([W, N, N, N, G]);

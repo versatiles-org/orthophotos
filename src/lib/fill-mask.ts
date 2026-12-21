@@ -22,6 +22,11 @@ export interface FillMaskOptions {
 	fills?: Fill[];
 	/** How far R, G and B may be from the fill colour for a pixel to join a fill area (lossy fringe). Default: 15. */
 	tolerance?: number;
+	/**
+	 * The highest value of R, G and B that counts as pure black. Default: 0. Some services fill with
+	 * (1, 1, 1) instead (Cyprus, December 2026).
+	 */
+	pureBlack?: number;
 	/** Pixels of imagery to remove along the fill, for blended edge pixels. Default: 2. */
 	erode?: number;
 	/**
@@ -100,13 +105,20 @@ const PURE_WHITE = 254;
 
 /** Tests for one fill colour on band-sequential RGBA bytes. */
 interface FillTests {
-	/** Opaque and the fill colour: black is exactly 0, white at least `PURE_WHITE`. */
+	/** Opaque and the fill colour: black at most `pureBlack`, white at least `PURE_WHITE`. */
 	pure: (i: number) => boolean;
 	/** Opaque and within the tolerance of the fill colour. */
 	near: (i: number) => boolean;
 }
 
-function fillTests(rgba: Uint8Array, width: number, height: number, fill: Fill, tolerance: number): FillTests {
+function fillTests(
+	rgba: Uint8Array,
+	width: number,
+	height: number,
+	fill: Fill,
+	tolerance: number,
+	pureBlack = 0,
+): FillTests {
 	const [r, g, b, a] = bands(rgba, width, height);
 	if (fill === 'white') {
 		const min = 255 - tolerance;
@@ -116,7 +128,7 @@ function fillTests(rgba: Uint8Array, width: number, height: number, fill: Fill, 
 		};
 	}
 	return {
-		pure: (i) => a[i] > 0 && r[i] === 0 && g[i] === 0 && b[i] === 0,
+		pure: (i) => a[i] > 0 && r[i] <= pureBlack && g[i] <= pureBlack && b[i] <= pureBlack,
 		near: (i) => a[i] > 0 && r[i] <= tolerance && g[i] <= tolerance && b[i] <= tolerance,
 	};
 }
@@ -186,7 +198,7 @@ export function findFill(rgba: Uint8Array, width: number, height: number, option
 	};
 	const result = new Uint8Array(n);
 	for (const fill of options?.fills ?? ['white', 'black']) {
-		const tests = fillTests(rgba, width, height, fill, options?.tolerance ?? 15);
+		const tests = fillTests(rgba, width, height, fill, options?.tolerance ?? 15, options?.pureBlack);
 		const isSeed = (i: number): boolean => tests.pure(i) && (!options?.edgeOnly || isEdge(i));
 		flood(width, height, tests, isSeed, (options?.minArea ?? 0) * n, options?.minPurity ?? 0, result);
 	}
@@ -457,7 +469,7 @@ async function maskInBlocks(
 			if (options.nodata) applyNodata(rgba, bw, bh, options.nodata);
 			const fill = new Uint8Array(bw * bh);
 			fills.forEach((colour, f) => {
-				const tests = fillTests(rgba, bw, bh, colour, tolerance);
+				const tests = fillTests(rgba, bw, bh, colour, tolerance, options.pureBlack);
 				const inCoarseFill = (i: number): boolean =>
 					coarseFills[f][coarseIndex(x0 + (i % bw), y0 + Math.floor(i / bw))] === 1;
 				flood(bw, bh, tests, (i) => tests.pure(i) && inCoarseFill(i), 0, 0, fill);

@@ -55,7 +55,7 @@ describe('formatTable', () => {
 			NOW,
 		);
 		expect(table.split('\n')).toEqual([
-			'WORKER  FREE      REGION       TASK   DONE  LEFT  TASK FINISHES          THEN',
+			'WORKER  FREE      REGION       TASK   DONE  LEFT  ENDS                   THEN',
 			'b       3.0 TB    ee           fetch  10 %  ~30m  12-20 12:30            –',
 			'a       171 GB !  fr/bretagne  fetch  64 %  1.0h  12-20 13:00            5 more regions; failed: fr/corse',
 			'c       –         hr           fetch  30 %  –     nothing done for 2.0h  –',
@@ -72,9 +72,9 @@ describe('formatTable', () => {
 			{ name: 'b', builds: [] },
 		];
 		expect(formatTable(reports, NOW, new Map([['a', [0, 0.5, 1]]])).split('\n')).toEqual([
-			'WORKER  CPU, LAST HOUR  FREE  REGION  TASK  DONE  LEFT  TASK FINISHES  THEN',
-			'a       ▁▄▇  50 %       –     ee      –     –     –     ?              –',
-			'b       –               –     idle',
+			'WORKER  CPU        FREE  REGION  TASK  DONE  LEFT  ENDS  THEN',
+			'a       ▁▄▇ 100 %  –     ee      –     –     –     ?     –',
+			'b       –          –     idle',
 		]);
 	});
 
@@ -84,7 +84,7 @@ describe('formatTable', () => {
 			{ name: 'long-name', builds: [], error: 'not reachable' },
 		];
 		expect(formatTable(reports, NOW).split('\n').slice(1)).toEqual([
-			'a          –     ee      –     –     –     ?              –',
+			'a          –     ee      –     –     –     ?     –',
 			'long-name  –     not reachable',
 		]);
 	});

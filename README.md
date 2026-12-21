@@ -96,19 +96,19 @@ Before rebuilding regions for a release, work through [docs/building-a-release.m
 
 ### Several build servers
 
-`./workers.sh` shows what your build servers are doing and when they finish. List their SSH addresses, separated by spaces, as `workers` in the `config.env` of your local machine. If the checkout isn't in `~/orthophotos`, add its folder: `root@worker-1.example.org:/path/to/orthophotos`. Your SSH key must give access to the servers without a password.
+`./workers.sh` shows what your build servers are doing and when they finish. List their SSH addresses as `workers` in the `config.env` of your local machine, separated by spaces, or one per line between double quotes (without comments between them). If the checkout isn't in `~/orthophotos`, add its folder: `root@worker-1.example.org:/path/to/orthophotos`. Your SSH key must give access to the servers without a password.
 
 ```
-WORKER    CPU, LAST HOUR      FREE      REGION       TASK   DONE  LEFT  TASK FINISHES        THEN
+WORKER    CPU                 FREE      REGION       TASK   DONE  LEFT  ENDS                 THEN
 worker-1  ▆▇▇▆▇▇▇▇▇▆▇▇  94 %  171 GB !  fr/bretagne  fetch  64 %  5.7h  12-20 23:40          5 more regions
-worker-2  ▇▇▇▆▇▇▂▁▁▁▁▁  58 %  2.9 TB    hr           fetch  31 %  –     crashed 12-20 18:02  –
+worker-2  ▇▇▇▆▇▇▂▁▁▁▁▁  12 %  2.9 TB    hr           fetch  31 %  –     crashed 12-20 18:02  –
 
 ! worker-1: fr/bretagne needs about 240 GB more, but only 171 GB are free.
 ```
 
-`LEFT` and `TASK FINISHES` (month, day and local time) are about the current task; merging and the waiting regions can't be estimated. The server that finishes next comes first. A `~` marks a rough estimate for a build that was started before it could report its progress.
+`LEFT` and `ENDS` (month, day and local time) are about the current task; merging and the waiting regions can't be estimated. The server that finishes next comes first. A `~` marks a rough estimate for a build that was started before it could report its progress.
 
-`CPU, LAST HOUR` has a bar for every 5 minutes, and the average; `▇` means that all cores are busy, `·` that there is no measurement. The values come from the Hetzner Cloud, through its tool `hcloud` on your local machine. Without it, the column is left out, and workers that aren't in the active project of `hcloud` show `–`.
+`CPU` has a bar for every 5 minutes of the last hour, and the newest of them as a number; `▇` means that all cores are busy, `·` that there is no measurement. The values come from the Hetzner Cloud, through its tool `hcloud` on your local machine. Without it, the column is left out, and workers that aren't in the active project of `hcloud` show `–`.
 
 `FREE` is the space left on the disk of `dir_data`. The warning compares it with what the running region still needs: the missing tiles, estimated from the finished ones, and the merged result. It also appears when less than 20 GB are free.
 

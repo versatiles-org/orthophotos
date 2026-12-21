@@ -14,8 +14,8 @@ describe('averageColumns', () => {
 });
 
 describe('formatCpu', () => {
-	it('draws bars on a fixed scale, and the average', () => {
-		expect(formatCpu([0, 0.5, 1, 1.02, undefined])).toBe('▁▄▇▇·  63 %');
+	it('draws bars on a fixed scale, and the newest measured one as a number', () => {
+		expect(formatCpu([0, 0.5, 1, 0.42, undefined])).toBe('▁▄▇▃·  42 %');
 		expect(formatCpu([1, 1])).toBe('▇▇ 100 %');
 	});
 

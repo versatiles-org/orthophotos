@@ -56,15 +56,18 @@ function average(values: number[]): number | undefined {
 	return values.length > 0 ? values.reduce((sum, value) => sum + value, 0) / values.length : undefined;
 }
 
-/** A bar per column, and the average of all: `▁▁▃▇▇▇▇▇▇▇▇▇  78 %`. */
+/**
+ * A bar per column, and the newest measured one as a number: `▁▁▃▇▇▇▇▇▇▇▇▅  71 %`. The newest column can be
+ * empty, as Hetzner reports with a delay.
+ */
 export function formatCpu(usage: CpuUsage | undefined): string {
-	const mean = average((usage ?? []).filter((value) => value !== undefined));
-	if (!usage || mean === undefined) return '–';
+	const latest = [...(usage ?? [])].reverse().find((value) => value !== undefined);
+	if (!usage || latest === undefined) return '–';
 	const bars = usage.map((value) => {
 		if (value === undefined) return NO_DATA;
 		return BARS[Math.min(BARS.length - 1, Math.max(0, Math.floor(value * BARS.length)))];
 	});
-	return `${bars.join('')} ${String(Math.round(mean * 100)).padStart(3)} %`;
+	return `${bars.join('')} ${String(Math.round(latest * 100)).padStart(3)} %`;
 }
 
 /** Never throws: the overview is useful without the CPU usage, too. */

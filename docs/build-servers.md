@@ -89,4 +89,4 @@ The VersaTiles team has a script for these steps on its own Hetzner servers, in 
 
 ## CPU usage
 
-The column `CPU, LAST HOUR` in `./workers.sh` is only there for servers in the Hetzner Cloud, see the [README](../README.md). Everything else works the same on other servers.
+The column `CPU` in `./workers.sh` is only there for servers in the Hetzner Cloud, see the [README](../README.md). Everything else works the same on other servers.

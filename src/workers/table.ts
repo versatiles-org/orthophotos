@@ -96,8 +96,8 @@ function describeDisk(disk: Disk | undefined): string {
  */
 export function formatTable(reports: WorkerReport[], now: number, cpu = new Map<string, CpuUsage>()): string {
 	const hasCpu = cpu.size > 0;
-	const server = ['WORKER', ...(hasCpu ? ['CPU, LAST HOUR'] : []), 'FREE'];
-	const rows = [[...server, 'REGION', 'TASK', 'DONE', 'LEFT', 'TASK FINISHES', 'THEN']];
+	const server = ['WORKER', ...(hasCpu ? ['CPU'] : []), 'FREE'];
+	const rows = [[...server, 'REGION', 'TASK', 'DONE', 'LEFT', 'ENDS', 'THEN']];
 	const entries = reports
 		.flatMap((report) => (report.builds.length > 0 ? report.builds : [undefined]).map((build) => ({ report, build })))
 		.sort((a, b) => getSortKey(a.build) - getSortKey(b.build));

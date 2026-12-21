@@ -6,6 +6,7 @@
 # Output: one fact per line, fields separated by tabs.
 #   config  <written|kept>
 #   added   <name>           a shared setting that an existing config.env lacked, one line each
+#   oom     set              systemd now lets a tmux window live on if one of its processes runs out of memory
 #   login   <ok|failed>      whether the server can log in to the storage box
 #   key     <public key>
 
@@ -40,6 +41,18 @@ else
 		input_config
 	} >config.env.new && mv config.env.new config.env || refuse 'could not write config.env'
 	printf 'config\twritten\n'
+fi
+
+# On Debian 13, tmux starts every window in a systemd scope, and systemd stops the whole scope once the kernel
+# has ended one of its processes for lack of memory: the build, and ./work.sh with it (December 2026). With
+# "continue", only that build fails, and the queue builds it again later.
+oom_config=/etc/systemd/user.conf.d/orthophotos-oom.conf
+if [ "$(id -u)" = 0 ] && command -v systemctl >/dev/null && [ ! -f "$oom_config" ]; then
+	(umask 022 && mkdir -p "${oom_config%/*}" && printf '[Manager]\nDefaultOOMPolicy=continue\n' >"$oom_config") ||
+		refuse "could not write $oom_config"
+	# Without it, the setting counts from the next start of the user's systemd.
+	systemctl --user daemon-reload </dev/null >/dev/null 2>&1
+	printf 'oom\tset\n'
 fi
 
 [ -n "$(setting ssh_host)" ] || exit 0

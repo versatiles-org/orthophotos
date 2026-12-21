@@ -51,6 +51,13 @@ if command -v versatiles >/dev/null; then
 	fi
 fi
 
+# See setup.sh.
+if [ "$(id -u)" = 0 ] && command -v systemctl >/dev/null; then
+	policy=$(systemctl --user show -p DefaultOOMPolicy --value </dev/null 2>/dev/null)
+	[ -z "$policy" ] || [ "$policy" = continue ] ||
+		warning 'a build that runs out of memory would end its whole tmux window, with ./work.sh: run ./workers.sh setup'
+fi
+
 if [ ! -f config.env ]; then
 	problem 'no config.env'
 	exit 0

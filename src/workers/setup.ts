@@ -86,6 +86,9 @@ export async function setUpWorker(
 				: 'Kept the config.env it has already: it has all settings from here.',
 		);
 	}
+	if (facts.get('oom') === 'set') {
+		console.log('Told systemd to keep a tmux window when one of its processes runs out of memory.');
+	}
 	if (ssh && facts.get('login') === 'failed') {
 		installKey(ssh, facts.get('key') ?? '');
 		console.log('Added its key to the storage box.');

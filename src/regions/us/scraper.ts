@@ -37,6 +37,8 @@ export interface UsStateOptions {
 export interface NaipFile {
 	id: string;
 	url: string;
+	/** The folder of its 1° × 1° cell, e.g. `38075`: up to 256 neighbouring quarter quads. */
+	cell: string;
 }
 
 /** The `.tif` files and the continuation marker of one page of an Azure container listing. */
@@ -48,8 +50,9 @@ export function parseBlobList(xml: string): { names: string[]; nextMarker: strin
 
 /** The item for one blob path, e.g. `v002/de/2023/de_030cm_2023/38075/m_3807535_nw_18_030_20230819_20230919.tif`. */
 export function naipFile(path: string): NaipFile {
-	const id = path.replace(/^.*\//, '').replace(/\.tif$/, '');
-	return { id, url: `${NAIP_CONTAINER}/${path}` };
+	const parts = path.split('/');
+	const id = parts[parts.length - 1].replace(/\.tif$/, '');
+	return { id, url: `${NAIP_CONTAINER}/${path}`, cell: parts[parts.length - 2] };
 }
 
 /** Lists every GeoTIFF of one state and year, page by page. */
@@ -128,5 +131,7 @@ export function defineUsState(opts: UsStateOptions): RegionPipeline {
 			await runMosaicTile(tifPath, dest, { maxZoom, border: 'mask-black' });
 		},
 		minFiles: opts.minFiles,
+		// Without groups, a state would take 6 times its result on the disk, 2 TB for Texas.
+		group: ({ cell }) => cell,
 	});
 }

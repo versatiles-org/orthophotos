@@ -27,6 +27,7 @@ test('naipFile names the item after the file', () => {
 	expect(naipFile('v002/de/2023/de_030cm_2023/38075/m_3807535_nw_18_030_20230819_20230919.tif')).toEqual({
 		id: 'm_3807535_nw_18_030_20230819_20230919',
 		url: `${NAIP_CONTAINER}/v002/de/2023/de_030cm_2023/38075/m_3807535_nw_18_030_20230819_20230919.tif`,
+		cell: '38075',
 	});
 });
 

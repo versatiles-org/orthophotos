@@ -128,6 +128,8 @@ The `versatiles` CLI is developed in the sibling repo `versatiles-rs`. If a regi
 - `mask: true` — uses the country's mask from `data/masks/`, which cuts at the borders to other countries, but not at the coast (`docs/country-masks.md`)
 - `mask: 'filename.geojson.gz'` — uses a custom GeoJSON file from `data/` as it is
 
+A region whose ID starts with another region's ID and `/` (`it/toscana` in `it`) is drawn on top of it (`getStackOrder()`).
+
 The satellite layer is clipped to OSM's land polygons and faded out, over the land along the coast up to zoom 7 and a few kilometres offshore from zoom 8 (`src/server/coastline.ts`, see "Coastline" in `docs/satellite.md`). Call `ensureCoastline()` before generating a VPL that will be converted.
 
 ### Command Execution

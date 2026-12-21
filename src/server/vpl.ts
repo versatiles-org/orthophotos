@@ -40,6 +40,16 @@ export interface VPLOptions {
 	skipRegions?: Iterable<string>;
 }
 
+/**
+ * The order of region layers, top first: a region within another one, such as `it/toscana` in `it`, lies on top of it.
+ * Otherwise sorted by ID, as regions of different countries meet only at their borders.
+ */
+export function getStackOrder(ids: Iterable<string>): string[] {
+	// `/` sorts before the end of a string once one is appended that sorts after every character of an ID.
+	const key = (id: string) => `${id}~`;
+	return [...ids].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
+}
+
 /** Path of a region's container on the remote. */
 export function getRegionPath(id: string): string {
 	return `${getConfig().ssh?.dir ?? ''}/${id}.versatiles`;
@@ -72,7 +82,7 @@ function getRegionLayer(id: string, source: string, levelMin: number, outputDir:
  */
 export function generateLocalVPL(outputDir: string, filename: string, files: Map<string, string>): void {
 	mkdirSync(outputDir, { recursive: true });
-	const layers = [...files].map(([id, path]) => getRegionLayer(id, path, 0, outputDir));
+	const layers = getStackOrder(files.keys()).map((id) => getRegionLayer(id, files.get(id)!, 0, outputDir));
 	const vpl = `from_stacked_raster auto_overscale=true [\n  ${layers.join(',\n  ')}\n]\n`;
 	writeFileSync(resolve(outputDir, filename), vpl);
 }
@@ -97,8 +107,8 @@ export function generateVPL(outputDir: string, filename: string, options: VPLOpt
 	const allMetadata = getAllRegionMetadata();
 	const levelMin = debug ? 0 : 11;
 
-	for (const [id, meta] of allMetadata) {
-		if (meta.status !== 'released' || skipRegions.has(id)) continue;
+	for (const id of getStackOrder(allMetadata.keys())) {
+		if (allMetadata.get(id)!.status !== 'released' || skipRegions.has(id)) continue;
 		orthophotos.push(getRegionLayer(id, sftpUrl(getRegionPath(id)), levelMin, outputDir));
 	}
 

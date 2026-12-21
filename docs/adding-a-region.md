@@ -79,6 +79,10 @@ group: ({ x, y }) => blockId(x, y, 20), // 20 × 20 km, if x and y are in km
 - `priority` only works inside a group, because a group is drawn as a whole. Put images that overlap on purpose, such as an older one under a partly covered sheet, in the same group (see `src/regions/pl/`).
 - A group with a failed download stays open, and the next run completes it.
 
+### A region within another one
+
+A region can lie over another one with sharper imagery, such as `it/toscana` over `it`. Give it an ID that starts with the other's (`it/<name>`, see `src/regions/it/`): the VPL then draws it on top (`getStackOrder()` in `src/server/vpl.ts`), and task 3 of the outer region keeps its folders, which lie within the outer region's. Make everything outside its imagery transparent, not only beyond the country's border, or it covers the outer region there. `mask: true` still cuts it at the country's border.
+
 ### Standard Fetch Patterns
 
 Region fetch implementations should follow these patterns consistently:

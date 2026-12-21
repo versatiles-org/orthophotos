@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getAllRegionMetadata } from '../regions/index.ts';
-import { BLUEMARBLE_LEVELS, generateLocalVPL, generateVPL } from './vpl.ts';
+import { BLUEMARBLE_LEVELS, generateLocalVPL, generateVPL, getStackOrder } from './vpl.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const TEST_DIR = resolve(__dirname, '../../test-data/vpl');
@@ -120,9 +120,9 @@ test('generateLocalVPL - shows only the given containers, cut at the borders', (
 	const vpl = readFileSync(resolve(TEST_DIR, 'local.vpl'), 'utf-8');
 
 	expect(vpl).toContain(
-		'from_container filename="/data/li/result.versatiles" | raster_mask geojson="masks/li.geojson" buffer=30 | filter level_min=0,',
+		'from_container filename="/data/li/result.versatiles" | raster_mask geojson="masks/li.geojson" buffer=30 | filter level_min=0\n',
 	);
-	expect(vpl).toContain('from_container filename="/data/de/hamburg/result.versatiles" | filter level_min=0\n');
+	expect(vpl).toContain('from_container filename="/data/de/hamburg/result.versatiles" | filter level_min=0,');
 	expect(vpl).not.toContain('sftp://');
 	expect(vpl.match(/from_container/g)).toHaveLength(2);
 });
@@ -134,4 +134,16 @@ test('generateVPL - includes meta_update with attribution', () => {
 	expect(vpl).toContain('meta_update');
 	expect(vpl).toContain('attribution');
 	expect(vpl).toContain('VersaTiles');
+});
+
+test('getStackOrder - puts a region within another one on top of it', () => {
+	expect(getStackOrder(['it', 'de/berlin', 'it/toscana', 'at', 'it/bolzano_bozen', 'de', 'lu'])).toEqual([
+		'at',
+		'de/berlin',
+		'de',
+		'it/bolzano_bozen',
+		'it/toscana',
+		'it',
+		'lu',
+	]);
 });

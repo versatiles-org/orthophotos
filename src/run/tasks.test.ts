@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { requireSafeTasks, runTask, type TaskContext } from './tasks.ts';
+import { deleteRegionFolder, getNestedFolders, requireSafeTasks, runTask, type TaskContext } from './tasks.ts';
 import { safeRm } from '../lib/fs.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -119,4 +119,27 @@ test('runTask - task 1 (fetch) scans for .versatiles files and writes filelist',
 	} finally {
 		await cleanupTestTemp();
 	}
+});
+
+test('getNestedFolders - finds the folders of the regions within a region', () => {
+	expect(getNestedFolders('it', ['it', 'it/toscana', 'it/bolzano_bozen', 'lt', 'at'])).toEqual([
+		'toscana',
+		'bolzano_bozen',
+	]);
+	expect(getNestedFolders('it/toscana', ['it', 'it/toscana'])).toEqual([]);
+	expect(getNestedFolders('de', ['de/berlin', 'dk'])).toEqual(['berlin']);
+});
+
+test('deleteRegionFolder - keeps the folders of the regions within it', () => {
+	const dir = join(__dirname, '../../test-data/tasks-delete/it');
+	for (const sub of ['tiles', 'groups', 'toscana/tiles']) mkdirSync(join(dir, sub), { recursive: true });
+	writeFileSync(join(dir, 'result.versatiles'), 'x');
+	deleteRegionFolder(dir, ['toscana', 'bolzano_bozen']);
+	expect(
+		existsSync(join(dir, 'tiles')) || existsSync(join(dir, 'groups')) || existsSync(join(dir, 'result.versatiles')),
+	).toBe(false);
+	expect(existsSync(join(dir, 'toscana', 'tiles'))).toBe(true);
+	deleteRegionFolder(dir, []);
+	expect(existsSync(dir)).toBe(false);
+	safeRm(join(__dirname, '../../test-data/tasks-delete'));
 });

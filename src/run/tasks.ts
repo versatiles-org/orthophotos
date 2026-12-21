@@ -3,13 +3,13 @@
  * Task implementations for the pipeline (tasks 1-3).
  */
 
-import { existsSync, mkdirSync, renameSync } from 'node:fs';
-import { posix, resolve } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, renameSync } from 'node:fs';
+import { join, posix, resolve } from 'node:path';
 import { runSshCommand } from './commands.ts';
 import { runMosaicAssemble } from '../lib/index.ts';
 import { TASK_NUMBER_TO_NAME } from './tasks.constants.ts';
 import { safeRm } from '../lib/index.ts';
-import { getAllRegionMetadata, getRegionPipeline, suggestSimilarRegions } from '../regions/index.ts';
+import { getAllPipelineIds, getAllRegionMetadata, getRegionPipeline, suggestSimilarRegions } from '../regions/index.ts';
 import { expandRegionPattern } from './args.ts';
 import { getConfig, sftpUrl } from '../lib/index.ts';
 
@@ -162,12 +162,27 @@ async function mergeToRemote(filelistPath: string, regionName: string): Promise<
 	}
 }
 
+/** The names of the folders of the regions within `name`, such as `toscana` for `it/toscana` in `it`. */
+export function getNestedFolders(name: string, ids: string[]): string[] {
+	return [
+		...new Set(ids.filter((id) => id.startsWith(`${name}/`)).map((id) => id.slice(name.length + 1).split('/')[0])),
+	];
+}
+
+/** Deletes a region's folder, but not the folders of the regions within it, which lie inside it. */
+export function deleteRegionFolder(dir: string, nested: string[]): void {
+	if (nested.length === 0) return safeRm(dir);
+	if (!existsSync(dir)) return;
+	for (const entry of readdirSync(dir)) if (!nested.includes(entry)) safeRm(join(dir, entry));
+}
+
 /**
  * Task 3: Delete local data and temp directories for the region.
  */
 async function taskDelete(ctx: TaskContext): Promise<void> {
-	console.log(`  Deleting: ${ctx.dataDir}`);
-	safeRm(ctx.dataDir);
-	console.log(`  Deleting: ${ctx.tempDir}`);
-	safeRm(ctx.tempDir);
+	const nested = getNestedFolders(ctx.name, getAllPipelineIds());
+	console.log(`  Deleting: ${ctx.dataDir}${nested.length > 0 ? `, except ${nested.join(', ')}` : ''}`);
+	deleteRegionFolder(ctx.dataDir, nested);
+	console.log(`  Deleting: ${ctx.tempDir}${nested.length > 0 ? `, except ${nested.join(', ')}` : ''}`);
+	deleteRegionFolder(ctx.tempDir, nested);
 }

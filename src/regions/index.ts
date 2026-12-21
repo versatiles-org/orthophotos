@@ -23,6 +23,7 @@ import hr from './hr.ts';
 import hu from './hu.ts';
 import is from './is.ts';
 import it from './it.ts';
+import itRegions from './it/index.ts';
 import li from './li.ts';
 import lt from './lt.ts';
 import lu from './lu.ts';
@@ -56,6 +57,7 @@ const pipelines: RegionPipeline[] = [
 	hu,
 	is,
 	it,
+	...itRegions,
 	li,
 	lt,
 	lu,

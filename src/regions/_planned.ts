@@ -65,31 +65,8 @@ export default [
 			notes: [
 				"The region's own flight RER 2023/24, 20 cm, CC BY 4.0: https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/cartografia-di-base/immagini/layer-14",
 				'Only as WMS, no download: https://servizigis.regione.emilia-romagna.it/wms/rer2023_24_rgb (layer RER2023_24_RGB, with an alpha channel).',
-				'Covers about 11,500 km², half of the region, with gaps (December 2026). The flights of 2025/26 are meant to add the rest, so check again before implementing.',
+				'Covers about 11,500 km², half of the region, with gaps. The flight of 2025/26 (https://servizigis.regione.emilia-romagna.it/wms/rer2025_26_rgb, layer RER2025_26_RGB, also 20 cm) adds about 1,500 km² in the north-west and in the Apennines south of Forlì; together about 60 %, still without most of the Apennine ridge (December 2026). Check again for more of 2025/26 before implementing.',
 				'Flown with little foliage, so it looks different from the summer imagery of `it` around it.',
-			],
-		},
-	},
-	{
-		id: 'it/suedtirol',
-		metadata: {
-			status: 'planned',
-			notes: [
-				'Orthophoto 2023 of the whole province, 20 cm. The national catalogue names CC0 as licence, its description CC BY 4.0.',
-				'WMS and WMTS: https://geoservices.buergernetz.bz.it/mapproxy/ows (layer p_bz-Orthoimagery:Aerial-2023-RGB, at most 2000 × 2000 px). No download found.',
-				'It seems to be the same flight as in `it`, but twice as sharp (compared in Bozen, December 2026).',
-				'There is also a glacier orthophoto of 2023 (p_bz-Orthoimagery:Aerial-2023-Glaciers-RGB), and one of some municipalities of 2024 at up to 4 cm.',
-			],
-		},
-	},
-	{
-		id: 'it/toscana',
-		metadata: {
-			status: 'planned',
-			notes: [
-				'Regione Toscana owns several orthophotos of the whole region at 20 cm, CC BY 4.0: summer 2023 and winter 2024/25. The service also lists 2026, but a sample in Florence was empty (December 2026).',
-				'The GeoTIFFs are only sent on request by e-mail, so use the WMS: https://www502.regione.toscana.it/ows_ofc/com.rt.wms.RTmap/wms?map=owsofc_rt (layer rt_ofc.5k23.32bit, at most 5130 px wide).',
-				'The WMS prints the source as a line of text into the lower left corner of every image, within the first 30 px. Request a margin there and cut it off.',
 			],
 		},
 	},

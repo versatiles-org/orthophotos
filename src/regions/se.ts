@@ -23,8 +23,11 @@ const STAC_URL = 'https://api.lantmateriet.se/stac-bild/v1';
  */
 const NATIONAL_COLLECTION = /^orto-([a-x][246])-(\d{4})$/;
 
-/** A zoom-17 pixel is 0.49–0.68 m in Sweden: overviews up to this size are read instead of the full image. */
-const MAX_OVERVIEW_PIXEL_M = 0.65;
+/**
+ * A zoom-17 pixel (of 512-pixel tiles, 0.6 m in EPSG:3857) is 0.34 m on the ground at 55° N and 0.21 m at 69° N.
+ * Overviews up to the size in the south are read instead of the full image.
+ */
+const MAX_OVERVIEW_PIXEL_M = 0.34;
 
 /** Groups of 40 × 40 km, in metres of EPSG:3006: 256 images of 16 cm or 64 of 40 cm. */
 const GROUP_M = 40000;
@@ -196,8 +199,8 @@ export default defineTileRegion<SeItem, { tifPath: string }>({
 		status: 'scraping',
 		notes: [
 			'Lantmäteriet "Ortofoto Nedladdning": a STAC API at https://api.lantmateriet.se/stac-bild/v1 lists cloud-optimized GeoTIFFs in EPSG:3006 (SWEREF 99 TM), with red, green, blue and near-infrared. Searching is open; the files need the login of a Geotorget account that has ordered the product, free of charge (`lantmateriet_user` and `lantmateriet_password` in config.env).',
-			'Current national programme only: 16 cm in the south and along the coast every two years, read at the 64 cm overview, and 40 cm inland and in the mountains every three to six years. Per tile and area the newest year, newer drawn on top. Where nothing newer exists, older images of the programme at 25 or 50 cm fill in: 2,800 of 45,617 images are from 2008–2016 (December 2026).',
-			'Size: about 7 TB to download (the 40 cm files in full) and roughly 0.5–1 TB of tiles at zoom 17, estimated from samples (December 2026).',
+			'Current national programme only: 16 cm in the south and along the coast every two years, read at the 32 cm overview, and 40 cm inland and in the mountains every three to six years. Per tile and area the newest year, newer drawn on top. Where nothing newer exists, older images of the programme at 25 or 50 cm fill in: 2,800 of 45,617 images are from 2008–2016 (December 2026).',
+			'Size: about 11 TB to download, about 4 days with 4 downloads at a time, and roughly 0.5–1 TB of tiles at zoom 17, estimated from samples (December 2026).',
 			'Licence CC BY 4.0 per the product list ("Avgift: Nej, Juridisk prövning: Nej", December 2026). The order accepts the terms of use for free geodata products that contain personal data.',
 			'Downloads can be disturbed at certain times of day, per a notice on Geotorget (December 2026).',
 		],

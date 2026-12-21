@@ -2,9 +2,9 @@ import { describe, expect, test } from 'vitest';
 import { overviewFor, type SeTile, selectTiles, yearPriority } from './se.ts';
 
 describe('overviewFor', () => {
-	test('reads 16 cm at the 64 cm overview and 40 cm in full', () => {
-		expect(overviewFor(0.16)).toBe(1);
-		expect(overviewFor(0.25)).toBe(0);
+	test('reads 16 cm at the 32 cm overview, and 25 and 40 cm in full', () => {
+		expect(overviewFor(0.16)).toBe(0);
+		expect(overviewFor(0.25)).toBeUndefined();
 		expect(overviewFor(0.4)).toBeUndefined();
 	});
 });
@@ -30,7 +30,7 @@ describe('selectTiles', () => {
 			tile('orto-dsm-cog', 0),
 		]);
 		expect(items.map((i) => i.id)).toEqual(['2025_o2_t0']);
-		expect(items[0]).toMatchObject({ url: 'https://example.org/orto-o2-2025/0.tif', overview: 1, x: 0, y: 0 });
+		expect(items[0]).toMatchObject({ url: 'https://example.org/orto-o2-2025/0.tif', overview: 0, x: 0, y: 0 });
 	});
 
 	test('drops older images that newer ones of the same area cover', () => {
@@ -71,8 +71,8 @@ describe('selectTiles', () => {
 		const items = selectTiles([tile('orto-o2-2025', 0), tile('orto-p2-2024', 0), tile('orto-e4-2023', 2500, 0.4)]);
 		expect(items.map((i) => [i.id, i.overview])).toEqual([
 			['2023_e4_t2500', undefined],
-			['2024_p2_t0', 1],
-			['2025_o2_t0', 1],
+			['2024_p2_t0', 0],
+			['2025_o2_t0', 0],
 		]);
 	});
 });

@@ -1,5 +1,5 @@
 /**
- * Configures a new build server, with `setup.sh`: its `config.env`, and its access to the storage box.
+ * Configures a build server, with `setup.sh`: its `config.env`, and its access to the storage box.
  * The software has to be installed before, see `docs/build-servers.md`.
  */
 
@@ -54,7 +54,8 @@ function installKey({ host, port, keyFile }: SshConfig, publicKey: string): void
 }
 
 /**
- * Writes the `config.env` of a worker, unless it has one, and gives it access to the storage box.
+ * Writes the `config.env` of a worker, or adds the shared settings that its `config.env` lacks, and gives it access
+ * to the storage box. Settings it has already aren't changed.
  *
  * @param options.configFile - The local `config.env`, whose shared settings are copied.
  */
@@ -71,13 +72,19 @@ export async function setUpWorker(
 		inputs: { config: settings, known_hosts: knownHosts },
 		timeoutSeconds: 60,
 	});
-	const facts = new Map(output.split('\n').map((line) => line.split('\t') as [string, string]));
+	const lines = output.split('\n').map((line) => line.split('\t') as [string, string]);
+	const facts = new Map(lines);
+	const added = lines.filter(([fact]) => fact === 'added').map(([, name]) => name);
 
 	if (facts.get('config') === 'written') {
 		const names = [...settings.matchAll(/^\w+/gm)].map(([name]) => name);
 		console.log(`Wrote its config.env, with these settings from here: ${names.join(', ') || 'none'}`);
 	} else {
-		console.log('Kept the config.env it has already.');
+		console.log(
+			added.length > 0
+				? `Added these settings from here to its config.env: ${added.join(', ')}`
+				: 'Kept the config.env it has already: it has all settings from here.',
+		);
 	}
 	if (ssh && facts.get('login') === 'failed') {
 		installKey(ssh, facts.get('key') ?? '');

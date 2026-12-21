@@ -1,10 +1,11 @@
 #!/bin/sh
-# Configures a new server, for `./workers.sh setup`. Arguments: the folder of the checkout, the folders for
+# Configures a server, for `./workers.sh setup`. Arguments: the folder of the checkout, the folders for
 # `dir_data` and `dir_temp` (empty for the default), and the name of the storage box in `known_hosts`.
 # `input_config` and `input_known_hosts` print what comes from the local machine, see `runScript()` in `ssh.ts`.
 #
 # Output: one fact per line, fields separated by tabs.
 #   config  <written|kept>
+#   added   <name>           a shared setting that an existing config.env lacked, one line each
 #   login   <ok|failed>      whether the server can log in to the storage box
 #   key     <public key>
 
@@ -14,6 +15,22 @@ temp=${3:-$HOME/orthophotos-temp}
 umask 077
 
 if [ -e config.env ]; then
+	# Settings added locally since, such as a new login, are appended. Lines that are there stay as they are.
+	input_config >config.env.shared || refuse 'could not read the shared settings'
+	added=
+	while IFS= read -r line; do
+		name=${line%%=*}
+		grep -q "^$name=" config.env && continue
+		if [ -z "$added" ]; then
+			# A file that doesn't end with a line break would join the first line to its last.
+			[ -z "$(tail -c 1 config.env)" ] || echo >>config.env
+			printf '# Added by "./workers.sh setup"\n' >>config.env
+			added=1
+		fi
+		printf '%s\n' "$line" >>config.env || refuse 'could not add to config.env'
+		printf 'added\t%s\n' "$name"
+	done <config.env.shared
+	rm -f config.env.shared
 	printf 'config\tkept\n'
 else
 	mkdir -p "$data" "$temp" || refuse 'could not create the folders for dir_data and dir_temp'

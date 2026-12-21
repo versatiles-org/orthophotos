@@ -21,7 +21,7 @@ npm run status:fetch              # Probe new remote region files into data/regi
 ./workers.sh queue add|remove|retry <region> …  # Edit the queue of regions that all build servers share, see "Sharing the regions" in README.md
 ./workers.sh work <worker>        # Let an idle build server build the queue in tmux (runs ./work.sh there)
 ./workers.sh check [<worker> …]   # Look for missing tools and settings on the build servers (read-only)
-./workers.sh setup <worker>       # Configure a new build server: config.env and access to the storage box, see docs/build-servers.md
+./workers.sh setup <worker>       # Configure a build server: config.env (adds settings it lacks) and access to the storage box, see docs/build-servers.md
 ./workers.sh                      # Show what the build servers in config.env are doing (read-only, via SSH)
 npm run status:build              # Scan regions, validate status, export JSON
 npm run build:country-masks       # Build data/masks/ from OSM country borders, see docs/country-masks.md

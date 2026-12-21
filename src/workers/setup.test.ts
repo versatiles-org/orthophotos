@@ -76,10 +76,19 @@ describe('setup.sh', () => {
 		expect(readFileSync(join(home, '.ssh', 'known_hosts'), 'utf-8')).toBe('[box]:23 ssh-ed25519 AAAA\n');
 	});
 
-	it('keeps an existing config.env and key', () => {
+	it('keeps an existing config.env and key, and adds the settings it lacks', () => {
 		const first = run('', '', '');
-		writeFileSync(join(dir, 'config.env'), 'ssh_host=other\nssh_id=~/.ssh/id_ed25519\n');
+		writeFileSync(join(dir, 'config.env'), 'ssh_host=other\n#password=old\nssh_id=~/.ssh/id_ed25519');
+		expect(run('', '', '')).toBe(first.replace('config\twritten', 'added\tpassword\nconfig\tkept'));
+		const file = join(dir, 'config.env');
+		expect(parseEnv(readFileSync(file, 'utf-8'))).toEqual({
+			ssh_host: 'other',
+			ssh_id: '~/.ssh/id_ed25519',
+			password: 'a #b$c"d',
+		});
+		expect(statSync(file).mode & 0o777).toBe(0o600);
+		expect(existsSync(join(dir, 'config.env.shared'))).toBe(false);
+		// Nothing is added twice.
 		expect(run('', '', '')).toBe(first.replace('written', 'kept'));
-		expect(readFileSync(join(dir, 'config.env'), 'utf-8')).toContain('ssh_host=other');
 	});
 });

@@ -154,7 +154,7 @@ The queue is in the folder `.queue` next to the region files on the storage box.
 Any Linux server you can reach with SSH can be a worker. [docs/build-servers.md](docs/build-servers.md) lists what it needs and how to install the software. Then add it to `workers` in your local `config.env` and configure it:
 
 ```bash
-./workers.sh setup worker-3    # write its config.env, and give it access to the storage box
+./workers.sh setup worker-3    # write its config.env (or add new settings to it), and give it access to the storage box
 ./workers.sh check worker-3    # look for missing tools and settings, at any time
 ```
 

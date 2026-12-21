@@ -76,7 +76,7 @@ The VersaTiles team has a script for these steps on its own Hetzner servers, in 
    ./workers.sh setup worker-3 --data /mnt/volume/orthophotos    # … or on a volume
    ```
 
-   `setup` writes the server's `config.env`, which only its user can read, with all settings and logins from yours, except for the folders, the SSH key and `workers`. A `config.env` that's already there isn't changed. It also creates an SSH key if there is none, and adds it to the storage. That only works with a Hetzner storage box. For any other server it prints the key: add it to `~/.ssh/authorized_keys` there, and run `setup` again.
+   `setup` writes the server's `config.env`, which only its user can read, with all settings and logins from yours, except for the folders, the SSH key and `workers`. To a `config.env` that's already there, it only adds the settings and logins that it lacks, such as one added to yours later; the lines it has stay as they are, so run `setup` again after adding a login. It also creates an SSH key if there is none, and adds it to the storage. That only works with a Hetzner storage box. For any other server it prints the key: add it to `~/.ssh/authorized_keys` there, and run `setup` again.
 
 4. At the end, `setup` runs `./workers.sh check`, which looks for missing tools, folders and settings, tests the login to the storage, and warns if `versatiles` lacks a fix this pipeline needs. It changes nothing, so you can run it any time, also on busy servers. `./workers.sh run` runs it too, and refuses to start a build if something is missing.
 

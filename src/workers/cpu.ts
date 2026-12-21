@@ -56,12 +56,14 @@ function average(values: number[]): number | undefined {
 	return values.length > 0 ? values.reduce((sum, value) => sum + value, 0) / values.length : undefined;
 }
 
-/**
- * A bar per column, and the newest measured one as a number: `▁▁▃▇▇▇▇▇▇▇▇▅  71 %`. The newest column can be
- * empty, as Hetzner reports with a delay.
- */
+/** The newest measured column. The newest column itself can be empty, as Hetzner reports with a delay. */
+export function getLatestCpu(usage: CpuUsage | undefined): number | undefined {
+	return [...(usage ?? [])].reverse().find((value) => value !== undefined);
+}
+
+/** A bar per column, and the newest measured one as a number: `▁▁▃▇▇▇▇▇▇▇▇▅  71 %`. */
 export function formatCpu(usage: CpuUsage | undefined): string {
-	const latest = [...(usage ?? [])].reverse().find((value) => value !== undefined);
+	const latest = getLatestCpu(usage);
 	if (!usage || latest === undefined) return '–';
 	const bars = usage.map((value) => {
 		if (value === undefined) return NO_DATA;

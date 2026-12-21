@@ -3,9 +3,11 @@
  */
 
 import { formatBytes } from '../lib/index.ts';
-import { type CpuUsage, formatCpu } from './cpu.ts';
+import { MAX_CPU } from '../queue/capacity.ts';
+import { type CpuUsage, formatCpu, getLatestCpu } from './cpu.ts';
 import type { Disk } from './disk.ts';
 import type { Build } from './report.ts';
+import { noPaint, type Paint, type Tone } from './style.ts';
 
 export interface WorkerReport {
 	/** Short name of the worker. */
@@ -42,21 +44,33 @@ function formatShort(value: number): string {
 	return value < 9.95 ? value.toFixed(1) : String(Math.round(value));
 }
 
-function describeRegions(build: Build): string {
-	const parts: string[] = [];
-	if (build.waiting > 0) parts.push(`${build.waiting} more region${build.waiting === 1 ? '' : 's'}`);
-	if (build.failed.length > 0) parts.push(`failed: ${build.failed.join(', ')}`);
-	return parts.join('; ') || '–';
+/** A cell of the table. With a tone, its text from `from` on is coloured. */
+interface Cell {
+	text: string;
+	tone?: Tone;
+	from?: number;
 }
 
-function describeFinish(build: Build, now: number): string {
-	if (build.state !== 'running') return `${build.state} ${build.endedAt ? formatTime(build.endedAt) : ''}`.trim();
-	const parts: string[] = [];
-	if (build.finishesAt) parts.push(formatTime(build.finishesAt));
+const isProblem = (build: Build) => build.state === 'failed' || build.state === 'crashed';
+
+/** The region, and how many regions of its build come after it: `fr/bretagne +5`. */
+function describeRegion(build: Build): Cell {
+	const more = build.state === 'running' && build.waiting > 0 ? ` +${build.waiting}` : '';
+	return { text: (build.region ?? '?') + more, tone: isProblem(build) ? 'problem' : undefined };
+}
+
+function describeFinish(build: Build, now: number): Cell {
+	if (build.state !== 'running') {
+		const text = `${build.state} ${build.endedAt ? formatTime(build.endedAt) : ''}`.trim();
+		return { text, tone: isProblem(build) ? 'problem' : undefined };
+	}
+	const time = build.finishesAt ? formatTime(build.finishesAt) : undefined;
 	// Only tasks with a progress can fall silent: merging alone may take hours.
 	const silence = build.progress !== undefined && build.progressAt ? now - build.progressAt : 0;
-	if (silence > SILENT_MS) parts.push(`nothing done for ${formatDuration(silence)}`);
-	return parts.join(', ') || '?';
+	if (silence <= SILENT_MS) return { text: time ?? '?' };
+	const stalled = `nothing done for ${formatDuration(silence)}`;
+	const prefix = time ? `${time}, ` : '';
+	return { text: prefix + stalled, tone: 'notice', from: prefix.length };
 }
 
 function describeTimeLeft({ state, finishesAt, isRough }: Build, now: number): string {
@@ -64,16 +78,22 @@ function describeTimeLeft({ state, finishesAt, isRough }: Build, now: number): s
 	return (isRough ? '~' : '') + formatDuration(finishesAt - now);
 }
 
-function describeBuild(build: Build, now: number): string[] {
+function describeBuild(build: Build, now: number): Cell[] {
 	const progress = build.progress === undefined ? '–' : `${Math.floor(build.progress * 100)} %`;
 	return [
-		build.region ?? '?',
-		build.task ?? '–',
-		progress,
-		describeTimeLeft(build, now),
+		describeRegion(build),
+		{ text: build.task ?? '–' },
+		{ text: progress },
+		{ text: describeTimeLeft(build, now) },
 		describeFinish(build, now),
-		describeRegions(build),
 	];
+}
+
+/** The regions of a build of several that failed, as builds of their own. */
+function getFailedRegions(build: Build): Build[] {
+	return build.failed
+		.filter((region) => region !== build.region)
+		.map((region) => ({ state: 'failed', region, waiting: 0, failed: [] }));
 }
 
 /** When a build finishes its task. Those without an estimate come later, and those that have ended last. */
@@ -83,35 +103,68 @@ function getSortKey(build: Build | undefined): number {
 }
 
 /** Free disk space, marked if there is a warning about it. */
-function describeDisk(disk: Disk | undefined): string {
-	if (!disk) return '–';
-	return formatBytes(disk.free) + (disk.warnings.length > 0 ? ' !' : '');
+function describeDisk(disk: Disk | undefined): Cell {
+	if (!disk) return { text: '–' };
+	if (disk.warnings.length === 0) return { text: formatBytes(disk.free) };
+	return { text: `${formatBytes(disk.free)} !`, tone: 'problem' };
+}
+
+/** The CPU usage, with the number marked if the worker builds something but has room for more. */
+function describeCpu(usage: CpuUsage | undefined, isBuilding: boolean): Cell {
+	const text = formatCpu(usage);
+	const latest = getLatestCpu(usage);
+	if (!isBuilding || latest === undefined || latest >= MAX_CPU) return { text };
+	return { text, tone: 'notice', from: (usage?.length ?? 0) + 1 };
+}
+
+export interface TableOptions {
+	/** CPU usage by the name of the worker. Without any, the column is left out. */
+	cpu?: Map<string, CpuUsage>;
+	paint?: Paint;
+	/** Whether the queue has regions that no worker has taken yet: then an idle worker is marked. */
+	queueWaiting?: boolean;
 }
 
 /**
  * One row per build, the next one to finish first, then those without an estimate, then workers without a
- * running build.
- *
- * @param cpu - CPU usage by the name of the worker. Without any, the column is left out.
+ * running build, and builds that failed or crashed.
  */
-export function formatTable(reports: WorkerReport[], now: number, cpu = new Map<string, CpuUsage>()): string {
+export function formatTable(
+	reports: WorkerReport[],
+	now: number,
+	{ cpu = new Map(), paint = noPaint, queueWaiting = false }: TableOptions = {},
+): string {
 	const hasCpu = cpu.size > 0;
 	const server = ['WORKER', ...(hasCpu ? ['CPU'] : []), 'FREE'];
-	const rows = [[...server, 'REGION', 'TASK', 'DONE', 'LEFT', 'ENDS', 'THEN']];
+	const rows: Cell[][] = [[...server, 'REGION', 'TASK', 'DONE', 'LEFT', 'ENDS'].map((text) => ({ text }))];
 	const entries = reports
-		.flatMap((report) => (report.builds.length > 0 ? report.builds : [undefined]).map((build) => ({ report, build })))
+		.flatMap((report) => {
+			const builds = report.builds.flatMap((build) => [build, ...getFailedRegions(build)]);
+			return (builds.length > 0 ? builds : [undefined]).map((build) => ({ report, build }));
+		})
 		.sort((a, b) => getSortKey(a.build) - getSortKey(b.build));
 	for (const { report, build } of entries) {
 		const { name, disk, error } = report;
-		const start = [name, ...(hasCpu ? [formatCpu(cpu.get(name))] : []), describeDisk(disk)];
-		rows.push([...start, ...(build ? describeBuild(build, now) : [error ?? 'idle'])]);
+		const isBuilding = report.builds.some((b) => b.state === 'running');
+		const start = [{ text: name }, ...(hasCpu ? [describeCpu(cpu.get(name), isBuilding)] : []), describeDisk(disk)];
+		const message: Cell = error
+			? { text: error, tone: 'problem' }
+			: { text: 'idle', tone: queueWaiting ? 'notice' : undefined };
+		rows.push([...start, ...(build ? describeBuild(build, now) : [message])]);
 	}
 	// A message instead of a build spans the other columns, so it doesn't make the region column wider.
-	const isMessage = (row: string[], column: number) => column >= server.length && row.length < rows[0].length;
+	const isMessage = (row: Cell[], column: number) => column >= server.length && row.length < rows[0].length;
 	const widths = rows[0].map((_, column) =>
-		Math.max(...rows.filter((row) => !isMessage(row, column)).map((row) => row[column].length)),
+		Math.max(...rows.filter((row) => !isMessage(row, column)).map((row) => row[column].text.length)),
 	);
-	const pad = (row: string[]): string[] =>
-		row.map((cell, column) => (isMessage(row, column) ? cell : cell.padEnd(widths[column])));
-	return rows.map((row) => pad(row).join('  ').trimEnd()).join('\n');
+	// The widths come from the text alone: colours would count as characters.
+	const format = (cell: Cell, width: number | undefined): string => {
+		const padding = ' '.repeat(Math.max(0, (width ?? 0) - cell.text.length));
+		if (!cell.tone) return cell.text + padding;
+		const from = cell.from ?? 0;
+		return cell.text.slice(0, from) + paint(cell.text.slice(from), cell.tone) + padding;
+	};
+	const formatRow = (row: Cell[]) =>
+		row.map((cell, column) => format(cell, isMessage(row, column) ? undefined : widths[column]));
+	return rows.map((row) => formatRow(row).join('  ').trimEnd()).join('\n');
 }

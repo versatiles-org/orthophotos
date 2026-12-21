@@ -22,6 +22,7 @@ describe('parseProbe', () => {
 				waiting: 2,
 				failed: [],
 				remaining: ['fr/x'],
+				startedAt: 1,
 			},
 		]);
 	});
@@ -49,6 +50,30 @@ describe('parseProbe', () => {
 		const running = ['status', '3', status({ region: 'new' })];
 		expect(parse(old, last, running, ['process', '3', 'new 1']).map((b) => b.region)).toEqual(['new']);
 		expect(parse()).toEqual([]);
+	});
+
+	it('also shows builds that failed or crashed in the last day, until their region is built again', () => {
+		const ms = NOW * 1000;
+		const failed = ['status', '1', status({ state: 'failed', region: 'si', startedAt: ms - 9e6, updatedAt: ms - 6e6 })];
+		const crashed = ['status', '2', status({ region: 'hr', startedAt: ms - 9e6, updatedAt: ms - 1e6 })];
+		const old = ['status', '3', status({ state: 'failed', region: 'al', updatedAt: ms - 2 * 86_400_000 })];
+		const running = [
+			['status', '4', status({ region: 'bg', startedAt: ms - 5e6 })],
+			['process', '4', 'bg all'],
+		];
+		expect(parse(failed, crashed, old, ...running).map((b) => `${b.region} ${b.state}`)).toEqual([
+			'bg running',
+			'si failed',
+			'hr crashed',
+		]);
+		const again = [
+			['status', '5', status({ region: 'si', startedAt: ms - 1e6 })],
+			['process', '5', 'si all'],
+		];
+		expect(parse(failed, ...running, ...again).map((b) => `${b.region} ${b.state}`)).toEqual([
+			'bg running',
+			'si running',
+		]);
 	});
 
 	it('estimates a build without status from its files', () => {

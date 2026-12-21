@@ -55,12 +55,13 @@ describe('formatTable', () => {
 			NOW,
 		);
 		expect(table.split('\n')).toEqual([
-			'WORKER  FREE      REGION       TASK   DONE  LEFT  ENDS                   THEN',
-			'b       3.0 TB    ee           fetch  10 %  ~30m  12-20 12:30            –',
-			'a       171 GB !  fr/bretagne  fetch  64 %  1.0h  12-20 13:00            5 more regions; failed: fr/corse',
-			'c       –         hr           fetch  30 %  –     nothing done for 2.0h  –',
-			'd       –         li           merge  –     –     ?                      1 more region',
-			'e       –         ro           fetch  –     –     crashed 12-20 12:00    –',
+			'WORKER  FREE      REGION          TASK   DONE  LEFT  ENDS',
+			'b       3.0 TB    ee              fetch  10 %  ~30m  12-20 12:30',
+			'a       171 GB !  fr/bretagne +5  fetch  64 %  1.0h  12-20 13:00',
+			'c       –         hr              fetch  30 %  –     nothing done for 2.0h',
+			'd       –         li +1           merge  –     –     ?',
+			'a       171 GB !  fr/corse        –      –     –     failed',
+			'e       –         ro              fetch  –     –     crashed 12-20 12:00',
 			'f       50 GB     idle',
 			'g       –         not reachable: a long message that must not widen the columns',
 		]);
@@ -71,10 +72,34 @@ describe('formatTable', () => {
 			{ name: 'a', builds: [build({ region: 'ee' })] },
 			{ name: 'b', builds: [] },
 		];
-		expect(formatTable(reports, NOW, new Map([['a', [0, 0.5, 1]]])).split('\n')).toEqual([
-			'WORKER  CPU        FREE  REGION  TASK  DONE  LEFT  ENDS  THEN',
-			'a       ▁▄▇ 100 %  –     ee      –     –     –     ?     –',
+		expect(formatTable(reports, NOW, { cpu: new Map([['a', [0, 0.5, 1]]]) }).split('\n')).toEqual([
+			'WORKER  CPU        FREE  REGION  TASK  DONE  LEFT  ENDS',
+			'a       ▁▄▇ 100 %  –     ee      –     –     –     ?',
 			'b       –          –     idle',
+		]);
+	});
+
+	it('marks problems and unused capacity, and keeps the columns aligned', () => {
+		const paint = (text: string, tone: string) => `<${tone[0]}>${text}</>`;
+		const reports = [
+			{ name: 'a', builds: [build({ region: 'ee', finishesAt: NOW + HOUR })], disk: { free: 5e9, warnings: ['full'] } },
+			{ name: 'b', builds: [build({ state: 'failed', region: 'si', endedAt: NOW })] },
+			{ name: 'c', builds: [build({ region: 'hr', progress: 0.3, progressAt: NOW - 2 * HOUR })] },
+			{ name: 'd', builds: [] },
+			{ name: 'e', builds: [], error: 'not reachable' },
+		];
+		const cpu = new Map([
+			['a', [0.9, 0.2]],
+			['c', [0.9, 0.8]],
+			['d', [0.1, 0.1]],
+		]);
+		expect(formatTable(reports, NOW, { cpu, paint, queueWaiting: true }).split('\n')).toEqual([
+			'WORKER  CPU       FREE    REGION  TASK  DONE  LEFT  ENDS',
+			'a       ▇▂ <n> 20 %</>  <p>5 GB !</>  ee      –     –     1.0h  12-20 13:00',
+			'c       ▇▆  80 %  –       hr      –     30 %  –     <n>nothing done for 2.0h</>',
+			'b       –         –       <p>si</>      –     –     –     <p>failed 12-20 12:00</>',
+			'd       ▁▁  10 %  –       <n>idle</>',
+			'e       –         –       <p>not reachable</>',
 		]);
 	});
 
@@ -84,7 +109,7 @@ describe('formatTable', () => {
 			{ name: 'long-name', builds: [], error: 'not reachable' },
 		];
 		expect(formatTable(reports, NOW).split('\n').slice(1)).toEqual([
-			'a          –     ee      –     –     –     ?     –',
+			'a          –     ee      –     –     –     ?',
 			'long-name  –     not reachable',
 		]);
 	});

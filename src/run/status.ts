@@ -4,13 +4,27 @@
  * A build must never stop because of its status file, so errors while writing it are only reported once.
  */
 
-import { mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { safeRm, setProgressListener } from '../lib/index.ts';
 import { TASK_NUMBER_TO_NAME } from './tasks.constants.ts';
 
 /** Folder of the status files in `dir_data`. `src/workers/probe.sh` reads it, too. */
 export const STATUS_DIR = '.status';
+
+/** A failed or crashed build stays visible this long, even after other builds have started. */
+export const KEEP_PROBLEMS_MS = 24 * 60 * 60 * 1000;
+
+/** Whether the status of an ended process shows a problem that happened less than `KEEP_PROBLEMS_MS` ago. */
+export function isRecentProblem(json: string, now: number): boolean {
+	try {
+		const { state, updatedAt } = JSON.parse(json) as Partial<RunStatus>;
+		// A process that's gone but says `running` has crashed.
+		return (state === 'failed' || state === 'running') && now - (updatedAt ?? 0) < KEEP_PROBLEMS_MS;
+	} catch {
+		return false;
+	}
+}
 
 /** Progress is saved at most this often. */
 const SAVE_INTERVAL_MS = 10_000;
@@ -58,7 +72,7 @@ function isAlive(pid: number): boolean {
 
 /**
  * Starts reporting this process. Removes the status files of earlier runs that have ended, so the
- * result of the last run stays visible until the next one starts.
+ * result of the last run stays visible until the next one starts; failed and crashed ones stay a day.
  */
 export function startRunReport(dirData: string): RunReporter {
 	const dir = join(dirData, STATUS_DIR);
@@ -88,7 +102,9 @@ export function startRunReport(dirData: string): RunReporter {
 		mkdirSync(dir, { recursive: true });
 		for (const file of readdirSync(dir)) {
 			const pid = Number(/^(\d+)\.json(\.tmp)?$/.exec(file)?.[1]);
-			if (pid && !isAlive(pid)) safeRm(join(dir, file));
+			if (!pid || isAlive(pid)) continue;
+			const path = join(dir, file);
+			if (file.endsWith('.tmp') || !isRecentProblem(readFileSync(path, 'utf-8'), Date.now())) safeRm(path);
 		}
 	});
 	save();

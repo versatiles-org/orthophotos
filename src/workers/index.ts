@@ -22,6 +22,7 @@ export { getCpuReport } from './cpu.ts';
 export { setUpWorker } from './setup.ts';
 export { getWorkerName, runScript } from './ssh.ts';
 export { formatTable, type WorkerReport } from './table.ts';
+export { getPaint, paintLine } from './style.ts';
 
 /** Finds a worker by its short name or its address. */
 export function findWorker(workers: WorkerConfig[], name: string): WorkerConfig {

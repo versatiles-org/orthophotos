@@ -2,7 +2,7 @@
  * Evaluates the output of `probe.sh`: what every build on a worker is doing.
  */
 
-import type { RunStatus } from '../run/index.ts';
+import { KEEP_PROBLEMS_MS, type RunStatus } from '../run/status.ts';
 
 export interface Build {
 	/** `crashed`: the process is gone, but its status still says it's running. */
@@ -20,6 +20,8 @@ export interface Build {
 	progressAt?: number;
 	/** When the build ended, or last saved its status if it crashed. */
 	endedAt?: number;
+	/** When the build started, if it saves its status. */
+	startedAt?: number;
 	/** Number of regions after this one. */
 	waiting: number;
 	/** IDs of the regions a running build still works on, including this one. */
@@ -55,10 +57,19 @@ export function parseProbe(output: string, expandPattern: ExpandPattern): Build[
 		builds.push(build);
 	}
 
-	// Ended builds only matter while nothing else is running.
+	// Of the ended builds, those that failed or crashed recently, unless their region was started again later.
+	const isLater = (other: Build, build: Build) =>
+		other.state === 'running' || (other.startedAt ?? 0) > (build.startedAt ?? 0);
+	const problems = builds.filter(
+		(build) =>
+			(build.state === 'failed' || build.state === 'crashed') &&
+			now - (build.endedAt ?? 0) < KEEP_PROBLEMS_MS &&
+			!builds.some((other) => other !== build && other.region === build.region && isLater(other, build)),
+	);
 	const active = builds.filter((build) => build.state === 'running');
-	if (active.length > 0) return active;
-	return builds.sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0)).slice(0, 1);
+	// Otherwise, ended builds only matter while nothing else is running.
+	const last = active.length > 0 ? [] : builds.sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0)).slice(0, 1);
+	return [...new Set([...active, ...last, ...problems])];
 }
 
 /** The regions of a build from the running one on; all of them if it isn't known which one is running. */
@@ -80,8 +91,8 @@ function fromStatus(status: RunStatus, isRunning: boolean): Build {
 		waiting,
 		failed,
 	};
-	if (state === 'running') return { ...build, finishesAt, progressAt };
-	return { ...build, endedAt: status.updatedAt };
+	if (state === 'running') return { ...build, finishesAt, progressAt, startedAt: status.startedAt };
+	return { ...build, endedAt: status.updatedAt, startedAt: status.startedAt };
 }
 
 /** A build that was started before status files existed: only its arguments and its files are known. */

@@ -20,6 +20,7 @@ import {
 	formatCheck,
 	formatTable,
 	getCpuReport,
+	getPaint,
 	getWorkerName,
 	getWorkerReports,
 	parseCommand,
@@ -28,6 +29,7 @@ import {
 	setUpWorker,
 	updateWorker,
 	type UpdateResult,
+	paintLine,
 	USAGE,
 	type WorkerReport,
 } from './workers/index.ts';
@@ -37,18 +39,32 @@ const regionIds = [...getAllRegionMetadata().keys()];
 
 async function showStatus(): Promise<void> {
 	const now = Date.now();
-	const [reports, cpu] = await Promise.all([getWorkerReports(workers, regionIds), getCpuReport(workers, now)]);
-	console.log(formatTable(reports, now, cpu.usage));
-	const warnings = reports.flatMap(({ name, disk }) => (disk?.warnings ?? []).map((text) => `! ${name}: ${text}`));
-	if (cpu.error !== undefined) warnings.push(`! Could not get the CPU usage: ${cpu.error}`);
-	if (warnings.length > 0) console.log(`\n${warnings.join('\n')}`);
-	if (ssh) {
+	const paint = getPaint();
+	const readQueue = async () => {
+		if (!ssh) return undefined;
 		try {
-			showQueue(getQueue().read(), await listFinishedRegions(), reports);
+			return { state: getQueue().read(), finished: await listFinishedRegions() };
 		} catch (err) {
-			console.log(`\n! Could not read the queue: ${err instanceof Error ? err.message : String(err)}`);
+			return { error: err instanceof Error ? err.message : String(err) };
 		}
-	}
+	};
+	const [reports, cpu, queue] = await Promise.all([
+		getWorkerReports(workers, regionIds),
+		getCpuReport(workers, now),
+		readQueue(),
+	]);
+	const queueWaiting =
+		queue?.state !== undefined &&
+		queue.state.entries.some(
+			({ region }) => !queue.finished.has(region) && !queue.state.taken.has(region) && !queue.state.failed.has(region),
+		);
+	console.log(formatTable(reports, now, { cpu: cpu.usage, paint, queueWaiting }));
+	const warnings = reports.flatMap(({ name, disk }) => (disk?.warnings ?? []).map((text) => `! ${name}: ${text}`));
+	if (warnings.length > 0) console.log(`\n${warnings.map((line) => paintLine(line, paint)).join('\n')}`);
+	// Only the column is missing then.
+	if (cpu.error !== undefined) console.log(`\n${paint(`Could not get the CPU usage: ${cpu.error}`, 'notice')}`);
+	if (queue?.state) showQueue(queue.state, queue.finished, reports, paint);
+	else if (queue?.error) console.log(`\n${paint(`! Could not read the queue: ${queue.error}`, 'problem')}`);
 	if (reports.some(({ builds }) => builds.some((build) => build.isRough))) {
 		console.log(
 			'\n~ Estimated from the files on the server, because the build started before it could report its progress.',
@@ -196,7 +212,7 @@ async function changeQueue(action: 'remove' | 'retry', patterns: string[], anywh
 	showQueue(queue.read(), finished, reports);
 }
 
-function showQueue(state: QueueState, finished: Set<string>, reports: WorkerReport[]): void {
+function showQueue(state: QueueState, finished: Set<string>, reports: WorkerReport[], paint = getPaint()): void {
 	const asked = reports.filter(({ error }) => error === undefined);
 	const building = new Map(
 		asked.flatMap(({ name, builds }) =>
@@ -204,7 +220,7 @@ function showQueue(state: QueueState, finished: Set<string>, reports: WorkerRepo
 		),
 	);
 	const lines = describeQueue(state, finished, building, new Set(asked.map(({ name }) => name)));
-	if (lines.length > 0) console.log(`\n${lines.join('\n')}`);
+	if (lines.length > 0) console.log(`\n${lines.map((line) => paintLine(line, paint)).join('\n')}`);
 }
 
 async function main(): Promise<void> {

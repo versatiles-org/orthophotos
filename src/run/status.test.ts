@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createProgress, safeRm, setProgressListener } from '../lib/index.ts';
-import { startRunReport, STATUS_DIR, type RunStatus } from './status.ts';
+import { isRecentProblem, KEEP_PROBLEMS_MS, startRunReport, STATUS_DIR, type RunStatus } from './status.ts';
 
 describe('startRunReport', () => {
 	let dirData: string;
@@ -53,8 +53,22 @@ describe('startRunReport', () => {
 		// 2^22 is above the highest process ID of Linux and macOS.
 		writeFileSync(join(dir, '4194305.json'), '{}');
 		writeFileSync(join(dir, `${process.ppid}.json`), '{}');
+		// A failure stays for a day.
+		writeFileSync(join(dir, '4194306.json'), JSON.stringify({ state: 'failed', updatedAt: Date.now() }));
 		startRunReport(dirData);
-		expect(readdirSync(dir).sort()).toEqual([`${process.pid}.json`, `${process.ppid}.json`].sort());
+		const files = [`${process.pid}.json`, `${process.ppid}.json`, '4194306.json'];
+		expect(readdirSync(dir).sort()).toEqual(files.sort());
+	});
+
+	it('keeps failed and crashed builds for a day', () => {
+		const now = Date.now();
+		const status = (state: string, age: number) => JSON.stringify({ state, updatedAt: now - age });
+		expect(isRecentProblem(status('failed', 1000), now)).toBe(true);
+		expect(isRecentProblem(status('running', 1000), now)).toBe(true);
+		expect(isRecentProblem(status('failed', KEEP_PROBLEMS_MS + 1), now)).toBe(false);
+		expect(isRecentProblem(status('finished', 1000), now)).toBe(false);
+		expect(isRecentProblem(status('stopped', 1000), now)).toBe(false);
+		expect(isRecentProblem('{', now)).toBe(false);
 	});
 
 	it('only warns once if the status cannot be saved', () => {

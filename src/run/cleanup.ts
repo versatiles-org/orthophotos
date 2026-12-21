@@ -20,11 +20,14 @@ export function findBuilds(processes: string): number[] {
 		.map((match) => Number(match[1]));
 }
 
-/** The regions or patterns that the builds in the output of `ps -axo pid=,args=` were started with. */
+/**
+ * The regions or patterns that the builds in the output of `ps -axo pid=,args=` were started with, also by
+ * `work.ts --region` before it starts `run.ts`.
+ */
 export function findBuildRegions(processes: string): string[] {
 	return processes
 		.split('\n')
-		.map((line) => /^\s*\d+\s+(?:\S*\/)?node\s(?:.*\s)?src\/run\.ts\s+(\S+)/.exec(line))
+		.map((line) => /^\s*\d+\s+(?:\S*\/)?node\s(?:.*\s)?src\/(?:run\.ts|work\.ts --region)\s+(\S+)/.exec(line))
 		.filter((match) => match !== null)
 		.map((match) => match[1]);
 }

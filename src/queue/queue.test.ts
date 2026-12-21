@@ -198,6 +198,15 @@ describe('chooseRegion', () => {
 		expect(choose({ list: 'x1, x2', taken: new Map([['x2', 'a']]) }, {}).region).toBe('x2');
 	});
 
+	it('builds one region at a time that sizes itself to the memory', () => {
+		const options = { memoryBusy: true, needsMemory: (id: string) => id.startsWith('fr/') };
+		expect(choose({ list: 'fr/corse, x' }, options)).toEqual({
+			region: 'x',
+			leftOut: ['fr/corse: another build here needs much memory'],
+		});
+		expect(choose({ list: 'fr/corse, x' }, { ...options, memoryBusy: false }).region).toBe('fr/corse');
+	});
+
 	it('leaves out its own region while a ./run.sh here builds it', () => {
 		const values = { list: 'x1, x2', taken: new Map([['x1', 'a']]) };
 		expect(choose(values, { buildingHere: new Set(['x1']) })).toEqual({

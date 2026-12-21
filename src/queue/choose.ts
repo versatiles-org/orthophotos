@@ -52,6 +52,10 @@ export interface ChooseOptions {
 	 * reserved by the worker, so it would otherwise take them as its own and build them twice.
 	 */
 	buildingHere?: Set<string>;
+	/** Whether a build here sizes itself to the memory of the machine, see `RegionPipeline.memoryGB`. */
+	memoryBusy?: boolean;
+	/** Whether the region sizes itself to the memory of the machine. */
+	needsMemory?: (region: string) => boolean;
 	/** Whether the worker has tiles of the region from a stopped build. */
 	hasTiles: (region: string) => boolean;
 	getSpace: (region: string) => number | undefined;
@@ -64,7 +68,7 @@ export interface ChooseOptions {
  */
 export function chooseRegion(
 	{ entries, taken, failed }: QueueState,
-	{ worker, finished, free, hasTiles, getSpace, buildingHere }: ChooseOptions,
+	{ worker, finished, free, hasTiles, getSpace, buildingHere, memoryBusy, needsMemory }: ChooseOptions,
 ): { region?: string; leftOut: string[] } {
 	const open = entries.filter(({ region }) => !finished.has(region));
 	const isMine = ({ region }: { region: string }) => taken.get(region) === worker && !failed.has(region);
@@ -82,6 +86,8 @@ export function chooseRegion(
 		if (on !== undefined && on !== worker) return `only for ${on}`;
 		if (taken.has(region))
 			return taken.get(region) === worker ? undefined : `taken by ${taken.get(region) ?? 'a worker'}`;
+		// Each would take as much of it as it can.
+		if (memoryBusy && needsMemory?.(region)) return 'another build here needs much memory';
 		// Its tiles take up part of the space already, and it did fit when it was started.
 		if (hasTiles(region)) return undefined;
 		const space = getSpace(region);

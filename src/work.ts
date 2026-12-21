@@ -2,17 +2,34 @@
 
 /**
  * Builds the next region of the queue that fits on this machine. `./work.sh` calls it again for every region.
+ * While it builds, it starts more regions in tmux windows of their own as long as the machine has room for
+ * them, see `queue/capacity.ts`. With `--region <id>`, it builds only that one: that's how they run.
  *
  * Exit codes: 0 to go on with the next region, 130 if the build was stopped, 1 if there is nothing left to do
  * or something has to be fixed first.
  */
 
-import { spawn } from 'node:child_process';
-import { existsSync, statfsSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, readFileSync, statfsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
 import { formatBytes, formatErrorChain, getConfig, getMaxZoom, listRemoteVersatilesFiles } from './lib/index.ts';
-import { chooseRegion, estimateSpace, getOwnName, judgeExit, QueueStorage, RESERVE, sshShell } from './queue/index.ts';
-import { getRegionPipeline } from './regions/index.ts';
+import {
+	chooseRegion,
+	cpuUsage,
+	CPU_WINDOW_MS,
+	estimateSpace,
+	findCapacityProblem,
+	getOwnName,
+	judgeExit,
+	parseMemInfo,
+	parseProcStat,
+	QueueStorage,
+	RESERVE,
+	reservedSpace,
+	sshShell,
+} from './queue/index.ts';
+import { getAllPipelineIds, getRegionPipeline } from './regions/index.ts';
 import { expandRegionPattern, listBuildRegions } from './run/index.ts';
 import { getAreaKm2, loadKnownRegions, loadRegionStats } from './status/index.ts';
 import { checkThisMachine } from './workers/index.ts';
@@ -50,11 +67,32 @@ function build(region: string): Promise<{ code: number | null; signal: string | 
 	});
 }
 
+/** Bytes in a folder, or 0 if it doesn't exist. */
+function usedBytes(dir: string): number {
+	if (!existsSync(dir)) return 0;
+	try {
+		return Number(execFileSync('du', ['-sk', dir], { encoding: 'utf-8' }).split('\t')[0]) * 1024;
+	} catch {
+		return 0;
+	}
+}
+
+function readFileOrUndefined(path: string): string | undefined {
+	try {
+		return readFileSync(path, 'utf-8');
+	} catch {
+		return undefined;
+	}
+}
+
 async function main(): Promise<number> {
+	const { values } = parseArgs({ options: { region: { type: 'string' } } });
 	const { ssh, dirData } = getConfig();
 	if (!ssh) throw new Error('The queue is on the storage box, so it needs ssh_host in config.env.');
 	const storage = new QueueStorage(sshShell(ssh), ssh.dir);
 	const name = getOwnName();
+	const getSpace = createSpaceEstimate();
+	const needsMemory = (id: string) => getRegionPipeline(id)?.memoryGB !== undefined;
 
 	const getFree = () => {
 		const { bavail, bsize } = statfsSync(dirData);
@@ -65,18 +103,49 @@ async function main(): Promise<number> {
 		if (getFree() < RESERVE) problems.push(`only ${formatBytes(getFree())} are free on the disk of dir_data`);
 		if (problems.length > 0) throw new Error(`Stopped, as this has to be fixed first:\n- ${problems.join('\n- ')}`);
 	};
+	/** The regions built here, and the space they will still take. */
+	const getBuildsHere = () => {
+		const regions = new Set(listBuildRegions().flatMap((pattern) => expandRegionPattern(pattern, getAllPipelineIds())));
+		const running = [...regions].map((id) => ({ estimate: getSpace(id), used: usedBytes(join(dirData, id)) }));
+		return { regions, reserved: reservedSpace(running) };
+	};
+	/** @param extra - For a build next to others: then it may not be one that sizes itself to the memory. */
+	const choose = async (extra = false) => {
+		const { regions, reserved } = getBuildsHere();
+		const finished = (await listRemoteVersatilesFiles()).map(({ path }) => path.replace(/\.versatiles$/, ''));
+		return chooseRegion(storage.read(), {
+			worker: name,
+			buildingHere: regions,
+			memoryBusy: extra || [...regions].some(needsMemory),
+			needsMemory,
+			finished: new Set(finished),
+			free: getFree() - (reserved ?? 0),
+			hasTiles: (id) => existsSync(join(dirData, id, 'items.ndjson')),
+			getSpace,
+		});
+	};
+	/** Builds the region, and marks it in the queue if that fails. */
+	const buildAndRecord = async (region: string): Promise<number> => {
+		const { code, signal } = await build(region);
+		switch (judgeExit(code, signal)) {
+			case 'stopped':
+				console.log('Stopped. "./work.sh" goes on with the queue.');
+				return 130;
+			case 'failed':
+				// A full disk or a lost connection isn't the region's fault, and the next ones would fail as well.
+				requireWorking();
+				storage.release(region, name);
+				storage.markFailed(region, name);
+				console.error(`${region} failed. Going on with the next region.`);
+		}
+		return 0;
+	};
 	requireWorking();
 
-	const state = storage.read();
-	const queued = state.entries.map((entry) => entry.region);
-	const { region, leftOut } = chooseRegion(state, {
-		worker: name,
-		buildingHere: new Set(listBuildRegions().flatMap((pattern) => expandRegionPattern(pattern, queued))),
-		finished: new Set((await listRemoteVersatilesFiles()).map(({ path }) => path.replace(/\.versatiles$/, ''))),
-		free: getFree(),
-		hasTiles: (id) => existsSync(join(dirData, id, 'items.ndjson')),
-		getSpace: createSpaceEstimate(),
-	});
+	// Started by `startExtra` below, in a tmux window of its own.
+	if (values.region !== undefined) return buildAndRecord(values.region);
+
+	const { region, leftOut } = await choose();
 	for (const reason of leftOut) console.log(`Not on ${name}: ${reason}`);
 	if (region === undefined) {
 		console.log(`The queue has nothing left for ${name}.`);
@@ -84,19 +153,85 @@ async function main(): Promise<number> {
 	}
 
 	console.log(`\nNext in the queue: ${region}`);
-	const { code, signal } = await build(region);
-	switch (judgeExit(code, signal)) {
-		case 'stopped':
-			console.log('Stopped. "./work.sh" goes on with the queue.');
-			return 130;
-		case 'failed':
-			// A full disk or a lost connection isn't the region's fault, and the next ones would fail as well.
-			requireWorking();
-			storage.release(region, name);
-			storage.markFailed(region, name);
-			console.error(`${region} failed. Going on with the next region.`);
+	const stopWatching = watchCapacity(async (cpu) => {
+		const freeMemory = parseMemInfo(readFileOrUndefined('/proc/meminfo') ?? '');
+		const { regions, reserved } = getBuildsHere();
+		if (findCapacityProblem({ builds: regions.size, cpu, freeMemory, reserved })) return;
+		// It takes as much of the memory as it can, whatever else runs.
+		if ([...regions].some(needsMemory)) return;
+		const extra = (await choose(true)).region;
+		if (extra === undefined) return;
+		// Reserved first, so that no other worker takes it while it starts.
+		if (storage.take(extra, name) !== true) return;
+		try {
+			startExtra(extra);
+		} catch (error) {
+			storage.release(extra, name);
+			throw error;
+		}
+		console.log(`\nThe processor was busy ${Math.round(cpu * 100)} % of the time, so ${extra} is built next to it.`);
+	});
+	try {
+		return await buildAndRecord(region);
+	} finally {
+		stopWatching();
 	}
-	return 0;
+}
+
+/**
+ * Calls `check` every few minutes with the share of time the processor was busy since the last start, once that
+ * is `CPU_WINDOW_MS` long. Only on Linux, where `/proc/stat` exists.
+ *
+ * @returns A function that stops it.
+ */
+function watchCapacity(check: (cpu: number) => Promise<void>): () => void {
+	const read = () => parseProcStat(readFileOrUndefined('/proc/stat') ?? '');
+	let since = read();
+	let sinceTime = Date.now();
+	// The other builds need tmux windows of their own.
+	if (since === undefined || !process.env.TMUX) return () => {};
+	let busy = false;
+	const timer = setInterval(
+		() => {
+			if (busy || Date.now() - sinceTime < CPU_WINDOW_MS) return;
+			const now = read();
+			const cpu = since && now && cpuUsage(since, now);
+			// A new window either way: after a start, it has to show in the next one.
+			since = now;
+			sinceTime = Date.now();
+			if (cpu === undefined) return;
+			busy = true;
+			check(cpu)
+				.catch((error: unknown) => console.warn(`Could not start another build: ${formatErrorChain(error)}`))
+				.finally(() => (busy = false));
+		},
+		5 * 60 * 1000,
+	);
+	return () => clearInterval(timer);
+}
+
+/** Starts `work.ts --region` in a new window of the tmux session this runs in. */
+function startExtra(region: string): void {
+	if (!/^[a-z][a-z](\/[a-z_]+)?$/.test(region)) throw new Error(`Unexpected region "${region}"`);
+	const pane = process.env.TMUX_PANE;
+	if (!process.env.TMUX || !pane) throw new Error('This runs outside of tmux');
+	const tmux = (...args: string[]) => execFileSync('tmux', args, { encoding: 'utf-8' }).trim();
+	const session = tmux('display-message', '-p', '-t', pane, '#{session_name}');
+	const window = tmux(
+		'new-window',
+		'-d',
+		'-P',
+		'-F',
+		'#{window_id}',
+		'-t',
+		`${session}:`,
+		'-n',
+		region,
+		'-c',
+		CHECKOUT,
+	);
+	const command = `node --env-file=config.env --import tsx/esm src/work.ts --region ${region}`;
+	tmux('send-keys', '-t', window, command, 'Enter');
 }
 
 main().then(

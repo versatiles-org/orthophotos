@@ -75,6 +75,11 @@ export interface TileRegionOptions<T extends TileItem, D> {
 	download: (item: T, ctx: TileContext) => Promise<D | 'empty' | 'invalid' | void>;
 	/** Limits for convert concurrency. Concurrency is the minimum of all applicable limits. */
 	convertLimit?: ConcurrencyLimit;
+	/**
+	 * GB of memory per process of a step inside `convert` that sizes itself to the memory of the machine,
+	 * if it needs more than `convertLimit` says. See `RegionPipeline.memoryGB`.
+	 */
+	memoryGB?: number;
 	/** Convert callback — receives non-empty download result, produces the final .versatiles file */
 	convert: (data: Exclude<D, 'empty' | 'invalid' | void>, ctx: TileContext) => Promise<void>;
 	/** Minimum number of *.versatiles output files required */
@@ -104,6 +109,8 @@ export function defineTileRegion<T extends TileItem, D>(options: TileRegionOptio
 		id: options.name,
 		metadata: options.meta,
 		isGrouped: options.group !== undefined,
+		memoryGB:
+			options.memoryGB ?? (typeof options.convertLimit === 'object' ? options.convertLimit.memoryGB : undefined),
 		run: async (ctx) => {
 			const itemsPath = join(ctx.dataDir, 'items.ndjson');
 			let items: T[] = [];

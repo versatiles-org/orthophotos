@@ -15,9 +15,11 @@ it('findBuilds finds builds, but no shells that only mention them', () => {
   123 /usr/bin/node --import tsx/esm src/run.ts ee 1-2
   124 bash -c node --import tsx/esm src/run.ts ee 1-2
   125 node --import tsx/esm src/run.test.ts
-  126 node --import tsx/esm src/workers.ts run a hr 1`;
+  126 node --import tsx/esm src/workers.ts run a hr 1
+  127 node --env-file=config.env --import tsx/esm src/work.ts --region lv
+  128 node --env-file=config.env --import tsx/esm src/work.ts`;
 	expect(findBuilds(processes)).toEqual([17, 123]);
-	expect(findBuildRegions(processes)).toEqual(['de/berlin', 'ee']);
+	expect(findBuildRegions(processes)).toEqual(['de/berlin', 'ee', 'lv']);
 });
 
 describe('cleanUpTemp', () => {

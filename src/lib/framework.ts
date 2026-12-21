@@ -95,4 +95,9 @@ export interface RegionPipeline {
 	run?: (ctx: StepContext) => Promise<void>;
 	/** Assembles groups of images during the fetch, which saves local space. */
 	isGrouped?: boolean;
+	/**
+	 * GB of memory that one process of its largest step takes. The step runs as many of them as fit into the
+	 * memory of the machine, so two such regions on one machine can run out of it.
+	 */
+	memoryGB?: number;
 }

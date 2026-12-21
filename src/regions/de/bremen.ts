@@ -91,7 +91,9 @@ export default defineTileRegion({
 		// Each runMosaicTile spawns parallel GDAL readers, so use half the cores at most. Seven at a time ran
 		// out of memory with 8 GB.
 		const innerLimit = { concurrency: Math.floor(availableParallelism() / 2), memoryGB: 2 };
-		await pipeline(imageFiles, { progress: { labels: ['converted'] } }).forEach(innerLimit, async (imgPath) => {
+		// The two districts take hours each, so the status for ./workers.sh follows the images of the current one.
+		const progress = { labels: ['converted'], report: true };
+		await pipeline(imageFiles, { progress }).forEach(innerLimit, async (imgPath) => {
 			const tileName = basename(imgPath).replace(/\.[^.]+$/, '.versatiles');
 			const tilePath = join(tilesDir, tileName);
 			// Partial sheets are filled with black (a `nodata: '0,0,0'` until November 2026).

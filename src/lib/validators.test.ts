@@ -1,8 +1,8 @@
-import { expect, test, beforeAll, afterAll } from 'vitest';
+import { describe, expect, test, beforeAll, afterAll } from 'vitest';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
-import { expectMinFiles, expectFile, expectMinFileSize } from './validators.ts';
+import { expectMinFiles, expectFile, expectMinFileSize, parseAlphaMinMax } from './validators.ts';
 
 const testDir = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../test-data/validators');
 
@@ -61,4 +61,24 @@ test('expectMinFileSize - fails when file is too small', async () => {
 
 test('expectMinFileSize - fails when no files match', async () => {
 	await expect(expectMinFileSize(resolve(testDir, 'tiles'), '*.png', 1)).rejects.toThrow('No files matching');
+});
+
+describe('parseAlphaMinMax', () => {
+	const info = (alphaMax: number) =>
+		[
+			'Driver: GTiff/GeoTIFF',
+			'Band 1 Block=256x256 Type=Byte, ColorInterp=Red',
+			'    Computed Min/Max=0.000,255.000',
+			'Band 4 Block=256x256 Type=Byte, ColorInterp=Alpha',
+			`    Computed Min/Max=0.000,${alphaMax}.000`,
+		].join('\n');
+
+	test('reads the alpha band', () => {
+		expect(parseAlphaMinMax(info(0))).toEqual([0, 0]);
+		expect(parseAlphaMinMax(info(255))).toEqual([0, 255]);
+	});
+
+	test('is undefined without an alpha band', () => {
+		expect(parseAlphaMinMax(info(0).split('\nBand 4')[0])).toBeUndefined();
+	});
 });

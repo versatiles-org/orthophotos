@@ -56,6 +56,7 @@ export {
 	downloadRaster,
 	ErrorBucket,
 	isRasterAllZero,
+	isRasterTransparent,
 	isValidRaster,
 	type DownloadRasterOptions,
 } from './validators.ts';

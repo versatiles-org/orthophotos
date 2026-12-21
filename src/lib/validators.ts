@@ -46,6 +46,31 @@ export async function isRasterAllZero(path: string): Promise<boolean> {
 	return maxes.every((max) => max === 0);
 }
 
+/** The minimum and maximum of the alpha band in `gdalinfo -mm` output, or `undefined` without an alpha band. */
+export function parseAlphaMinMax(gdalinfo: string): [number, number] | undefined {
+	for (const band of gdalinfo.split(/^(?=Band \d+ )/m).slice(1)) {
+		if (!/ColorInterp=Alpha/.test(band.split('\n')[0])) continue;
+		const m = /Computed Min\/Max=([-\d.]+),([-\d.]+)/.exec(band);
+		if (m) return [Number(m[1]), Number(m[2])];
+	}
+	return undefined;
+}
+
+/**
+ * Whether a raster's alpha band is 0 everywhere: a block of a WMS without imagery, whatever colour lies under the
+ * transparency. False for a raster without an alpha band. Scans every pixel, like `isRasterAllZero`.
+ */
+export async function isRasterTransparent(path: string): Promise<boolean> {
+	const result = await runCommand('gdalinfo', ['-mm', path], {
+		stdout: 'piped',
+		stderr: 'piped',
+		quiet: true,
+		quietOnError: true,
+	});
+	const alpha = parseAlphaMinMax(Buffer.from(result.stdout).toString('utf-8'));
+	return alpha !== undefined && alpha[1] === 0;
+}
+
 /**
  * Collects error messages during a concurrent fetch loop.
  * Call `add()` for each error, then `throwIfAny()` after the loop completes.

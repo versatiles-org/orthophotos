@@ -100,4 +100,9 @@ export interface RegionPipeline {
 	 * memory of the machine, so two such regions on one machine can run out of it.
 	 */
 	memoryGB?: number;
+	/**
+	 * Bytes of the result per km², measured on a region of the same source. Without it, the queue estimates the
+	 * space a region needs from rates that were measured in Europe, see `estimateSpace`.
+	 */
+	resultBytesPerKm2?: number;
 }

@@ -52,6 +52,7 @@ function createSpaceEstimate(): (id: string) => number | undefined {
 				isGrouped: pipeline.isGrouped ?? false,
 				previous: stats?.get(id),
 				areaKm2: geometry && getAreaKm2(geometry),
+				bytesPerKm2: pipeline.resultBytesPerKm2,
 			})
 		);
 	};

@@ -32,9 +32,11 @@ export function estimateSpace(region: {
 	/** The result of an earlier release. */
 	previous?: { size: number; maxZoom: number };
 	areaKm2?: number;
+	/** See `RegionPipeline.resultBytesPerKm2`. */
+	bytesPerKm2?: number;
 }): number | undefined {
-	const { maxZoom, isGrouped, previous, areaKm2 } = region;
-	const rate = BYTES_PER_KM2.find(([zoom]) => maxZoom >= zoom)![1];
+	const { maxZoom, isGrouped, previous, areaKm2, bytesPerKm2 } = region;
+	const rate = bytesPerKm2 ?? BYTES_PER_KM2.find(([zoom]) => maxZoom >= zoom)![1];
 	// With another top zoom, the earlier result says nothing about the new one.
 	const size = previous?.maxZoom === maxZoom ? previous.size : areaKm2 === undefined ? undefined : areaKm2 * rate;
 	return size === undefined ? undefined : size * (isGrouped ? SPACE_PER_RESULT.grouped : SPACE_PER_RESULT.single);

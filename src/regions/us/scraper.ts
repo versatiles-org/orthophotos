@@ -133,5 +133,8 @@ export function defineUsState(opts: UsStateOptions): RegionPipeline {
 		minFiles: opts.minFiles,
 		// Without groups, a state would take 6 times its result on the disk, 2 TB for Texas.
 		group: ({ cell }) => cell,
+		// us/rhode_island: 3.1 GB on 2,602 km² in December 2026, at zoom 17. Its quarter quads cover the bays,
+		// too, so 2.4 times the rate of Europe.
+		resultBytesPerKm2: 1.2e6,
 	});
 }

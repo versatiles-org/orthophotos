@@ -23,6 +23,7 @@ const state = (values: Partial<QueueState>): QueueState => ({
 	entries: [],
 	taken: new Map(),
 	failed: new Map(),
+	retries: new Map(),
 	...values,
 });
 
@@ -75,10 +76,22 @@ describe('QueueStorage', () => {
 			entries: [{ region: 'de/x_y' }, { region: 'hr', on: 'b' }],
 			taken: new Map([['de/x_y', 'a']]),
 			failed: new Map([['hr', 'b']]),
+			retries: new Map(),
 		});
 		storage.reset('de/x_y', storage.read());
 		storage.reset('hr', storage.read());
 		expect(storage.read()).toMatchObject({ taken: new Map(), failed: new Map() });
+	});
+
+	it('keeps a retry until it is replaced or reset', () => {
+		const first = { worker: 'b', failures: 1, notBefore: 1_800_000_000_000 };
+		storage.scheduleRetry('de/x_y', first, undefined);
+		expect(storage.read().retries).toEqual(new Map([['de/x_y', first]]));
+		const second = { worker: 'b', failures: 2, notBefore: 1_800_003_600_000 };
+		storage.scheduleRetry('de/x_y', second, first);
+		expect(storage.read().retries).toEqual(new Map([['de/x_y', second]]));
+		storage.reset('de/x_y', storage.read());
+		expect(storage.read().retries).toEqual(new Map());
 	});
 
 	it('gives a region to one worker only, until it is released', () => {
@@ -194,6 +207,19 @@ describe('chooseRegion', () => {
 		});
 	});
 
+	it('builds a failed region again on its worker once its pause is over', () => {
+		const retries = new Map([['x1', { worker: 'a', failures: 1, notBefore: 2000 }]]);
+		expect(choose({ list: 'x1, x2', retries }, { now: 1000 })).toEqual({
+			region: 'x2',
+			leftOut: ['x1: built again from 1970-01-01T00:00:02.000Z'],
+		});
+		expect(choose({ list: 'x1, x2', retries }, { now: 2000 }).region).toBe('x1');
+		expect(choose({ list: 'x1, x2', retries }, { worker: 'b', now: 2000 })).toEqual({
+			region: 'x2',
+			leftOut: ['x1: built again on a, where its tiles are'],
+		});
+	});
+
 	it('goes on with its own region first after a crash', () => {
 		expect(choose({ list: 'x1, x2', taken: new Map([['x2', 'a']]) }, {}).region).toBe('x2');
 	});
@@ -249,6 +275,20 @@ describe('describeQueue', () => {
 			'se is reserved by laptop',
 		]);
 		expect(describeQueue(state({}), new Set(), new Map(), new Set())).toEqual([]);
+	});
+
+	it('says when a failed region is built again', () => {
+		const queue = state({
+			entries: parseEntries('is @c\nsi'),
+			retries: new Map([
+				['is', { worker: 'c', failures: 1, notBefore: 2000 }],
+				['si', { worker: 'd', failures: 2, notBefore: 500 }],
+			]),
+		});
+		const format = (time: number) => `t${time}`;
+		expect(describeQueue(queue, new Set(), new Map(), new Set(), format, 1000)).toEqual([
+			'Queue: is (again on c from t2000), si (again on d)',
+		]);
 	});
 });
 

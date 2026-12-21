@@ -10,16 +10,24 @@ import type { QueueState } from './storage.ts';
  * @returns Nothing if there is no queue.
  */
 export function describeQueue(
-	{ entries, taken, failed }: QueueState,
+	{ entries, taken, failed, retries }: QueueState,
 	finished: Set<string>,
 	building: Map<string, string>,
 	asked: Set<string>,
+	formatTime: (time: number) => string = (time) => new Date(time).toISOString(),
+	now = Date.now(),
 ): string[] {
 	const open = entries.filter(({ region }) => !finished.has(region));
 	const waiting = open.filter(({ region }) => !taken.has(region) && !failed.has(region) && !building.has(region));
 	const lines: string[] = [];
 	if (open.length > 0) {
-		const names = waiting.map(({ region, on }) => (on ? `${region} (only ${on})` : region));
+		const names = waiting.map(({ region, on }) => {
+			const retry = retries.get(region);
+			if (retry && retry.notBefore > now)
+				return `${region} (again on ${retry.worker} from ${formatTime(retry.notBefore)})`;
+			if (retry) return `${region} (again on ${retry.worker})`;
+			return on ? `${region} (only ${on})` : region;
+		});
 		lines.push(`Queue: ${names.join(', ') || 'nothing left to start'}`);
 	}
 	for (const { region } of open) {

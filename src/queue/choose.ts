@@ -59,6 +59,8 @@ export interface ChooseOptions {
 	/** Whether the worker has tiles of the region from a stopped build. */
 	hasTiles: (region: string) => boolean;
 	getSpace: (region: string) => number | undefined;
+	/** Default: now. */
+	now?: number;
 }
 
 /**
@@ -67,8 +69,18 @@ export interface ChooseOptions {
  * @returns Also why regions before it, or all if there is none, were left out.
  */
 export function chooseRegion(
-	{ entries, taken, failed }: QueueState,
-	{ worker, finished, free, hasTiles, getSpace, buildingHere, memoryBusy, needsMemory }: ChooseOptions,
+	{ entries, taken, failed, retries }: QueueState,
+	{
+		worker,
+		finished,
+		free,
+		hasTiles,
+		getSpace,
+		buildingHere,
+		memoryBusy,
+		needsMemory,
+		now = Date.now(),
+	}: ChooseOptions,
 ): { region?: string; leftOut: string[] } {
 	const open = entries.filter(({ region }) => !finished.has(region));
 	const isMine = ({ region }: { region: string }) => taken.get(region) === worker && !failed.has(region);
@@ -83,6 +95,9 @@ export function chooseRegion(
 	function getProblem(region: string, on: string | undefined): string | undefined {
 		if (buildingHere?.has(region)) return 'being built here by ./run.sh';
 		if (failed.has(region)) return `failed on ${failed.get(region) ?? 'a worker'}`;
+		const retry = retries.get(region);
+		if (retry && retry.worker !== worker) return `built again on ${retry.worker}, where its tiles are`;
+		if (retry && retry.notBefore > now) return `built again from ${new Date(retry.notBefore).toISOString()}`;
 		if (on !== undefined && on !== worker) return `only for ${on}`;
 		if (taken.has(region))
 			return taken.get(region) === worker ? undefined : `taken by ${taken.get(region) ?? 'a worker'}`;

@@ -4,7 +4,8 @@
  *
  *   list.txt                   the regions to build, see `entries.ts`
  *   taken/<region>/<worker>    folders: the worker is building the region
- *   failed/<region>/<worker>   folders: the build failed there
+ *   failed/<region>/<worker>   folders: the build failed there, for the last time
+ *   retry/<region>@<worker>@<failures>@<seconds>   folders: the worker builds it again from that time on
  *
  * A region is taken by creating its folder, which only one worker can do, even if several try at once.
  * The storage box has no full shell: it runs one command per call and ignores everything after `&&`.
@@ -16,6 +17,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { SshConfig } from '../lib/index.ts';
 import { formatEntries, parseEntries, type QueueEntry } from './entries.ts';
+import { formatRetryName, parseRetryName, type Retry } from './retry.ts';
 
 /** Runs commands where the queue is. */
 export interface Shell {
@@ -28,8 +30,10 @@ export interface QueueState {
 	entries: QueueEntry[];
 	/** The worker that is building a region. `undefined` in the moment it takes it. */
 	taken: Map<string, string | undefined>;
-	/** The worker a region failed on. */
+	/** The worker a region failed on for the last time. */
 	failed: Map<string, string | undefined>;
+	/** Regions that failed and are built again later. */
+	retries: Map<string, Retry>;
 }
 
 /** Synchronous, because a stopped build has to release its region before its process ends. */
@@ -87,7 +91,7 @@ export class QueueStorage {
 
 	read(): QueueState {
 		const listing = this.#shell.run(`ls -R ${this.#quote('')}`);
-		const state: QueueState = { entries: [], taken: new Map(), failed: new Map() };
+		const state: QueueState = { entries: [], taken: new Map(), failed: new Map(), retries: new Map() };
 		// Nothing has been queued or built yet.
 		if (listing.code !== 0) return state;
 
@@ -101,6 +105,8 @@ export class QueueStorage {
 			}
 			const [kind, name] = folder;
 			if (folder.length === 0 && line === 'list.txt') hasList = true;
+			const retry = kind === 'retry' && folder.length === 1 ? parseRetryName(line) : undefined;
+			if (retry) state.retries.set(toRegion(retry.name), retry.retry);
 			const marks = kind === 'taken' ? state.taken : kind === 'failed' ? state.failed : undefined;
 			if (folder.length === 1) marks?.set(toRegion(line), marks.get(toRegion(line)));
 			if (folder.length === 2) marks?.set(toRegion(name), line);
@@ -148,14 +154,27 @@ export class QueueStorage {
 		this.#require(`mkdir -p ${this.#quote(`failed/${toName(region)}/${worker}`)}`);
 	}
 
+	/** Lets the worker build the region again later, in place of an earlier retry. */
+	scheduleRetry(region: string, retry: Retry, previous: Retry | undefined): void {
+		this.#require(`mkdir -p ${this.#quote('retry')}`);
+		this.#require(`mkdir ${this.#quote(`retry/${formatRetryName(toName(region), retry)}`)}`);
+		if (previous) this.clearRetry(region, previous);
+	}
+
+	clearRetry(region: string, retry: Retry): void {
+		this.#require(`rmdir ${this.#quote(`retry/${formatRetryName(toName(region), retry)}`)}`);
+	}
+
 	/** Removes the marks of a region, so that it can be built again. */
-	reset(region: string, { taken, failed }: QueueState): void {
+	reset(region: string, { taken, failed, retries }: QueueState): void {
 		for (const [kind, marks] of Object.entries({ taken, failed })) {
 			if (!marks.has(region)) continue;
 			const path = `${kind}/${toName(region)}`;
 			const worker = marks.get(region);
 			this.#require(`rmdir ${worker ? `${this.#quote(`${path}/${worker}`)} ` : ''}${this.#quote(path)}`);
 		}
+		const retry = retries.get(region);
+		if (retry) this.clearRetry(region, retry);
 	}
 
 	#quote(path: string): string {

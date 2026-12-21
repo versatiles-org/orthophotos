@@ -15,4 +15,5 @@ export { chooseRegion, estimateSpace, RESERVE } from './choose.ts';
 export { EXIT_TAKEN, getOwnName, holdRegion, judgeExit, TakenError } from './hold.ts';
 export { addEntries, pinEntries, type QueueEntry } from './entries.ts';
 export { describeQueue } from './describe.ts';
+export { judgeFailure, RETRY_DELAYS_MS, type Retry } from './retry.ts';
 export { QueueStorage, sshShell, type QueueState } from './storage.ts';

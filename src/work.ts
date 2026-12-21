@@ -22,6 +22,7 @@ import {
 	findCapacityProblem,
 	getOwnName,
 	judgeExit,
+	judgeFailure,
 	parseMemInfo,
 	parseProcStat,
 	QueueStorage,
@@ -131,12 +132,28 @@ async function main(): Promise<number> {
 			case 'stopped':
 				console.log('Stopped. "./work.sh" goes on with the queue.');
 				return 130;
-			case 'failed':
+			case 'done': {
+				const retry = storage.read().retries.get(region);
+				if (retry) storage.clearRetry(region, retry);
+				break;
+			}
+			case 'failed': {
 				// A full disk or a lost connection isn't the region's fault, and the next ones would fail as well.
 				requireWorking();
+				const previous = storage.read().retries.get(region);
+				const next = judgeFailure(previous, name, Date.now());
+				if (next === 'failed') {
+					if (previous) storage.clearRetry(region, previous);
+					storage.markFailed(region, name);
+					console.error(`${region} failed again. Going on with the next region.`);
+				} else {
+					storage.scheduleRetry(region, next, previous);
+					const time = new Date(next.notBefore).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+					console.error(`${region} failed. It is built here again from ${time}. Going on with the next region.`);
+				}
+				// Last: once released, another worker could take it.
 				storage.release(region, name);
-				storage.markFailed(region, name);
-				console.error(`${region} failed. Going on with the next region.`);
+			}
 		}
 		return 0;
 	};

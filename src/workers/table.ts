@@ -53,16 +53,29 @@ interface Cell {
 
 const isProblem = (build: Build) => build.state === 'failed' || build.state === 'crashed';
 
-/** The region, and how many regions of its build come after it: `fr/bretagne +5`. */
-function describeRegion(build: Build): Cell {
-	const more = build.state === 'running' && build.waiting > 0 ? ` +${build.waiting}` : '';
-	return { text: (build.region ?? '?') + more, tone: isProblem(build) ? 'problem' : undefined };
+/**
+ * Whether a build failed or crashed, and if so, whether its region is in the queue again: then it only needs a
+ * look, as it will be built again.
+ */
+function judgeProblem(build: Build, requeued: Requeued): Tone | undefined {
+	if (!isProblem(build)) return undefined;
+	return build.region !== undefined && requeued.has(build.region) ? 'notice' : 'problem';
 }
 
-function describeFinish(build: Build, now: number): Cell {
+/** The region, and how many regions of its build come after it: `fr/bretagne +5`. */
+function describeRegion(build: Build, requeued: Requeued): Cell {
+	const more = build.state === 'running' && build.waiting > 0 ? ` +${build.waiting}` : '';
+	return { text: (build.region ?? '?') + more, tone: judgeProblem(build, requeued) };
+}
+
+function describeFinish(build: Build, now: number, requeued: Requeued): Cell {
 	if (build.state !== 'running') {
-		const text = `${build.state} ${build.endedAt ? formatTime(build.endedAt) : ''}`.trim();
-		return { text, tone: isProblem(build) ? 'problem' : undefined };
+		const tone = judgeProblem(build, requeued);
+		const again = requeued.get(build.region ?? '');
+		const next =
+			tone !== 'notice' ? '' : again !== undefined && again > now ? `, again ${formatTime(again)}` : ', queued again';
+		const text = `${build.state} ${build.endedAt ? formatTime(build.endedAt) : ''}`.trim() + next;
+		return { text, tone };
 	}
 	const time = build.finishesAt ? formatTime(build.finishesAt) : undefined;
 	// Only tasks with a progress can fall silent: merging alone may take hours.
@@ -78,14 +91,14 @@ function describeTimeLeft({ state, finishesAt, isRough }: Build, now: number): s
 	return (isRough ? '~' : '') + formatDuration(finishesAt - now);
 }
 
-function describeBuild(build: Build, now: number): Cell[] {
+function describeBuild(build: Build, now: number, requeued: Requeued): Cell[] {
 	const progress = build.progress === undefined ? '–' : `${Math.floor(build.progress * 100)} %`;
 	return [
-		describeRegion(build),
+		describeRegion(build, requeued),
 		{ text: build.task ?? '–' },
 		{ text: progress },
 		{ text: describeTimeLeft(build, now) },
-		describeFinish(build, now),
+		describeFinish(build, now, requeued),
 	];
 }
 
@@ -123,7 +136,11 @@ export interface TableOptions {
 	paint?: Paint;
 	/** Whether the queue has regions that no worker has taken yet: then an idle worker is marked. */
 	queueWaiting?: boolean;
+	/** Regions in the queue that failed before, with the time their automatic retry starts if it hasn't yet. */
+	requeued?: Requeued;
 }
+
+type Requeued = Map<string, number | undefined>;
 
 /**
  * One row per build, the next one to finish first, then those without an estimate, then workers without a
@@ -132,7 +149,7 @@ export interface TableOptions {
 export function formatTable(
 	reports: WorkerReport[],
 	now: number,
-	{ cpu = new Map(), paint = noPaint, queueWaiting = false }: TableOptions = {},
+	{ cpu = new Map(), paint = noPaint, queueWaiting = false, requeued = new Map() }: TableOptions = {},
 ): string {
 	const hasCpu = cpu.size > 0;
 	const server = ['WORKER', ...(hasCpu ? ['CPU'] : []), 'FREE'];
@@ -150,7 +167,7 @@ export function formatTable(
 		const message: Cell = error
 			? { text: error, tone: 'problem' }
 			: { text: 'idle', tone: queueWaiting ? 'notice' : undefined };
-		rows.push([...start, ...(build ? describeBuild(build, now) : [message])]);
+		rows.push([...start, ...(build ? describeBuild(build, now, requeued) : [message])]);
 	}
 	// A message instead of a build spans the other columns, so it doesn't make the region column wider.
 	const isMessage = (row: Cell[], column: number) => column >= server.length && row.length < rows[0].length;

@@ -103,6 +103,25 @@ describe('formatTable', () => {
 		]);
 	});
 
+	it('marks a failed build only as a notice if its region is in the queue again', () => {
+		const paint = (text: string, tone: string) => `<${tone[0]}>${text}</>`;
+		const reports = [
+			{ name: 'a', builds: [build({ state: 'failed', region: 'is', endedAt: NOW })] },
+			{ name: 'b', builds: [build({ state: 'failed', region: 'si', endedAt: NOW })] },
+			{ name: 'c', builds: [build({ state: 'crashed', region: 'hr', endedAt: NOW })] },
+		];
+		const requeued = new Map([
+			['is', NOW + HOUR],
+			['si', undefined],
+		]);
+		expect(formatTable(reports, NOW, { paint, requeued }).split('\n')).toEqual([
+			'WORKER  FREE  REGION  TASK  DONE  LEFT  ENDS',
+			'a       –     <n>is</>      –     –     –     <n>failed 12-20 12:00, again 12-20 13:00</>',
+			'b       –     <n>si</>      –     –     –     <n>failed 12-20 12:00, queued again</>',
+			'c       –     <p>hr</>      –     –     –     <p>crashed 12-20 12:00</>',
+		]);
+	});
+
 	it('keeps the columns aligned if an unreachable worker has the longest name', () => {
 		const reports = [
 			{ name: 'a', builds: [build({ region: 'ee' })] },

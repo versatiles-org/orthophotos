@@ -20,6 +20,7 @@ import {
 	formatCheck,
 	formatTable,
 	getCpuReport,
+	formatTime,
 	getPaint,
 	getWorkerName,
 	getWorkerReports,
@@ -53,12 +54,13 @@ async function showStatus(): Promise<void> {
 		getCpuReport(workers, now),
 		readQueue(),
 	]);
-	const queueWaiting =
-		queue?.state !== undefined &&
-		queue.state.entries.some(
-			({ region }) => !queue.finished.has(region) && !queue.state.taken.has(region) && !queue.state.failed.has(region),
-		);
-	console.log(formatTable(reports, now, { cpu: cpu.usage, paint, queueWaiting }));
+	const open = queue?.state?.entries.filter(
+		({ region }) => !queue.finished.has(region) && !queue.state.taken.has(region) && !queue.state.failed.has(region),
+	);
+	const getRetry = (region: string) => queue?.state?.retries.get(region)?.notBefore;
+	const queueWaiting = open?.some(({ region }) => (getRetry(region) ?? 0) <= now) ?? false;
+	const requeued = new Map(open?.map(({ region }) => [region, getRetry(region)]));
+	console.log(formatTable(reports, now, { cpu: cpu.usage, paint, queueWaiting, requeued }));
 	const warnings = reports.flatMap(({ name, disk }) => (disk?.warnings ?? []).map((text) => `! ${name}: ${text}`));
 	if (warnings.length > 0) console.log(`\n${warnings.map((line) => paintLine(line, paint)).join('\n')}`);
 	// Only the column is missing then.
@@ -191,9 +193,9 @@ async function changeQueue(action: 'remove' | 'retry', patterns: string[], anywh
 		queue.writeEntries(entries);
 	} else {
 		const marked = expandQueuePatterns(patterns).filter(
-			(region) => state.taken.has(region) || state.failed.has(region),
+			(region) => state.taken.has(region) || state.failed.has(region) || state.retries.has(region),
 		);
-		if (marked.length === 0) throw new Error('None of these regions has failed or is reserved.');
+		if (marked.length === 0) throw new Error('None of these regions has failed, waits for a retry or is reserved.');
 		// Two workers would build the same region if a running build lost its reservation.
 		for (const region of marked) {
 			const problem = findRetryProblem(region, state.taken.get(region), reports);
@@ -203,7 +205,8 @@ async function changeQueue(action: 'remove' | 'retry', patterns: string[], anywh
 		// failed. Pinned before the marks go, so that no other worker takes it in between.
 		const pins = new Map<string, string>();
 		for (const region of marked) {
-			const worker = state.failed.get(region);
+			// One that waits for its automatic retry starts now.
+			const worker = state.failed.get(region) ?? state.retries.get(region)?.worker;
 			if (!anywhere && worker !== undefined) pins.set(region, worker);
 		}
 		if (pins.size > 0) queue.writeEntries(pinEntries(state.entries, pins));
@@ -219,7 +222,7 @@ function showQueue(state: QueueState, finished: Set<string>, reports: WorkerRepo
 			builds.filter(({ state, region }) => state === 'running' && region).map(({ region }) => [region!, name]),
 		),
 	);
-	const lines = describeQueue(state, finished, building, new Set(asked.map(({ name }) => name)));
+	const lines = describeQueue(state, finished, building, new Set(asked.map(({ name }) => name)), formatTime);
 	if (lines.length > 0) console.log(`\n${lines.map((line) => paintLine(line, paint)).join('\n')}`);
 }
 

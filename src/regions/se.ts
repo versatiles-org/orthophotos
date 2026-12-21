@@ -1,93 +1,205 @@
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { defineTileRegion, downloadRaster, runMosaicTile, withRetry } from '../lib/index.ts';
+import {
+	blockId,
+	copyRemoteCog,
+	defineTileRegion,
+	getConfig,
+	isValidRaster,
+	PATIENT_RETRY,
+	runMosaicTile,
+	type TileContext,
+	withRetry,
+} from '../lib/index.ts';
 
-const STAC_SEARCH = 'https://api.lantmateriet.se/stac-bild/v1/search';
-// Sweden's bbox (slightly padded). STAC search will only return tiles inside coverage.
-const SWEDEN_BBOX = '10.5,55.0,24.5,69.5';
-const PAGE_LIMIT = 200;
+const STAC_URL = 'https://api.lantmateriet.se/stac-bild/v1';
 
-// Note: this username/password is intentionally not kept secret. Lantmäteriet publishes the
-// orthophoto archive under CC0 (no rights reserved, no attribution required), so the registration
-// gate at GeoTorget is purely for traffic / quota management — not a license restriction.
-// Open data should be accessible without secret credentials, but in this case the provider
-// requires an account, so we provide a shared one here for convenience. Same convention as `dk`.
-const API_USER = 'mail@versatiles.org';
-const API_PASS = 'Cipbid-wofkuz-5jodxe';
-const AUTH_HEADER = `Basic ${Buffer.from(`${API_USER}:${API_PASS}`).toString('base64')}`;
+/**
+ * The collections of the current national programme, one per area and year, e.g. `orto-o2-2025`: class 2 is the south
+ * and the coast at 16 cm, flown every two years; classes 4 and 6 are the inland and the mountains at 40 cm, flown every
+ * three to six years. The other collections are superseded: the programme of 2006–2010 (no digit, or 1 and 3), towns,
+ * historical images, and the true orthophoto (`orto-dsm-cog`), which is a product of its own (December 2026).
+ */
+const NATIONAL_COLLECTION = /^orto-([a-x][246])-(\d{4})$/;
 
-interface SeItem {
+/** A zoom-17 pixel is 0.49–0.68 m in Sweden: overviews up to this size are read instead of the full image. */
+const MAX_OVERVIEW_PIXEL_M = 0.65;
+
+/** Groups of 40 × 40 km, in metres of EPSG:3006: 256 images of 16 cm or 64 of 40 cm. */
+const GROUP_M = 40000;
+
+export interface SeItem {
+	/** `<year>_<area>_<tile>`, e.g. `2025_o2_o65825_6750_25_mr25`: the year first, for `priority`. */
 	id: string;
 	url: string;
+	/** Overview to read, or `undefined` for the full image. */
+	overview?: number;
+	/** South-west corner in EPSG:3006, for the group. */
+	x: number;
+	y: number;
+}
+
+/** The parts of a STAC item that the index keeps. */
+export interface SeTile {
+	id: string;
+	collection: string;
+	url: string;
+	/** Ground sample distance in metres. */
+	resolution: number;
+	/** Bounding box in EPSG:3006. */
+	bbox: [number, number, number, number];
 }
 
 interface StacFeature {
 	id: string;
-	properties: {
-		datetime: string;
-		/** Ground sample distance in metres — smaller is higher resolution. */
-		upplosning: number;
-		/** Projected bbox in SWEREF99 TM (EPSG:3006): [minX, minY, maxX, maxY]. */
-		'proj:bbox': [number, number, number, number];
-	};
-	assets: {
-		data: { href: string };
-	};
+	collection: string;
+	properties: { upplosning: number; 'proj:bbox': [number, number, number, number] };
+	assets: { data: { href: string } };
 }
 
-interface StacResponse {
-	features: StacFeature[];
-	links?: { rel: string; href: string }[];
+/** The overview of a COG with `resolution` that is finest while coarser than the full image, within `MAX_OVERVIEW_PIXEL_M`. */
+export function overviewFor(resolution: number): number | undefined {
+	let overview: number | undefined;
+	for (let level = 0; resolution * 2 ** (level + 1) <= MAX_OVERVIEW_PIXEL_M; level++) overview = level;
+	return overview;
+}
+
+/** Tiles lie on a grid of 2.5 km, with sides of 2.5 or 5 km. */
+const CELL_M = 2500;
+
+function cellsOf([x0, y0, x1, y1]: SeTile['bbox']): string[] {
+	const cells: string[] = [];
+	for (let x = x0; x < x1; x += CELL_M) for (let y = y0; y < y1; y += CELL_M) cells.push(`${x}_${y}`);
+	return cells;
 }
 
 /**
- * Walks the STAC catalog, deduplicating overlapping acquisitions to a single
- * "best" tile per grid cell — preferring higher resolution first, then newer.
+ * Per area, the newest image of each tile, without the older ones that newer images of the area cover completely, as
+ * where the area's tiles grew from 2.5 to 5 km. Images of another area don't count as cover: a tile on the border
+ * between two areas is in both, each filled only on its own side and black (nodata 0) on the other, so both are kept
+ * and `priority` draws the newer on top (December 2026).
  */
-async function buildTileIndex(): Promise<SeItem[]> {
-	const bestByGrid = new Map<string, StacFeature>();
-	let url: string | undefined = `${STAC_SEARCH}?bbox=${SWEDEN_BBOX}&limit=${PAGE_LIMIT}`;
-	let pageCount = 0;
-	while (url) {
-		pageCount++;
-		const data = await withRetry(
-			async () => {
-				const r = await fetch(url!);
-				if (!r.ok) throw new Error(`STAC fetch failed (${r.status}) for ${url}`);
-				return (await r.json()) as StacResponse;
-			},
-			{ maxAttempts: 3 },
-		);
-		for (const f of data.features) {
-			const [minX, minY] = f.properties['proj:bbox'];
-			const key = `${minX}_${minY}`;
-			const prev = bestByGrid.get(key);
-			if (
-				!prev ||
-				f.properties.upplosning < prev.properties.upplosning ||
-				(f.properties.upplosning === prev.properties.upplosning && f.properties.datetime > prev.properties.datetime)
-			) {
-				bestByGrid.set(key, f);
-			}
-		}
-		url = data.links?.find((l) => l.rel === 'next')?.href;
-		if (pageCount % 10 === 0) console.log(`    page ${pageCount}: ${bestByGrid.size} unique grid cells so far`);
+export function selectTiles(tiles: SeTile[]): SeItem[] {
+	const byArea = new Map<string, Map<string, { tile: SeTile; year: number }>>();
+	for (const tile of tiles) {
+		const match = NATIONAL_COLLECTION.exec(tile.collection);
+		if (!match) continue;
+		const [, area, year] = match;
+		let newest = byArea.get(area);
+		if (!newest) byArea.set(area, (newest = new Map()));
+		const key = tile.bbox.join('_');
+		const previous = newest.get(key);
+		if (!previous || Number(year) > previous.year) newest.set(key, { tile, year: Number(year) });
 	}
-	console.log(`  Walked ${pageCount} STAC pages → ${bestByGrid.size} unique tiles after dedup`);
-	return [...bestByGrid.values()].map((f) => ({ id: f.id, url: f.assets.data.href }));
+	const items: SeItem[] = [];
+	for (const [area, newest] of byArea) {
+		const covered = new Set<string>();
+		for (const { tile, year } of [...newest.values()].sort((a, b) => b.year - a.year)) {
+			const cells = cellsOf(tile.bbox);
+			if (cells.every((cell) => covered.has(cell))) continue;
+			for (const cell of cells) covered.add(cell);
+			items.push({
+				id: `${year}_${area}_${tile.id}`,
+				url: tile.url,
+				overview: overviewFor(tile.resolution),
+				x: tile.bbox[0],
+				y: tile.bbox[1],
+			});
+		}
+	}
+	return items.sort((a, b) => (a.id < b.id ? -1 : 1));
+}
+
+/** Newer images are drawn over older ones. */
+export function yearPriority(id: string): number {
+	if (!/^\d{4}_/.test(id)) throw new Error(`Unexpected Swedish tile ID: ${id}`);
+	return Number(id.slice(0, 4));
+}
+
+async function fetchJson<T>(url: string): Promise<T> {
+	return withRetry(async () => {
+		const response = await fetch(url);
+		if (!response.ok) throw new Error(`GET ${url}: ${response.status} ${response.statusText}`);
+		return (await response.json()) as T;
+	}, PATIENT_RETRY);
+}
+
+/** The tiles of all national collections, cached per collection in `cacheDir`, as a whole walk takes a quarter of an hour. */
+export async function listTiles(cacheDir: string): Promise<SeTile[]> {
+	const { collections } = await fetchJson<{ collections: { id: string }[] }>(`${STAC_URL}/collections`);
+	const ids = collections.map((c) => c.id).filter((id) => NATIONAL_COLLECTION.test(id));
+	console.log(`  ${ids.length} national collections of ${collections.length}`);
+	const tiles: SeTile[] = [];
+	for (const [index, id] of ids.entries()) {
+		const cachePath = join(cacheDir, `${id}.json`);
+		if (existsSync(cachePath)) {
+			tiles.push(...(JSON.parse(await readFile(cachePath, 'utf-8')) as SeTile[]));
+			continue;
+		}
+		const collectionTiles: SeTile[] = [];
+		// A page of 10,000 holds a whole collection (the largest had 1,600 items, December 2026), but follow `next` anyway.
+		let url: string | undefined = `${STAC_URL}/collections/${id}/items?limit=10000`;
+		while (url) {
+			const page: { features: StacFeature[]; links?: { rel: string; href: string }[] } = await fetchJson(url);
+			for (const f of page.features) {
+				collectionTiles.push({
+					id: f.id,
+					collection: f.collection,
+					url: f.assets.data.href,
+					resolution: f.properties.upplosning,
+					bbox: f.properties['proj:bbox'],
+				});
+			}
+			url = page.links?.find((l) => l.rel === 'next')?.href;
+		}
+		await writeFile(cachePath, JSON.stringify(collectionTiles));
+		tiles.push(...collectionTiles);
+		if ((index + 1) % 20 === 0) console.log(`    ${index + 1} of ${ids.length} collections, ${tiles.length} tiles`);
+	}
+	return tiles;
+}
+
+function userPwd(): string {
+	const login = getConfig().lantmateriet;
+	if (!login) {
+		throw new Error(
+			'se needs lantmateriet_user and lantmateriet_password in config.env: a Geotorget account that has ordered "Ortofoto Nedladdning"',
+		);
+	}
+	return `${login.user}:${login.password}`;
+}
+
+/** Copies the colour bands of one image, at the overview it needs. */
+export async function downloadTile(
+	{ id, url, overview }: SeItem,
+	ctx: Pick<TileContext, 'tempDir' | 'tempFile' | 'errors'>,
+): Promise<{ tifPath: string } | 'invalid'> {
+	const tifPath = ctx.tempFile(join(ctx.tempDir, `${id}.tif`));
+	await withRetry(() => copyRemoteCog(url, tifPath, { bands: [1, 2, 3], overview, userPwd: userPwd() }), PATIENT_RETRY);
+	if (!(await isValidRaster(tifPath))) {
+		ctx.errors.add(`${id}.tif`);
+		return 'invalid';
+	}
+	return { tifPath };
+}
+
+/** Tiles one image. */
+export async function convertTile({ tifPath }: { tifPath: string }, ctx: Pick<TileContext, 'dest' | 'maxZoom'>) {
+	// Tiles on the border between two areas are black beyond their own area: nodata 0 in newer files, none in some older ones.
+	await runMosaicTile(tifPath, ctx.dest, { maxZoom: ctx.maxZoom, border: 'mask-black' });
 }
 
 export default defineTileRegion<SeItem, { tifPath: string }>({
 	name: 'se',
 	meta: {
-		status: 'blocked',
+		status: 'scraping',
 		notes: [
-			'Lantmäteriet ortofoto, served via STAC API at https://api.lantmateriet.se/stac-bild/v1/ as Cloud-Optimized GeoTIFFs in EPSG:3006 (SWEREF99 TM). Coverage: 0.16 m for southern Sweden / Norrland coast (every 2 years), 0.25–0.37 m elsewhere (every 4–6 years).',
-			'Blocked: the shared `mail@versatiles.org` GeoTorget account no longer downloads — `dl1.lantmateriet.se` returns 403 Forbidden with that Basic-auth header (STAC search still works anonymously). The account appears to have been revoked or quota-exhausted by bulk pulls.',
-			'License also changed: the catalog description now states "tillgängliga för användning under Creative Commons licens CC BY 4.0. Din användning kommer att prövas juridiskt, i enlighet med dataskyddsförordningen (GDPR), och du behöver godkänna särskilda användningsvillkor" — CC BY 4.0 with mandatory GDPR review and acceptance of special terms of use. That is no longer the CC0 we originally encoded, and the "accept special terms" requirement is something a downstream re-publisher cannot satisfy on behalf of viewers.',
-			'The previously published `se.versatiles` (2025-10-06, 24.3 GB on the remote) was produced under the old CC0 understanding; attribution / takedown may need a separate decision.',
-			'Re-evaluate if (a) Lantmäteriet restores or replaces the GeoTorget account model with an open download endpoint, and (b) the terms of use are revisited so plain CC BY 4.0 (attribution only) is sufficient. The init/download/convert code below is kept intact for the moment access is restored.',
+			'Lantmäteriet "Ortofoto Nedladdning": a STAC API at https://api.lantmateriet.se/stac-bild/v1 lists cloud-optimized GeoTIFFs in EPSG:3006 (SWEREF 99 TM), with red, green, blue and near-infrared. Searching is open; the files need the login of a Geotorget account that has ordered the product, free of charge (`lantmateriet_user` and `lantmateriet_password` in config.env).',
+			'Current national programme only: 16 cm in the south and along the coast every two years, read at the 64 cm overview, and 40 cm inland and in the mountains every three to six years. Per tile and area the newest year, newer drawn on top. Where nothing newer exists, older images of the programme at 25 or 50 cm fill in: 2,800 of 45,617 images are from 2008–2016 (December 2026).',
+			'Size: about 7 TB to download (the 40 cm files in full) and roughly 0.5–1 TB of tiles at zoom 17, estimated from samples (December 2026).',
+			'Licence CC BY 4.0 per the product list ("Avgift: Nej, Juridisk prövning: Nej", December 2026). The order accepts the terms of use for free geodata products that contain personal data.',
+			'Downloads can be disturbed at certain times of day, per a notice on Geotorget (December 2026).',
 		],
 		entries: ['result'],
 		license: {
@@ -99,39 +211,21 @@ export default defineTileRegion<SeItem, { tifPath: string }>({
 			name: 'Lantmäteriet',
 			url: 'https://www.lantmateriet.se/sv/geodata/vara-produkter/produktlista/ortofoto-nedladdning/',
 		},
-		date: '2018-2025',
+		date: '2008-2026',
+		resolution: 16,
+		checked: '2026-12-21',
 		mask: true,
 	},
 	init: async (ctx) => {
-		// Walking the catalog (~70k tiles) takes minutes; cache the result so reruns
-		// of `task fetch` after a network blip don't have to re-paginate.
-		const cachePath = join(ctx.tempDir, 'tile_index.json');
-		if (existsSync(cachePath)) {
-			console.log('  Loading cached STAC tile index...');
-			return JSON.parse(await readFile(cachePath, 'utf-8')) as SeItem[];
-		}
-		console.log(`  Walking STAC catalog at ${STAC_SEARCH} ...`);
-		const items = await buildTileIndex();
-		await writeFile(cachePath, JSON.stringify(items));
+		userPwd();
+		const tiles = await listTiles(ctx.tempDir);
+		const items = selectTiles(tiles);
+		console.log(`  ${items.length} images of ${tiles.length} tiles in the national collections`);
 		return items;
 	},
-	// Lantmäteriet's downloader is generous but not unlimited; 4 parallel streams keeps
-	// us well under the per-account fair-use limit while saturating a typical home link.
-	downloadLimit: 4,
-	download: async ({ url, id }, ctx) => {
-		const tifPath = ctx.tempFile(join(ctx.tempDir, `${id}.tif`));
-		const result = await downloadRaster(url, tifPath, ctx.errors, `${id}.tif`, {
-			download: { headers: { Authorization: AUTH_HEADER } },
-		});
-		if (result === 'invalid') return 'invalid';
-		return { tifPath };
-	},
-	// Each COG is ~600 MB at 16 cm; cap parallel converts by RAM budget.
-	convertLimit: { memoryGB: 8 },
-	convert: async ({ tifPath }, { dest, maxZoom }) => {
-		await runMosaicTile(tifPath, dest, { maxZoom });
-	},
-	// Sweden ≈ 450k km², 2.5 km × 2.5 km tiles → ~72k cells at full coverage.
-	// Bump this once the first full run gives a concrete count.
+	priority: yearPriority,
+	group: ({ x, y }) => blockId(x, y, GROUP_M),
+	download: downloadTile,
+	convert: convertTile,
 	minFiles: 50000,
 });

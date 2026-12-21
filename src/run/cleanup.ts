@@ -20,6 +20,21 @@ export function findBuilds(processes: string): number[] {
 		.map((match) => Number(match[1]));
 }
 
+/** The regions or patterns that the builds in the output of `ps -axo pid=,args=` were started with. */
+export function findBuildRegions(processes: string): string[] {
+	return processes
+		.split('\n')
+		.map((line) => /^\s*\d+\s+(?:\S*\/)?node\s(?:.*\s)?src\/run\.ts\s+(\S+)/.exec(line))
+		.filter((match) => match !== null)
+		.map((match) => match[1]);
+}
+
+/** The regions or patterns of the builds running on this machine. */
+export function listBuildRegions(): string[] {
+	const processes = execFileSync('ps', ['-axo', 'pid=,args='], { encoding: 'utf-8', maxBuffer: 64 * 1024 * 1024 });
+	return findBuildRegions(processes);
+}
+
 /** Whether another build is running on this machine; `true` if that can't be found out. */
 function isOtherBuildRunning(): boolean {
 	try {

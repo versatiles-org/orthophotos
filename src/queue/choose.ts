@@ -47,6 +47,11 @@ export interface ChooseOptions {
 	finished: Set<string>;
 	/** Free bytes on the worker. */
 	free: number;
+	/**
+	 * Regions that a `./run.sh` on the worker builds, e.g. one started in a tmux window of its own. They are
+	 * reserved by the worker, so it would otherwise take them as its own and build them twice.
+	 */
+	buildingHere?: Set<string>;
 	/** Whether the worker has tiles of the region from a stopped build. */
 	hasTiles: (region: string) => boolean;
 	getSpace: (region: string) => number | undefined;
@@ -59,7 +64,7 @@ export interface ChooseOptions {
  */
 export function chooseRegion(
 	{ entries, taken, failed }: QueueState,
-	{ worker, finished, free, hasTiles, getSpace }: ChooseOptions,
+	{ worker, finished, free, hasTiles, getSpace, buildingHere }: ChooseOptions,
 ): { region?: string; leftOut: string[] } {
 	const open = entries.filter(({ region }) => !finished.has(region));
 	const isMine = ({ region }: { region: string }) => taken.get(region) === worker && !failed.has(region);
@@ -72,6 +77,7 @@ export function chooseRegion(
 	return { leftOut };
 
 	function getProblem(region: string, on: string | undefined): string | undefined {
+		if (buildingHere?.has(region)) return 'being built here by ./run.sh';
 		if (failed.has(region)) return `failed on ${failed.get(region) ?? 'a worker'}`;
 		if (on !== undefined && on !== worker) return `only for ${on}`;
 		if (taken.has(region))

@@ -198,6 +198,14 @@ describe('chooseRegion', () => {
 		expect(choose({ list: 'x1, x2', taken: new Map([['x2', 'a']]) }, {}).region).toBe('x2');
 	});
 
+	it('leaves out its own region while a ./run.sh here builds it', () => {
+		const values = { list: 'x1, x2', taken: new Map([['x1', 'a']]) };
+		expect(choose(values, { buildingHere: new Set(['x1']) })).toEqual({
+			region: 'x2',
+			leftOut: ['x1: being built here by ./run.sh'],
+		});
+	});
+
 	it('leaves out what does not fit, unless it was chosen for this worker or has begun here', () => {
 		const tooLarge = { getSpace: (id: string) => (id === 'big' ? 290e9 : 10e9) };
 		expect(choose({ list: 'big, x' }, tooLarge)).toEqual({

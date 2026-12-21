@@ -13,6 +13,7 @@ import { join, resolve } from 'node:path';
 import { formatBytes, formatErrorChain, getConfig, getMaxZoom, listRemoteVersatilesFiles } from './lib/index.ts';
 import { chooseRegion, estimateSpace, getOwnName, judgeExit, QueueStorage, RESERVE, sshShell } from './queue/index.ts';
 import { getRegionPipeline } from './regions/index.ts';
+import { expandRegionPattern, listBuildRegions } from './run/index.ts';
 import { getAreaKm2, loadKnownRegions, loadRegionStats } from './status/index.ts';
 import { checkThisMachine } from './workers/index.ts';
 
@@ -66,8 +67,11 @@ async function main(): Promise<number> {
 	};
 	requireWorking();
 
-	const { region, leftOut } = chooseRegion(storage.read(), {
+	const state = storage.read();
+	const queued = state.entries.map((entry) => entry.region);
+	const { region, leftOut } = chooseRegion(state, {
 		worker: name,
+		buildingHere: new Set(listBuildRegions().flatMap((pattern) => expandRegionPattern(pattern, queued))),
 		finished: new Set((await listRemoteVersatilesFiles()).map(({ path }) => path.replace(/\.versatiles$/, ''))),
 		free: getFree(),
 		hasTiles: (id) => existsSync(join(dirData, id, 'items.ndjson')),

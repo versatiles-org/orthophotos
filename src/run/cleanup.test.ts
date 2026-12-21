@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { safeRm } from '../lib/index.ts';
-import { cleanUpTemp, findBuilds } from './cleanup.ts';
+import { cleanUpTemp, findBuildRegions, findBuilds } from './cleanup.ts';
 
 const CACHE = 'traversal_7fa18af1-e9b9-4d37-829a-4a03835d6362';
 const SINK = 'versatiles_sink_4711_7fa18af1e9b94d37829a4a03835d6362';
@@ -17,6 +17,7 @@ it('findBuilds finds builds, but no shells that only mention them', () => {
   125 node --import tsx/esm src/run.test.ts
   126 node --import tsx/esm src/workers.ts run a hr 1`;
 	expect(findBuilds(processes)).toEqual([17, 123]);
+	expect(findBuildRegions(processes)).toEqual(['de/berlin', 'ee']);
 });
 
 describe('cleanUpTemp', () => {

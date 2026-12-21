@@ -23,7 +23,10 @@ export function describeQueue(
 		lines.push(`Queue: ${names.join(', ') || 'nothing left to start'}`);
 	}
 	for (const { region } of open) {
-		if (failed.has(region)) lines.push(`! ${region} failed on ${failed.get(region) ?? 'a worker'}. ${hint(region)}`);
+		if (!failed.has(region)) continue;
+		const worker = failed.get(region);
+		if (worker === undefined) lines.push(`! ${region} failed on a worker. ${hint(region)}`);
+		else lines.push(`! ${region} failed on ${worker}. To build it again there, where its tiles are: ${retry(region)}`);
 	}
 	for (const [region, worker] of taken) {
 		if (building.get(region) === worker) continue;
@@ -33,4 +36,5 @@ export function describeQueue(
 	return lines;
 }
 
-const hint = (region: string): string => `To build it again: ./workers.sh queue retry ${region}`;
+const retry = (region: string): string => `./workers.sh queue retry ${region}`;
+const hint = (region: string): string => `To build it again: ${retry(region)}`;

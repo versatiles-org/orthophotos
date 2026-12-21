@@ -31,3 +31,14 @@ export function addEntries(entries: QueueEntry[], added: QueueEntry[], first: bo
 	const others = entries.filter(({ region }) => !regions.has(region));
 	return first ? [...added, ...others] : [...others, ...added];
 }
+
+/**
+ * Lets only the given worker build each region, e.g. the one a build failed on, which has its tiles.
+ * Regions that aren't in the list stay out of it.
+ */
+export function pinEntries(entries: QueueEntry[], workers: Map<string, string>): QueueEntry[] {
+	return entries.map(({ region, on }) => {
+		const worker = workers.get(region);
+		return worker === undefined ? (on ? { region, on } : { region }) : { region, on: worker };
+	});
+}

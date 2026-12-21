@@ -138,7 +138,7 @@ Instead of giving each server its own regions, put them into a queue that all se
 
 `./workers.sh` shows what is waiting, and what needs attention:
 
-- **A region failed.** The servers go on with the others. `./workers.sh queue retry <region>` lets it be built again.
+- **A region failed.** The servers go on with the others. After the fix, `./workers.sh queue retry <region>` gives it back to the server it failed on (`<region> @<server>` in the queue): its tiles are there, so it only repeats what failed. It builds the region when its current one is done, or at once with `./run.sh <region> all` in a tmux window of its own. `--anywhere` gives it to every server instead, e.g. if that server is gone.
 - **A build was stopped** with Ctrl+C. Its region is free again, and the server stops working on the queue. Its tiles stay there, so `work` on the same server goes on where it was stopped.
 - **A server crashed.** Its region stays reserved. `work` on the same server goes on with it first; `queue retry` gives it to the others.
 - **The disk is nearly full, or a check fails.** The server stops and prints why.

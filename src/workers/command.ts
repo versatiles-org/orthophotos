@@ -28,8 +28,11 @@ export type WorkerCommand =
 	| { name: 'work'; worker: string }
 	| { name: 'queue add'; patterns: string[]; on?: string; first: boolean }
 	| { name: 'queue remove'; patterns: string[] }
-	/** Removes the marks of a failed or crashed build. */
-	| { name: 'queue retry'; patterns: string[] };
+	/**
+	 * Removes the marks of a failed or crashed build. A failed region goes back to the worker it failed on,
+	 * which has its tiles, unless `anywhere` is set.
+	 */
+	| { name: 'queue retry'; patterns: string[]; anywhere: boolean };
 
 export const USAGE = `Usage: ./workers.sh [command]
 
@@ -42,7 +45,9 @@ export const USAGE = `Usage: ./workers.sh [command]
       --on <worker>                 only this one may build them
       --first                       before the others; also moves regions that are in the queue
   queue remove <region> …           remove them again
-  queue retry <region> …            build a region again that failed, or whose worker crashed
+  queue retry <region> …            build a region again that failed, or whose worker crashed. A failed one
+                                    goes back to its worker, which has its tiles; a crashed one to any worker
+      --anywhere                    a failed one, too
   work <worker>                     let an idle worker build the queue, one region after another
   check [<worker> …]                look for missing tools and settings; changes nothing
   setup <worker>                    write the config.env of a new worker, with the settings and logins from
@@ -93,14 +98,17 @@ function withUsage<T>(parse: () => T): T {
 }
 
 function parseQueue(args: string[]): WorkerCommand {
-	const options = { on: { type: 'string' }, first: { type: 'boolean' } } as const;
+	const options = { on: { type: 'string' }, first: { type: 'boolean' }, anywhere: { type: 'boolean' } } as const;
 	const { values, positionals } = withUsage(() => parseOptions({ args, options, allowPositionals: true }));
 	const [action, ...patterns] = positionals;
 	if (patterns.length > 0) {
-		if (action === 'add') return { name: 'queue add', patterns, on: values.on, first: values.first ?? false };
+		const { on, first, anywhere } = values;
+		if (action === 'add' && anywhere === undefined) return { name: 'queue add', patterns, on, first: first ?? false };
 		const hasOptions = Object.keys(values).length > 0;
 		if (action === 'remove' && !hasOptions) return { name: 'queue remove', patterns };
-		if (action === 'retry' && !hasOptions) return { name: 'queue retry', patterns };
+		if (action === 'retry' && on === undefined && first === undefined) {
+			return { name: 'queue retry', patterns, anywhere: anywhere ?? false };
+		}
 	}
 	throw new Error(`Invalid arguments: queue ${args.join(' ')}\n\n${USAGE}`);
 }

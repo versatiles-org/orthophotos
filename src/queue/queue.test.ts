@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { chooseRegion, estimateSpace } from './choose.ts';
 import { describeQueue } from './describe.ts';
-import { addEntries, formatEntries, parseEntries } from './entries.ts';
+import { addEntries, formatEntries, parseEntries, pinEntries } from './entries.ts';
 import { holdRegion, judgeExit, TakenError } from './hold.ts';
 import { QueueStorage, type QueueState, type Shell } from './storage.ts';
 
@@ -38,6 +38,19 @@ describe('entries', () => {
 		const entries = parseEntries('a\nb\nc');
 		expect(formatEntries(addEntries(entries, [{ region: 'c' }, { region: 'd' }], true))).toBe('c\nd\na\nb\n');
 		expect(formatEntries(addEntries(entries, [{ region: 'a', on: 'x' }], false))).toBe('b\nc\na @x\n');
+	});
+
+	it('can be pinned to the worker that has their tiles', () => {
+		const entries = parseEntries('a\nb @x\nc @y\n');
+		const pinned = pinEntries(
+			entries,
+			new Map([
+				['b', 'z'],
+				['c', 'y'],
+				['d', 'z'],
+			]),
+		);
+		expect(formatEntries(pinned)).toBe('a\nb @z\nc @y\n');
 	});
 });
 
@@ -214,7 +227,7 @@ describe('describeQueue', () => {
 		});
 		expect(describeQueue(queue, new Set(['li']), new Map([['ch', 'a']]), new Set(['a', 'b']))).toEqual([
 			'Queue: hr, pl (only c)',
-			'! de/x failed on a. To build it again: ./workers.sh queue retry de/x',
+			'! de/x failed on a. To build it again there, where its tiles are: ./workers.sh queue retry de/x',
 			"! nl is reserved by b, which isn't building it. To build it again: ./workers.sh queue retry nl",
 			'se is reserved by laptop',
 		]);

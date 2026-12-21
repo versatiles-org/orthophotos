@@ -4,6 +4,6 @@
 
 export { chooseRegion, estimateSpace, RESERVE } from './choose.ts';
 export { EXIT_TAKEN, getOwnName, holdRegion, judgeExit, TakenError } from './hold.ts';
-export { addEntries, type QueueEntry } from './entries.ts';
+export { addEntries, pinEntries, type QueueEntry } from './entries.ts';
 export { describeQueue } from './describe.ts';
 export { QueueStorage, sshShell, type QueueState } from './storage.ts';

@@ -55,16 +55,29 @@ describe('parseCommand', () => {
 		});
 		expect(parse('queue add hr --first')).toMatchObject({ first: true });
 		expect(parse('queue remove hr ch')).toEqual({ name: 'queue remove', patterns: ['hr', 'ch'] });
-		expect(parse('queue retry hr')).toEqual({ name: 'queue retry', patterns: ['hr'] });
+		expect(parse('queue retry hr')).toEqual({ name: 'queue retry', patterns: ['hr'], anywhere: false });
+		expect(parse('queue retry hr ch --anywhere')).toEqual({
+			name: 'queue retry',
+			patterns: ['hr', 'ch'],
+			anywhere: true,
+		});
 		expect(parse('work a')).toEqual({ name: 'work', worker: 'a' });
 	});
 
-	it.each(['queue', 'queue add', 'queue foo hr', 'queue remove hr --first', 'queue add hr --x', 'work', 'work a b'])(
-		'rejects "%s"',
-		(line) => {
-			expect(() => parse(line)).toThrow('Usage:');
-		},
-	);
+	it.each([
+		'queue',
+		'queue add',
+		'queue foo hr',
+		'queue remove hr --first',
+		'queue add hr --x',
+		'queue add hr --anywhere',
+		'queue retry hr --on a',
+		'queue remove hr --anywhere',
+		'work',
+		'work a b',
+	])('rejects "%s"', (line) => {
+		expect(() => parse(line)).toThrow('Usage:');
+	});
 
 	it.each(['setup', 'setup a b', 'setup a --foo', 'check a --force'])('rejects "%s"', (line) => {
 		expect(() => parse(line)).toThrow('Usage:');

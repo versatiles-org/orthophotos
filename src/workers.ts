@@ -9,7 +9,7 @@
 
 import { resolve } from 'node:path';
 import { getConfig, listRemoteVersatilesFiles } from './lib/index.ts';
-import { addEntries, describeQueue, QueueStorage, sshShell, type QueueState } from './queue/index.ts';
+import { addEntries, describeQueue, pinEntries, QueueStorage, sshShell, type QueueState } from './queue/index.ts';
 import { getAllRegionMetadata } from './regions/index.ts';
 import { expandRegionPattern, resolveRegionNames } from './run/index.ts';
 import {
@@ -162,7 +162,7 @@ async function addToQueue(patterns: string[], on: string | undefined, first: boo
 	showQueue(queue.read(), finished, reports);
 }
 
-async function changeQueue(action: 'remove' | 'retry', patterns: string[]): Promise<void> {
+async function changeQueue(action: 'remove' | 'retry', patterns: string[], anywhere = false): Promise<void> {
 	const queue = getQueue();
 	const state = queue.read();
 	const [reports, finished] = await Promise.all([getWorkerReports(workers, regionIds), listFinishedRegions()]);
@@ -183,6 +183,14 @@ async function changeQueue(action: 'remove' | 'retry', patterns: string[]): Prom
 			const problem = findRetryProblem(region, state.taken.get(region), reports);
 			if (problem) throw new Error(problem);
 		}
+		// A failed region goes back to the worker it failed on: its tiles are there, so it only repeats what
+		// failed. Pinned before the marks go, so that no other worker takes it in between.
+		const pins = new Map<string, string>();
+		for (const region of marked) {
+			const worker = state.failed.get(region);
+			if (!anywhere && worker !== undefined) pins.set(region, worker);
+		}
+		if (pins.size > 0) queue.writeEntries(pinEntries(state.entries, pins));
 		for (const region of marked) queue.reset(region, state);
 	}
 	showQueue(queue.read(), finished, reports);
@@ -212,7 +220,7 @@ async function main(): Promise<void> {
 	else if (command.name === 'work') await startBuild(command.worker, '', [], false);
 	else if (command.name === 'queue add') await addToQueue(command.patterns, command.on, command.first);
 	else if (command.name === 'queue remove') await changeQueue('remove', command.patterns);
-	else if (command.name === 'queue retry') await changeQueue('retry', command.patterns);
+	else if (command.name === 'queue retry') await changeQueue('retry', command.patterns, command.anywhere);
 	else await startBuild(command.worker, command.region, command.tasks, command.force);
 }
 

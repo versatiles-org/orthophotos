@@ -31,12 +31,15 @@ function isOtherBuildRunning(): boolean {
 }
 
 /**
- * The caches of `versatiles`, one folder per process. It removes them itself unless it's killed. The
- * names don't tell which ones are in use, so this may only be deleted while nothing else is running.
+ * The caches of `versatiles`, one folder per process, and the blocks of a merge to the storage box
+ * (`versatiles_sink_…`). It removes them itself unless it's killed. The names don't tell which ones
+ * are in use, so this may only be deleted while nothing else is running.
  */
 export function findCaches(dirTemp: string): string[] {
 	if (!existsSync(dirTemp)) return [];
-	const names = readdirSync(dirTemp).filter((name) => /^traversal_[0-9a-f-]{36}$/.test(name));
+	const names = readdirSync(dirTemp).filter(
+		(name) => /^traversal_[0-9a-f-]{36}$/.test(name) || /^versatiles_sink_\d+_[0-9a-f]{32}$/.test(name),
+	);
 	return names.map((name) => join(dirTemp, name));
 }
 

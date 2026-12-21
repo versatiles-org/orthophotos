@@ -6,6 +6,7 @@ import { safeRm } from '../lib/index.ts';
 import { cleanUpTemp, findBuilds } from './cleanup.ts';
 
 const CACHE = 'traversal_7fa18af1-e9b9-4d37-829a-4a03835d6362';
+const SINK = 'versatiles_sink_4711_7fa18af1e9b94d37829a4a03835d6362';
 
 it('findBuilds finds builds, but no shells that only mention them', () => {
 	const processes = `
@@ -50,6 +51,14 @@ describe('cleanUpTemp', () => {
 		expect(hasTemp('country-masks')).toBe(true);
 		expect(hasTemp('traversal_notes')).toBe(true);
 		expect(log).toEqual(['Removed 2 MB of temporary data from earlier runs.']);
+	});
+
+	it('removes the blocks of a killed merge', () => {
+		addTemp(SINK);
+		addTemp('versatiles_sink_notes');
+		cleanUpTemp(dirs, ids, () => false);
+		expect(hasTemp(SINK)).toBe(false);
+		expect(hasTemp('versatiles_sink_notes')).toBe(true);
 	});
 
 	it('removes nothing while another build is running', () => {

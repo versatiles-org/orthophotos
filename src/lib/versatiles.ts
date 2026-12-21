@@ -181,6 +181,13 @@ export async function runMosaicAssemble(
 	}
 	if (options?.sshIdentity) args.push('--ssh-identity', options.sshIdentity);
 	args.push('@' + filelistPath, output);
-	const result = await runCommand('versatiles', args, { quiet: options?.quiet, quietOnError: options?.quietOnError });
+	// For an `sftp://` output, versatiles keeps the unfinished blocks in the system's temp folder, which
+	// `--cache-dir` doesn't move. On Debian 13 that is a tmpfs of half the memory, and the merge of `ch`
+	// filled its 16 GB (December 2026). `./run.sh` deletes what a killed process leaves there.
+	const result = await runCommand('versatiles', args, {
+		quiet: options?.quiet,
+		quietOnError: options?.quietOnError,
+		env: { TMPDIR: getConfig().dirTemp },
+	});
 	assertOutputContains(result, 'finished mosaic assemble', `runMosaicAssemble for "${filelistPath}"`);
 }

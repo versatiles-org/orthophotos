@@ -183,7 +183,7 @@ test('runMosaicAssemble - calls versatiles with correct args', async () => {
 	expect(mockRunCommand).toHaveBeenCalledWith(
 		'versatiles',
 		['mosaic', 'assemble', '--max-buffer-size', '50%', ...QUALITY_ARGS, '@/filelist.txt', '/output.versatiles'],
-		{ quiet: true, quietOnError: true },
+		{ quiet: true, quietOnError: true, env: { TMPDIR: '/data/temp' } },
 	);
 });
 
@@ -210,6 +210,6 @@ test('runMosaicAssemble - passes lossless option', async () => {
 			'@/filelist.txt',
 			'/output.versatiles',
 		],
-		{ quiet: true, quietOnError: true },
+		{ quiet: true, quietOnError: true, env: { TMPDIR: '/data/temp' } },
 	);
 });

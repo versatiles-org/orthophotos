@@ -8,6 +8,8 @@ export interface Config {
 	ssh?: SshConfig;
 	/** S3 credentials of the Copernicus Data Space Ecosystem, for the satellite pipeline. */
 	cdse?: CdseConfig;
+	/** Login of a Geotorget account with the permission for Lantmäteriet's "Ortofoto Nedladdning", for the region `se`. */
+	lantmateriet?: LoginConfig;
 	/** Build servers for `./workers.sh`. */
 	workers: WorkerConfig[];
 }
@@ -17,6 +19,11 @@ export interface WorkerConfig {
 	address: string;
 	/** Folder of the orthophotos checkout on the server, absolute or relative to the home folder. */
 	dir: string;
+}
+
+export interface LoginConfig {
+	user: string;
+	password: string;
 }
 
 export interface CdseConfig {
@@ -85,6 +92,12 @@ export function getConfig(): Config {
 	const cdseSecretKey = getOptionalEnv('cdse_s3_secret_key');
 	if (cdseAccessKey && cdseSecretKey) {
 		cachedConfig.cdse = { accessKey: cdseAccessKey, secretKey: cdseSecretKey };
+	}
+
+	const lantmaterietUser = getOptionalEnv('lantmateriet_user');
+	const lantmaterietPassword = getOptionalEnv('lantmateriet_password');
+	if (lantmaterietUser && lantmaterietPassword) {
+		cachedConfig.lantmateriet = { user: lantmaterietUser, password: lantmaterietPassword };
 	}
 
 	return cachedConfig;

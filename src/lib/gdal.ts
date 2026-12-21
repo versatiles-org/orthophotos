@@ -165,6 +165,8 @@ export interface RemoteCogOptions {
 	bands?: number[];
 	/** Read this overview instead of full resolution: 0 is the first one, usually half the resolution. */
 	overview?: number;
+	/** HTTP Basic login as `user:password`. It goes to GDAL in the environment, so it doesn't show in error messages. */
+	userPwd?: string;
 }
 
 /**
@@ -180,7 +182,12 @@ export async function copyRemoteCog(url: string, output: string, options?: Remot
 	args.push('-of', 'GTiff', '-co', 'TILED=YES', '-co', 'COMPRESS=ZSTD', '-co', 'ZSTD_LEVEL=1');
 	args.push('-co', 'BIGTIFF=IF_SAFER', `/vsicurl/${url}`, output);
 	await runCommand('gdal_translate', args, {
-		env: { GDAL_HTTP_MAX_RETRY: '5', GDAL_HTTP_RETRY_DELAY: '2', GDAL_DISABLE_READDIR_ON_OPEN: 'EMPTY_DIR' },
+		env: {
+			GDAL_HTTP_MAX_RETRY: '5',
+			GDAL_HTTP_RETRY_DELAY: '2',
+			GDAL_DISABLE_READDIR_ON_OPEN: 'EMPTY_DIR',
+			...(options?.userPwd ? { GDAL_HTTP_AUTH: 'BASIC', GDAL_HTTP_USERPWD: options.userPwd } : {}),
+		},
 		quiet: true,
 	});
 }

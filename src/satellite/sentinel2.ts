@@ -208,7 +208,9 @@ export default defineTileRegion<Sentinel2Item, { tifPath: string }>({
 		}
 		return { tifPath };
 	},
-	convertLimit: { memoryGB: 8 },
+	// A conversion takes 8.5 GB, some up to 12.8 GB. With 8, four ran at once on a server with 32.9 GB, and one was
+	// killed for lack of memory (December 2026). 10 runs three there.
+	convertLimit: { memoryGB: 10 },
 	convert: async ({ tifPath }, { dest, maxZoom, tempFile }) => {
 		await tileAcrossDateLine(tifPath, dest, { maxZoom, sourceResolution: 10, tempFile });
 	},

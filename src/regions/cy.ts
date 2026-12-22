@@ -36,6 +36,9 @@ export const WHITE_FILL: FillMaskOptions = { ...BORDER_FILL_OPTIONS, fills: ['wh
  * cross, so any large area counts, not only one at the edge; the trim then removes most of the band. Left at sea:
  * a dark line of 1–2 px where the band is wider (up to about 12 px), and small holes in the darkest water next to the
  * fill, both where the map fades the orthophotos out (block 77728_52016).
+ * The fill check of that build still lists 24 dark areas of up to 0.2 km² along the coast: deep water at Paphos
+ * (1.6, 2.1, 9.4), and near Limassol fill of (1.8, 1.8, 1.8) with speckles, which a tolerance of 1 doesn't join up.
+ * Both look like the dark sea next to them, so the build was released as it is.
  */
 export const BLACK_FILL: FillMaskOptions = {
 	...BORDER_FILL_OPTIONS,
@@ -84,7 +87,7 @@ export default defineTileRegion<CyItem, { srcPath: string }>({
 		date: '2014',
 		resolution: 50,
 		checked: '2026-11-12',
-		releaseDate: '2026-05-18',
+		releaseDate: '2026-12-22',
 	},
 	init: async (ctx) => {
 		const capsPath = join(ctx.tempDir, 'caps.xml');

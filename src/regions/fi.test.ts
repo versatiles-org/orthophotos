@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { checkFileUrl, sheetName, sheetsInOutline } from './fi.ts';
+import { checkFileUrl, findExistingFile, sheetName, sheetsInOutline } from './fi.ts';
 
 describe('sheetName', () => {
 	test('names 1:10,000 sheets as NLS does', () => {
@@ -49,5 +49,38 @@ describe('checkFileUrl', () => {
 		]) {
 			expect(() => checkFileUrl(other)).toThrow('elsewhere');
 		}
+	});
+});
+
+describe('findExistingFile', () => {
+	const files: Record<number, string> = { 9999: '2021', 2021: '2021', 2015: '2015' };
+	const find = async (sheet: string, year = 9999) =>
+		files[year] ? { url: `https://example.org/${files[year]}/${sheet}.jp2`, year: files[year] } : undefined;
+
+	test('takes the newest file if it is there', async () => {
+		const file = await findExistingFile('Q4212G', find, async () => true);
+		expect(file?.year).toBe('2021');
+	});
+
+	test('goes back year by year if the newest file is missing', async () => {
+		const asked: (number | undefined)[] = [];
+		const counting = (sheet: string, year?: number) => (asked.push(year), find(sheet, year));
+		const file = await findExistingFile('Q4212H', counting, async (url) => !url.includes('/2021/'));
+		expect(file?.url).toBe('https://example.org/2015/Q4212H.jp2');
+		expect(asked).toEqual([undefined, 2020, 2019, 2018, 2017, 2016, 2015]);
+	});
+
+	test('fails if no file of the sheet is there', async () => {
+		await expect(findExistingFile('Q4212H', find, async () => false)).rejects.toThrow('no older one');
+	});
+
+	test('leaves a sheet without any file empty', async () => {
+		expect(
+			await findExistingFile(
+				'X0000A',
+				async () => undefined,
+				async () => true,
+			),
+		).toBeUndefined();
 	});
 });

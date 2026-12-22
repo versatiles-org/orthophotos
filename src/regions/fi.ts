@@ -144,12 +144,25 @@ interface JobResult {
 	yearOfPhotography?: string;
 }
 
+/** A file of one sheet, as a job of the service names it. */
+export interface SheetFile {
+	url: string;
+	year: string;
+}
+
+/** `yearInput` for the newest orthophoto of a sheet. Any other value asks for exactly that year. */
+const NEWEST = 9999;
+
+/** The oldest year asked for when the newest file of a sheet is missing. */
+const OLDEST_YEAR = 2000;
+
 /**
- * The URL of the newest orthophoto of a sheet, or `undefined` if there is none, such as for sheets on the open sea.
- * The service delivers files only through jobs: one job per sheet keeps each item on its own.
+ * The URL of the orthophoto of a sheet from `year`, by default the newest, or `undefined` if there is none, such as
+ * for sheets on the open sea. The service delivers files only through jobs: one job per sheet keeps each item on its
+ * own.
  */
-export async function findSheetFile(sheet: string): Promise<{ url: string; year: string } | undefined> {
-	const inputs = { mapSheetInput: [sheet], dataSetInput: 'ortokuva', yearInput: 9999, fileFormatInput: 'JPEG2000' };
+export async function findSheetFile(sheet: string, year = NEWEST): Promise<SheetFile | undefined> {
+	const inputs = { mapSheetInput: [sheet], dataSetInput: 'ortokuva', yearInput: year, fileFormatInput: 'JPEG2000' };
 	const job = (await requestJson(`${SERVICE_URL}/processes/${PROCESS}/execution`, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
@@ -173,12 +186,46 @@ export async function findSheetFile(sheet: string): Promise<{ url: string; year:
 	return file?.path ? { url: checkFileUrl(file.path), year: file.yearOfPhotography ?? '' } : undefined;
 }
 
-/** Downloads the newest orthophoto of one sheet. */
+/** Whether a file of the service is there: `false` for 404, an error for other failures, so they are retried. */
+async function fileExists(url: string): Promise<boolean> {
+	const response = await fetch(url, { method: 'HEAD', headers: { Authorization: AUTH } });
+	if (response.status === 404) return false;
+	if (!response.ok) throw new Error(`HEAD ${url}: ${response.status} ${response.statusText}`);
+	return true;
+}
+
+/**
+ * The newest file of a sheet that is there. The service can name a file that is missing: the newest of Q4212H, from
+ * 2021, answered 404, while the one from 2015 was there (December 2026). Then the years before it are asked one by
+ * one, as the service finds only the exact year.
+ */
+export async function findExistingFile(
+	sheet: string,
+	find: (sheet: string, year?: number) => Promise<SheetFile | undefined>,
+	exists: (url: string) => Promise<boolean>,
+): Promise<SheetFile | undefined> {
+	const newest = await find(sheet);
+	if (!newest || (await exists(newest.url))) return newest;
+	for (let year = Number(newest.year) - 1; year >= OLDEST_YEAR; year--) {
+		const file = await find(sheet, year);
+		if (file && (await exists(file.url))) {
+			console.warn(`fi: the file of ${sheet} from ${newest.year} is missing, using the one from ${file.year}`);
+			return file;
+		}
+	}
+	throw new Error(`fi: the file of ${sheet} from ${newest.year} is missing, and there is no older one`);
+}
+
+/** Downloads the newest orthophoto of one sheet that is there. */
 export async function downloadSheet(
 	item: FiItem,
 	ctx: Pick<TileContext, 'tempDir' | 'tempFile' | 'errors' | 'skipDest'>,
 ): Promise<FiDownload | 'empty' | 'invalid'> {
-	const file = await withRetry(() => findSheetFile(item.id), { maxAttempts: 3 });
+	const file = await findExistingFile(
+		item.id,
+		(sheet, year) => withRetry(() => findSheetFile(sheet, year), { maxAttempts: 3 }),
+		(url) => withRetry(() => fileExists(url), { maxAttempts: 3 }),
+	);
 	if (!file) {
 		// The sheets without an orthophoto lie on the open sea or abroad, and stay so.
 		writeFileSync(ctx.skipDest, '');

@@ -1,7 +1,15 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defineTileRegion, downloadFile, extractZipFile, runMosaicTile, withRetry } from '../../lib/index.ts';
+import {
+	defineTileRegion,
+	downloadFile,
+	extractZipFile,
+	PATIENT_RETRY,
+	runMosaicTile,
+	safeRm,
+	withRetry,
+} from '../../lib/index.ts';
 import { blockFromName } from './blocks.ts';
 
 export function parseUrlId(url: string): string {
@@ -49,8 +57,17 @@ export default defineTileRegion({
 		const zipPath = ctx.tempFile(join(ctx.tempDir, `${id}.zip`));
 		const extractDir = ctx.tempFile(join(ctx.tempDir, id));
 
-		await withRetry(() => downloadFile(url, zipPath), { maxAttempts: 3 });
-		await extractZipFile(zipPath, extractDir);
+		// The server answers 502 for minutes, and sends ZIPs cut short now and then, with no error
+		// (December 2026). Download again when unzip finds no directory.
+		await withRetry(async () => {
+			await downloadFile(url, zipPath);
+			try {
+				await extractZipFile(zipPath, extractDir);
+			} catch (error) {
+				safeRm(zipPath);
+				throw error;
+			}
+		}, PATIENT_RETRY);
 
 		// Find the TIF file
 		const files = await readdir(extractDir, { recursive: true });

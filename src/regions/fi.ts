@@ -127,6 +127,17 @@ async function requestJson(url: string, init?: RequestInit): Promise<unknown> {
 	return response.json();
 }
 
+/**
+ * The URL of a file from the results of a job, if it lies on the service itself (December 2026:
+ * `…/tiedostopalvelu/dl/…`). The download sends our API key, and curl would read a value starting with `-` as an
+ * option, so a URL anywhere else is refused.
+ */
+export function checkFileUrl(path: string): string {
+	const origin = URL.canParse(path) ? new URL(path).origin : undefined;
+	if (origin !== new URL(SERVICE_URL).origin) throw new Error(`fi: the service named a file elsewhere: ${path}`);
+	return path;
+}
+
 interface JobResult {
 	path?: string;
 	mapSheetNumber?: string;
@@ -159,7 +170,7 @@ export async function findSheetFile(sheet: string): Promise<{ url: string; year:
 	}
 	const { results } = (await requestJson(`${SERVICE_URL}/jobs/${job.jobID}/results`)) as { results?: JobResult[] };
 	const file = results?.find((r) => r.mapSheetNumber === sheet && r.path?.endsWith('.jp2'));
-	return file?.path ? { url: file.path, year: file.yearOfPhotography ?? '' } : undefined;
+	return file?.path ? { url: checkFileUrl(file.path), year: file.yearOfPhotography ?? '' } : undefined;
 }
 
 /** Downloads the newest orthophoto of one sheet. */

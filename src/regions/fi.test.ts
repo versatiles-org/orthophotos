@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { sheetName, sheetsInOutline } from './fi.ts';
+import { checkFileUrl, sheetName, sheetsInOutline } from './fi.ts';
 
 describe('sheetName', () => {
 	test('names 1:10,000 sheets as NLS does', () => {
@@ -34,5 +34,20 @@ describe('sheetsInOutline', () => {
 		expect(ids).toContain('L2332H');
 		expect(ids).not.toContain('K2311A');
 		expect(ids.length).toBeLessThan(40);
+	});
+});
+
+describe('checkFileUrl', () => {
+	test('accepts only files of the service itself', () => {
+		const url = 'https://avoin-paikkatieto.maanmittauslaitos.fi/tiedostopalvelu/dl/x/L2332H.jp2';
+		expect(checkFileUrl(url)).toBe(url);
+		for (const other of [
+			'https://example.org/L2332H.jp2',
+			'http://avoin-paikkatieto.maanmittauslaitos.fi/tiedostopalvelu/dl/x/L2332H.jp2',
+			'file:///etc/passwd.jp2',
+			'-K/tmp/config.jp2',
+		]) {
+			expect(() => checkFileUrl(other)).toThrow('elsewhere');
+		}
 	});
 });

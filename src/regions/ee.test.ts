@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { listFilenames } from './ee.ts';
+import { BORDER_FILL_OPTIONS, findFill } from '../lib/fill-mask.ts';
+import { BLACK_FILL, listFilenames } from './ee.ts';
 
 describe('listFilenames', () => {
 	test('lists the flights newest first, whatever the order in the answer', () => {
@@ -17,5 +18,19 @@ describe('listFilenames', () => {
 
 	test('returns nothing when the sheet has no RGB GeoTIFF', () => {
 		expect(listFilenames('<p>No results</p>')).toEqual([]);
+	});
+});
+
+describe('BLACK_FILL', () => {
+	/** Band-sequential RGBA bytes of one row of pixels. */
+	const row = (pixels: number[][]) => new Uint8Array(pixels[0].flatMap((_, band) => pixels.map((p) => p[band])));
+	const B = [0, 0, 0, 255];
+	const S = [4, 6, 9, 255]; // dark sea, within 15 of black
+
+	test('keeps the dark sea out of the black band of a flight', () => {
+		// Sheet 73024, 2018: with the usual tolerance, band and sea are one area, 40% of it pure, so not fill.
+		const band = row([B, B, S, S, S]);
+		expect([...findFill(band, 5, 1, { ...BORDER_FILL_OPTIONS, fills: ['black'] })]).toEqual([0, 0, 0, 0, 0]);
+		expect([...findFill(band, 5, 1, BLACK_FILL)]).toEqual([1, 1, 0, 0, 0]);
 	});
 });

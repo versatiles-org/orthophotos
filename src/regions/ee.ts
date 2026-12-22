@@ -7,6 +7,7 @@ import {
 	defineTileRegion,
 	downloadFile,
 	extractZipFile,
+	type FillMaskOptions,
 	maskFillFile,
 	measureBorderFill,
 	PATIENT_RETRY,
@@ -34,6 +35,15 @@ const COMPOSITE_CO = ['TILED=YES', 'COMPRESS=ZSTD', 'ZSTD_LEVEL=1', 'PREDICTOR=2
 
 /** A sheet with less black than this along its edge counts as complete. */
 const COMPLETE_LIMIT = 0.001;
+
+/**
+ * The black where a flight has no imagery, joined only with pixels at most 1 from it. The flights fill with pure
+ * black, but the sea off the north coast can be nearly as dark: with the usual tolerance of 15, it joined the black
+ * band of the flight of 2018 on sheet 73024 into an area of which only 40% was pure black, so the band counted as
+ * imagery and that flight as complete. It was tiled without a mask, and 6 km² of black showed north of Naissaar
+ * (December 2026). With 1, a seam of about two rows of scattered dark pixels is left along the band.
+ */
+export const BLACK_FILL: FillMaskOptions = { ...BORDER_FILL_OPTIONS, fills: ['black'], tolerance: 1 };
 
 /**
  * All RGB GeoTIFFs in the download API's answer for a sheet, newest first. The answer lists every
@@ -162,7 +172,7 @@ export default defineTileRegion<EeItem, EeDownload>({
 			await runCommand('gdal_translate', ['-q', '-of', 'VRT', ...source, vrtPath]);
 			rasters.push(vrtPath);
 
-			const fill = await measureBorderFill(vrtPath, `${base}_sample`);
+			const fill = await measureBorderFill(vrtPath, `${base}_sample`, { fill: BLACK_FILL });
 			complete = fill !== undefined && fill < COMPLETE_LIMIT;
 			if (complete) break;
 		}
@@ -172,7 +182,13 @@ export default defineTileRegion<EeItem, EeDownload>({
 	convert: async ({ rasters, complete, nr }, ctx) => {
 		const options = { maxZoom: ctx.maxZoom, crs: '3301' };
 		if (rasters.length === 1) {
-			await runMosaicTile(rasters[0], ctx.dest, { ...options, border: complete ? 'mask-none' : 'mask-black' });
+			if (complete) {
+				await runMosaicTile(rasters[0], ctx.dest, { ...options, border: 'mask-none' });
+				return;
+			}
+			const path = ctx.tempFile(join(ctx.tempDir, `${nr}_masked.tif`));
+			await maskFillFile(rasters[0], path, BLACK_FILL);
+			await runMosaicTile(path, ctx.dest, { ...options, border: 'mask-none' });
 			return;
 		}
 		const masked: string[] = [];
@@ -185,7 +201,7 @@ export default defineTileRegion<EeItem, EeDownload>({
 				masked.push(path);
 			} else {
 				const path = ctx.tempFile(join(ctx.tempDir, `${nr}_${i}_masked.tif`));
-				await maskFillFile(raster, path, { ...BORDER_FILL_OPTIONS, fills: ['black'] });
+				await maskFillFile(raster, path, BLACK_FILL);
 				masked.push(path);
 			}
 		}

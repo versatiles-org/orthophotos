@@ -102,7 +102,10 @@ export default defineTileRegion({
 		return { tifPath };
 	},
 	convert: async ({ tifPath }, { dest, maxZoom }) => {
-		await runMosaicTile(tifPath, dest, { maxZoom });
+		// The WMS answers with an alpha band that is transparent outside its imagery (the western edge, block
+		// 409759_5544996), so there is no fill to mask. White along an edge is imagery: plastic sheets on fields cover
+		// 1.4% of the edge of block 4479 (December 2026).
+		await runMosaicTile(tifPath, dest, { maxZoom, border: 'mask-none' });
 	},
 	// The feed lists 65,336 tiles of 600 × 600 m (3000 px at 0.2 m) since November 2026. Before, it had
 	// over 122,000 smaller ones; the numbers in the tile titles, which are our IDs, changed with it.

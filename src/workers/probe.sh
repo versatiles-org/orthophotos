@@ -7,7 +7,7 @@
 #   status   <pid> <JSON of src/run/status.ts>                         a build that saves its status, running or not
 #   files    <pid> <region> <task> <total> <done> <recent> <seconds>   a running build that doesn't save its status:
 #            `recent` of the `done` items were finished in the last `seconds`
-#   disk     <setting> <mount point> <free KiB>                        for dir_data and dir_temp
+#   disk     <setting> <mount point> <free KiB> <size KiB>             for dir_data and dir_temp
 #   tiles    <region> <items> <finished> <KiB>                         every region with local tiles
 
 enter_checkout "$1"
@@ -76,7 +76,7 @@ for name in dir_data dir_temp; do
 	df -Pk "$folder" | awk -v name="$name" 'NR == 2 {
 		mount = $6
 		for (i = 7; i <= NF; i++) mount = mount " " $i
-		printf "disk\t%s\t%s\t%s\n", name, mount, $4
+		printf "disk\t%s\t%s\t%s\t%s\n", name, mount, $4, $2
 	}'
 done
 

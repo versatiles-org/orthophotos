@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { getPaint, noPaint, paintLine } from './style.ts';
+import { getPaint, noPaint, paintLine, percentToRgb } from './style.ts';
 
 it('colours only in a terminal, and not with NO_COLOR', () => {
 	expect(getPaint({ isTTY: false }, {})).toBe(noPaint);
@@ -7,6 +7,17 @@ it('colours only in a terminal, and not with NO_COLOR', () => {
 	const paint = getPaint({ isTTY: true }, {});
 	expect(paint('failed', 'problem')).toBe('\x1b[31mfailed\x1b[39m');
 	expect(paint('idle', 'notice')).toBe('\x1b[33midle\x1b[39m');
+	expect(paint('85 %', 100)).toBe('\x1b[38;2;76;196;106m85 %\x1b[39m');
+});
+
+it('blends the scale from red through yellow to green', () => {
+	expect([0, 25, 50, 100].map(percentToRgb)).toEqual([
+		[244, 82, 92],
+		[246, 146, 88],
+		[247, 209, 84],
+		[76, 196, 106],
+	]);
+	expect([percentToRgb(-5), percentToRgb(130)]).toEqual([percentToRgb(0), percentToRgb(100)]);
 });
 
 it('marks the lines that start with ! as problems', () => {

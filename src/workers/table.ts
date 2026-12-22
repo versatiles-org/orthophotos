@@ -3,8 +3,7 @@
  */
 
 import { formatBytes } from '../lib/index.ts';
-import { MAX_CPU } from '../queue/capacity.ts';
-import { type CpuUsage, formatCpu, getLatestCpu } from './cpu.ts';
+import { type CpuUsage, formatCpuParts } from './cpu.ts';
 import type { Disk } from './disk.ts';
 import type { Build } from './report.ts';
 import { noPaint, type Paint, type Tone } from './style.ts';
@@ -44,11 +43,12 @@ function formatShort(value: number): string {
 	return value < 9.95 ? value.toFixed(1) : String(Math.round(value));
 }
 
-/** A cell of the table. With a tone, its text from `from` on is coloured. */
+/** A cell of the table. With a tone, its text from `from` on is coloured; with parts, each part in its own tone. */
 interface Cell {
 	text: string;
 	tone?: Tone;
 	from?: number;
+	parts?: { text: string; tone?: Tone }[];
 }
 
 const isProblem = (build: Build) => build.state === 'failed' || build.state === 'crashed';
@@ -115,19 +115,28 @@ function getSortKey(build: Build | undefined): number {
 	return build.finishesAt ?? Number.MAX_SAFE_INTEGER;
 }
 
-/** Free disk space, marked if there is a warning about it. */
+/**
+ * Free disk space, and its share of the disk if the size is known: `247 GB  85 %`, coloured on the scale. Marked
+ * as a problem if there is a warning about it.
+ */
 function describeDisk(disk: Disk | undefined): Cell {
 	if (!disk) return { text: '–' };
-	if (disk.warnings.length === 0) return { text: formatBytes(disk.free) };
-	return { text: `${formatBytes(disk.free)} !`, tone: 'problem' };
+	const percent = disk.size ? (disk.free / disk.size) * 100 : undefined;
+	const text =
+		percent === undefined
+			? formatBytes(disk.free)
+			: `${formatBytes(disk.free).padStart(6)} ${String(Math.round(percent)).padStart(3)} %`;
+	if (disk.warnings.length > 0) return { text: `${text} !`, tone: 'problem' };
+	return { text, tone: percent };
 }
 
-/** The CPU usage, with the number marked if the worker builds something but has room for more. */
-function describeCpu(usage: CpuUsage | undefined, isBuilding: boolean): Cell {
-	const text = formatCpu(usage);
-	const latest = getLatestCpu(usage);
-	if (!isBuilding || latest === undefined || latest >= MAX_CPU) return { text };
-	return { text, tone: 'notice', from: (usage?.length ?? 0) + 1 };
+/** The CPU usage, each bar and the number coloured on the scale. */
+function describeCpu(usage: CpuUsage | undefined): Cell {
+	const parts = formatCpuParts(usage).map(({ text, usage }) => ({
+		text,
+		tone: usage === undefined ? undefined : usage * 100,
+	}));
+	return { text: parts.map(({ text }) => text).join(''), parts };
 }
 
 export interface TableOptions {
@@ -162,8 +171,7 @@ export function formatTable(
 		.sort((a, b) => getSortKey(a.build) - getSortKey(b.build));
 	for (const { report, build } of entries) {
 		const { name, disk, error } = report;
-		const isBuilding = report.builds.some((b) => b.state === 'running');
-		const start = [{ text: name }, ...(hasCpu ? [describeCpu(cpu.get(name), isBuilding)] : []), describeDisk(disk)];
+		const start = [{ text: name }, ...(hasCpu ? [describeCpu(cpu.get(name))] : []), describeDisk(disk)];
 		const message: Cell = error
 			? { text: error, tone: 'problem' }
 			: { text: 'idle', tone: queueWaiting ? 'notice' : undefined };
@@ -177,7 +185,11 @@ export function formatTable(
 	// The widths come from the text alone: colours would count as characters.
 	const format = (cell: Cell, width: number | undefined): string => {
 		const padding = ' '.repeat(Math.max(0, (width ?? 0) - cell.text.length));
-		if (!cell.tone) return cell.text + padding;
+		if (cell.parts) {
+			const painted = cell.parts.map(({ text, tone }) => (tone === undefined ? text : paint(text, tone)));
+			return painted.join('') + padding;
+		}
+		if (cell.tone === undefined) return cell.text + padding;
 		const from = cell.from ?? 0;
 		return cell.text.slice(0, from) + paint(cell.text.slice(from), cell.tone) + padding;
 	};

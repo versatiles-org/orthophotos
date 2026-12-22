@@ -57,6 +57,11 @@ describe('parseDisk', () => {
 		expect(parseDisk(separate, [])?.warnings).toEqual(['Only 12 GB are free for dir_temp.']);
 	});
 
+	it('reads the size of the disk, if probe.sh reports it', () => {
+		const output = `${disk('dir_data', '/mnt/big disk', 171)}\t${(300e9 / KIB).toFixed(0)}`;
+		expect(parseDisk(output, [])).toEqual({ free: expect.closeTo(171e9, -3), size: 300e9, warnings: [] });
+	});
+
 	it('returns nothing without a disk line', () => {
 		expect(parseDisk('now\t1\n', [])).toBeUndefined();
 	});

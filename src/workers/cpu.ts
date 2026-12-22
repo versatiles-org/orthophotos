@@ -61,15 +61,27 @@ export function getLatestCpu(usage: CpuUsage | undefined): number | undefined {
 	return [...(usage ?? [])].reverse().find((value) => value !== undefined);
 }
 
+/** A piece of the formatted usage, with the usage it shows (0 to 1), so it can be coloured by it. */
+export interface CpuPart {
+	text: string;
+	usage?: number;
+}
+
 /** A bar per column, and the newest measured one as a number: `▁▁▃▇▇▇▇▇▇▇▇▅  71 %`. */
-export function formatCpu(usage: CpuUsage | undefined): string {
+export function formatCpuParts(usage: CpuUsage | undefined): CpuPart[] {
 	const latest = getLatestCpu(usage);
-	if (!usage || latest === undefined) return '–';
+	if (!usage || latest === undefined) return [{ text: '–' }];
 	const bars = usage.map((value) => {
-		if (value === undefined) return NO_DATA;
-		return BARS[Math.min(BARS.length - 1, Math.max(0, Math.floor(value * BARS.length)))];
+		if (value === undefined) return { text: NO_DATA };
+		return { text: BARS[Math.min(BARS.length - 1, Math.max(0, Math.floor(value * BARS.length)))], usage: value };
 	});
-	return `${bars.join('')} ${String(Math.round(latest * 100)).padStart(3)} %`;
+	return [...bars, { text: ' ' }, { text: `${String(Math.round(latest * 100)).padStart(3)} %`, usage: latest }];
+}
+
+export function formatCpu(usage: CpuUsage | undefined): string {
+	return formatCpuParts(usage)
+		.map(({ text }) => text)
+		.join('');
 }
 
 /** Never throws: the overview is useful without the CPU usage, too. */

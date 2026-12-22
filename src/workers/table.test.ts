@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Build } from './report.ts';
+import type { Tone } from './style.ts';
 import { formatDuration, formatTable, formatTime } from './table.ts';
 
 const NOW = new Date(2026, 11, 20, 12, 0).getTime();
@@ -79,13 +80,13 @@ describe('formatTable', () => {
 		]);
 	});
 
-	it('marks problems and unused capacity, and keeps the columns aligned', () => {
-		const paint = (text: string, tone: string) => `<${tone[0]}>${text}</>`;
+	it('marks problems, colours the CPU usage and the free space on the scale, and keeps the columns aligned', () => {
+		const paint = (text: string, tone: Tone) => `<${typeof tone === 'number' ? Math.round(tone) : tone[0]}>${text}</>`;
 		const reports = [
 			{ name: 'a', builds: [build({ region: 'ee', finishesAt: NOW + HOUR })], disk: { free: 5e9, warnings: ['full'] } },
 			{ name: 'b', builds: [build({ state: 'failed', region: 'si', endedAt: NOW })] },
 			{ name: 'c', builds: [build({ region: 'hr', progress: 0.3, progressAt: NOW - 2 * HOUR })] },
-			{ name: 'd', builds: [] },
+			{ name: 'd', builds: [], disk: { free: 247e9, size: 290e9, warnings: [] } },
 			{ name: 'e', builds: [], error: 'not reachable' },
 		];
 		const cpu = new Map([
@@ -94,17 +95,17 @@ describe('formatTable', () => {
 			['d', [0.1, 0.1]],
 		]);
 		expect(formatTable(reports, NOW, { cpu, paint, queueWaiting: true }).split('\n')).toEqual([
-			'WORKER  CPU       FREE    REGION  TASK  DONE  LEFT  ENDS',
-			'a       ▇▂ <n> 20 %</>  <p>5 GB !</>  ee      –     –     1.0h  12-20 13:00',
-			'c       ▇▆  80 %  –       hr      –     30 %  –     <n>nothing done for 2.0h</>',
-			'b       –         –       <p>si</>      –     –     –     <p>failed 12-20 12:00</>',
-			'd       ▁▁  10 %  –       <n>idle</>',
-			'e       –         –       <p>not reachable</>',
+			'WORKER  CPU       FREE          REGION  TASK  DONE  LEFT  ENDS',
+			'a       <90>▇</><20>▂</> <20> 20 %</>  <p>5 GB !</>        ee      –     –     1.0h  12-20 13:00',
+			'c       <90>▇</><80>▆</> <80> 80 %</>  –             hr      –     30 %  –     <n>nothing done for 2.0h</>',
+			'b       –         –             <p>si</>      –     –     –     <p>failed 12-20 12:00</>',
+			'd       <10>▁</><10>▁</> <10> 10 %</>  <85>247 GB  85 %</>  <n>idle</>',
+			'e       –         –             <p>not reachable</>',
 		]);
 	});
 
 	it('marks a failed build only as a notice if its region is in the queue again', () => {
-		const paint = (text: string, tone: string) => `<${tone[0]}>${text}</>`;
+		const paint = (text: string, tone: Tone) => `<${typeof tone === 'number' ? Math.round(tone) : tone[0]}>${text}</>`;
 		const reports = [
 			{ name: 'a', builds: [build({ state: 'failed', region: 'is', endedAt: NOW })] },
 			{ name: 'b', builds: [build({ state: 'failed', region: 'si', endedAt: NOW })] },

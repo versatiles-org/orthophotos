@@ -8,6 +8,8 @@ import type { Build } from './report.ts';
 export interface Disk {
 	/** Free bytes on the disk of `dir_data`. */
 	free: number;
+	/** Size of that disk in bytes. Missing in the output of an older `probe.sh`. */
+	size?: number;
 	/** Why the space won't be enough, one sentence each. */
 	warnings: string[];
 }
@@ -48,6 +50,7 @@ export function parseDisk(output: string, builds: Build[]): Disk | undefined {
 	const data = disks.find(([, setting]) => setting === 'dir_data');
 	if (!data) return undefined;
 	const free = Number(data[3]) * 1024;
+	const size = data[4] ? Number(data[4]) * 1024 : undefined;
 	const warnings: string[] = [];
 
 	const regions = new Map(
@@ -79,5 +82,5 @@ export function parseDisk(output: string, builds: Build[]): Disk | undefined {
 	if (temp && temp[2] !== data[2] && Number(temp[3]) * 1024 < MIN_FREE) {
 		warnings.push(`Only ${formatBytes(Number(temp[3]) * 1024)} are free for dir_temp.`);
 	}
-	return { free, warnings };
+	return size ? { free, size, warnings } : { free, warnings };
 }

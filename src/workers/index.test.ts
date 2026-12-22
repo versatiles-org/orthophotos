@@ -62,7 +62,7 @@ describe('probe.sh', () => {
 		expect(output).toMatch(/^now\t\d+\n/);
 		expect(output).toContain('status\t4194305\t{"state":"finished"}\n');
 		expect(output).not.toContain('secret');
-		expect(output).toMatch(/^disk\tdir_data\t\/.*\t\d+$/m);
+		expect(output).toMatch(/^disk\tdir_data\t\/.*\t\d+\t\d+$/m);
 	});
 
 	it('counts the finished items of a region, without unfinished files', () => {

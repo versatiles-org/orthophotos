@@ -40,6 +40,15 @@ export function resolveConcurrency(limit?: ConcurrencyLimit, defaultConcurrency 
 	return Math.max(1, Math.min(memLimit, hardLimit));
 }
 
+/**
+ * At most `CONVERT_CONCURRENCY` from the environment, if it is a positive integer. `work.ts` sets it for a build that
+ * runs next to one that needs much memory.
+ */
+export function capConvertConcurrency(concurrency: number, env: NodeJS.ProcessEnv = process.env): number {
+	const cap = Number(env.CONVERT_CONCURRENCY);
+	return Number.isInteger(cap) && cap > 0 ? Math.min(concurrency, cap) : concurrency;
+}
+
 // --- Skip sentinel ---
 
 export class Skip {

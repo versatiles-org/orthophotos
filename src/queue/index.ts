@@ -3,6 +3,7 @@
  */
 
 export {
+	CONVERT_CONCURRENCY_NEXT_TO_MEMORY,
 	cpuUsage,
 	CPU_WINDOW_MS,
 	findCapacityProblem,

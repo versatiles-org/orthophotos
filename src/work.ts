@@ -11,11 +11,20 @@
 
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, readFileSync, statfsSync } from 'node:fs';
+import { totalmem } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { formatBytes, formatErrorChain, getConfig, getMaxZoom, listRemoteVersatilesFiles } from './lib/index.ts';
+import {
+	formatBytes,
+	formatErrorChain,
+	getConfig,
+	getMaxZoom,
+	listRemoteVersatilesFiles,
+	resolveConcurrency,
+} from './lib/index.ts';
 import {
 	chooseRegion,
+	CONVERT_CONCURRENCY_NEXT_TO_MEMORY,
 	cpuUsage,
 	CPU_WINDOW_MS,
 	estimateSpace,
@@ -174,15 +183,15 @@ async function main(): Promise<number> {
 	const stopWatching = watchCapacity(async (cpu) => {
 		const freeMemory = parseMemInfo(readFileOrUndefined('/proc/meminfo') ?? '');
 		const { regions, reserved } = getBuildsHere();
-		if (findCapacityProblem({ builds: regions.size, cpu, freeMemory, reserved })) return;
-		// It takes as much of the memory as it can, whatever else runs.
-		if ([...regions].some(needsMemory)) return;
+		const taken = [...regions].reduce((sum, id) => sum + takenMemory(id), 0);
+		const memory = taken > 0 ? { total: totalmem(), taken } : undefined;
+		if (findCapacityProblem({ builds: regions.size, cpu, freeMemory, reserved, memory })) return;
 		const extra = (await choose(true)).region;
 		if (extra === undefined) return;
 		// Reserved first, so that no other worker takes it while it starts.
 		if (storage.take(extra, name) !== true) return;
 		try {
-			startExtra(extra);
+			startExtra(extra, memory ? CONVERT_CONCURRENCY_NEXT_TO_MEMORY : undefined);
 		} catch (error) {
 			storage.release(extra, name);
 			throw error;
@@ -229,7 +238,14 @@ function watchCapacity(check: (cpu: number) => Promise<void>): () => void {
 }
 
 /** Starts `work.ts --region` in a new window of the tmux session this runs in. */
-function startExtra(region: string): void {
+/** Bytes of memory that a region with `memoryGB` takes while it converts, as many processes as fit; 0 for others. */
+function takenMemory(region: string): number {
+	const memoryGB = getRegionPipeline(region)?.memoryGB;
+	return memoryGB === undefined ? 0 : resolveConcurrency({ memoryGB }) * memoryGB * 1e9;
+}
+
+/** @param convertConcurrency - At most this many images converted at a time, see `CONVERT_CONCURRENCY_NEXT_TO_MEMORY`. */
+function startExtra(region: string, convertConcurrency?: number): void {
 	if (!/^[a-z][a-z](\/[a-z_]+)?$/.test(region)) throw new Error(`Unexpected region "${region}"`);
 	const pane = process.env.TMUX_PANE;
 	if (!process.env.TMUX || !pane) throw new Error('This runs outside of tmux');
@@ -248,7 +264,8 @@ function startExtra(region: string): void {
 		'-c',
 		CHECKOUT,
 	);
-	const command = `node --env-file=config.env --import tsx/esm src/work.ts --region ${region}`;
+	const env = convertConcurrency === undefined ? '' : `CONVERT_CONCURRENCY=${convertConcurrency} `;
+	const command = `${env}node --env-file=config.env --import tsx/esm src/work.ts --region ${region}`;
 	tmux('send-keys', '-t', window, command, 'Enter');
 }
 

@@ -22,7 +22,7 @@ import { createInterface } from 'node:readline';
 import { join } from 'node:path';
 import { getMaxZoom, type RegionMetadata, type RegionPipeline, type StepContext } from './framework.ts';
 import { safeRm } from './fs.ts';
-import { type ConcurrencyLimit, pipeline, resolveConcurrency, skip } from './pipeline.ts';
+import { capConvertConcurrency, type ConcurrencyLimit, pipeline, resolveConcurrency, skip } from './pipeline.ts';
 import { formatBytes, noteTempFile, removeItemLeftovers } from './temp.ts';
 import { orderTileIds, TileGroups } from './tile-groups.ts';
 import { ErrorBucket, expectMinFiles } from './validators.ts';
@@ -223,7 +223,7 @@ async function processTiles<T extends TileItem, D>(
 	};
 
 	const dlConcurrency = resolveConcurrency(options.downloadLimit);
-	const cvConcurrency = resolveConcurrency(options.convertLimit);
+	const cvConcurrency = capConvertConcurrency(resolveConcurrency(options.convertLimit));
 
 	const { download, convert } = options;
 	let failedDownloads = 0;

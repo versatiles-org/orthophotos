@@ -30,7 +30,7 @@ export {
 	type StepContext,
 } from './framework.ts';
 export { extractZipFile, safeRm } from './fs.ts';
-export { pipeline, skip, type Skip } from './pipeline.ts';
+export { capConvertConcurrency, pipeline, resolveConcurrency, skip, type Skip } from './pipeline.ts';
 export { formatBytes, removeAll } from './temp.ts';
 export { getQualityMapPath, QUALITY_MAP_FILE, requireQualityMap } from './quality-map.ts';
 export { blockId } from './tile-groups.ts';

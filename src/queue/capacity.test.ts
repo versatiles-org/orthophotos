@@ -49,4 +49,12 @@ describe('findCapacityProblem', () => {
 		expect(findCapacityProblem({ ...room, freeMemory: 0.3 })).toBe('too little memory is available');
 		expect(findCapacityProblem({ ...room, reserved: undefined })).toMatch('not known');
 	});
+
+	it('lets one build start next to a region that needs much memory, if that leaves enough', () => {
+		const memory = { total: 31.3e9, taken: 20e9 };
+		// The available memory changes with every image that region converts, so it doesn't count.
+		expect(findCapacityProblem({ ...room, freeMemory: 0.3, memory })).toBeUndefined();
+		expect(findCapacityProblem({ ...room, builds: 2, memory })).toMatch('next to another build');
+		expect(findCapacityProblem({ ...room, memory: { total: 31.3e9, taken: 30e9 } })).toMatch('most of the memory');
+	});
 });

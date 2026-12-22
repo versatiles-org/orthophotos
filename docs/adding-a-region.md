@@ -47,7 +47,7 @@ export default defineTileRegion({
   - A WMS layer whose bounding box is much larger than its imagery and that is transparent outside it: `filterBlocksWithImagery(items, wmsXmlPath, overviewPath)` keeps only the blocks with imagery, from one overview image that takes seconds (`bg`, `is`).
 - `downloadLimit?` — concurrency for `download`. Number, or `{ concurrency, memoryGB }`. Default: 4.
 - `download(item, tileCtx)` — per-item download. Return data for `convert`, `'empty'` for missing tiles, `'invalid'` for bad downloads, or `void` for single-stage.
-- `convertLimit?` — concurrency for `convert`. Same shape as `downloadLimit`. Use `{ memoryGB: N }` when each convert spawns parallel GDAL readers and you want to cap by host RAM.
+- `convertLimit?` — concurrency for `convert`. Same shape as `downloadLimit`. Use `{ memoryGB: N }` when each convert spawns parallel GDAL readers and you want to cap by host RAM. `CONVERT_CONCURRENCY` in the environment lowers it further; `work.ts` sets it for a build next to a `memoryGB` region.
 - `convert(data, tileCtx)` — receives non-empty download result. Produce the final `.versatiles` file at `tileCtx.dest`, passing `tileCtx.maxZoom` to `runMosaicTile`.
 - `minFiles` — minimum number of items that must yield a `.versatiles` file
 - `group?(item)` — optional: name of the block of neighbouring items that `item` belongs to, see [Groups](#groups-for-regions-with-many-small-images)

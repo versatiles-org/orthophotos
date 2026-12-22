@@ -12,6 +12,14 @@ export const MAX_CPU = 0.5;
 export const CPU_WINDOW_MS = 30 * 60 * 1000;
 /** And if at least this share of the memory is available. */
 export const MIN_FREE_MEMORY = 0.4;
+/**
+ * A region that sizes itself to the memory (`memoryGB`) takes that much whenever it converts an image, and little in
+ * between, so the available memory says nothing then. Next to it, only one more build starts, converting this many
+ * images at a time instead of the usual 4 (`CONVERT_CONCURRENCY`)…
+ */
+export const CONVERT_CONCURRENCY_NEXT_TO_MEMORY = 2;
+/** …if the memory that region leaves is at least this much: 11 GB of a worker with 31 GB, next to `memoryGB: 20`. */
+export const MIN_MEMORY_NEXT_TO_MEMORY = 8e9;
 
 /** The processor's counters since boot, from the first line of `/proc/stat`. */
 export interface CpuTimes {
@@ -65,17 +73,25 @@ export function findCapacityProblem({
 	cpu,
 	freeMemory,
 	reserved,
+	memory,
 }: {
 	builds: number;
 	/** See `cpuUsage`: since the last start, over at least `CPU_WINDOW_MS`. */
 	cpu: number | undefined;
 	freeMemory: number | undefined;
 	reserved: number | undefined;
+	/** Bytes of memory, and how many of them a running region with `memoryGB` takes, if one runs. */
+	memory?: { total: number; taken: number };
 }): string | undefined {
 	if (builds >= MAX_BUILDS) return `${builds} builds run here already`;
+	if (memory && builds >= 2) return 'a region that needs much memory runs here next to another build';
 	if (cpu === undefined) return 'the processor has not been measured long enough';
 	if (cpu >= MAX_CPU) return `the processor is busy (${Math.round(cpu * 100)} %)`;
-	if (freeMemory === undefined || freeMemory < MIN_FREE_MEMORY) return 'too little memory is available';
+	if (memory) {
+		if (memory.total - memory.taken < MIN_MEMORY_NEXT_TO_MEMORY) return 'a region here takes most of the memory';
+	} else if (freeMemory === undefined || freeMemory < MIN_FREE_MEMORY) {
+		return 'too little memory is available';
+	}
 	if (reserved === undefined) return 'the space a running build needs is not known';
 	return undefined;
 }

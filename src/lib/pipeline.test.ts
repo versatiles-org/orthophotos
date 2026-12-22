@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pipeline, skip } from './pipeline.ts';
+import { capConvertConcurrency, pipeline, skip } from './pipeline.ts';
 
 describe('pipeline', () => {
 	it('passes items through map to forEach', async () => {
@@ -201,5 +201,16 @@ describe('pipeline', () => {
 					});
 				}),
 		).rejects.toThrow('inner boom');
+	});
+});
+
+describe('capConvertConcurrency', () => {
+	it('caps at CONVERT_CONCURRENCY, if that is a positive integer', () => {
+		expect(capConvertConcurrency(4, { CONVERT_CONCURRENCY: '2' })).toBe(2);
+		expect(capConvertConcurrency(1, { CONVERT_CONCURRENCY: '2' })).toBe(1);
+		expect(
+			['', '0', '-1', '1.5', 'two'].map((value) => capConvertConcurrency(4, { CONVERT_CONCURRENCY: value })),
+		).toEqual([4, 4, 4, 4, 4]);
+		expect(capConvertConcurrency(4, {})).toBe(4);
 	});
 });

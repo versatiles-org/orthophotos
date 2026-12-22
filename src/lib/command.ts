@@ -27,6 +27,11 @@ export interface CommandOptions {
 	quietOnError?: boolean;
 	/** Called with each chunk of piped output as it arrives, e.g. to parse a tool's progress. */
 	onOutput?: (stream: 'stdout' | 'stderr', chunk: string) => void;
+	/**
+	 * Written to the standard input of the command, which otherwise is that of this process. Keeps values such as
+	 * keys out of the command line, so they show neither in `ps` nor in error messages.
+	 */
+	input?: string;
 }
 
 /**
@@ -44,8 +49,17 @@ export async function runCommand(cmd: string, args: string[], options?: CommandO
 		const child = spawn(cmd, args, {
 			cwd: options?.cwd,
 			env: options?.env ? { ...process.env, ...options.env } : undefined,
-			stdio: ['inherit', stdoutMode === 'null' ? 'ignore' : 'pipe', stderrMode === 'null' ? 'ignore' : 'pipe'],
+			stdio: [
+				options?.input === undefined ? 'inherit' : 'pipe',
+				stdoutMode === 'null' ? 'ignore' : 'pipe',
+				stderrMode === 'null' ? 'ignore' : 'pipe',
+			],
 		});
+		if (options?.input !== undefined) {
+			// A command that exits without reading its input closes the pipe: its exit code tells what happened.
+			child.stdin?.on('error', () => {});
+			child.stdin?.end(options.input);
+		}
 
 		const stdoutChunks: Buffer[] = [];
 		const stderrChunks: Buffer[] = [];
@@ -146,11 +160,16 @@ export async function downloadFile(url: string, dest: string, options?: Download
 	const args = ['-sSLo', tmp, '--fail'];
 	if (options?.continue) args.push('-C', '-');
 	if (options?.insecure) args.push('-k');
+	// The headers go to curl as its config on stdin: an Authorization header carries a key (fi).
+	let input: string | undefined;
 	if (options?.headers) {
-		for (const [k, v] of Object.entries(options.headers)) args.push('-H', `${k}: ${v}`);
+		args.push('--config', '-');
+		input = Object.entries(options.headers)
+			.map(([k, v]) => `header = ${quoteCurlConfig(`${k}: ${v}`)}\n`)
+			.join('');
 	}
 	args.push(url);
-	await runCommand('curl', args, { quiet: true });
+	await runCommand('curl', args, { quiet: true, input });
 	if (options?.minSize) {
 		const size = statSync(tmp).size;
 		if (size < options.minSize) {
@@ -159,6 +178,12 @@ export async function downloadFile(url: string, dest: string, options?: Download
 		}
 	}
 	renameSync(tmp, dest);
+}
+
+/** A value in double quotes for a curl config file, whose escapes are `\\` and `\"`. */
+export function quoteCurlConfig(value: string): string {
+	if (/[\r\n]/.test(value)) throw new Error('A header must not contain a line break');
+	return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 }
 
 export interface DownloadFilesItem {

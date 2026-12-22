@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer, type Server } from 'node:http';
-import { downloadFiles, runCommand, runCommandWithRetry } from './command.ts';
+import { downloadFile, downloadFiles, quoteCurlConfig, runCommand, runCommandWithRetry } from './command.ts';
 
 test('runCommand - executes successful command', async () => {
 	const result = await runCommand('echo', ['hello'], { stdout: 'piped' });
@@ -286,6 +286,39 @@ test('downloadFiles - size mode: resume picks up after a mid-stream abort', asyn
 			await new Promise<void>((r) => server.close(() => r()));
 		}
 	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('runCommand - writes the input to stdin', async () => {
+	const result = await runCommand('cat', [], { stdout: 'piped', input: 'from stdin' });
+	expect(Buffer.from(result.stdout).toString()).toBe('from stdin');
+});
+
+test('quoteCurlConfig - escapes backslashes and quotes, and refuses line breaks', () => {
+	expect(quoteCurlConfig('Authorization: Basic a\\b"c')).toBe('"Authorization: Basic a\\\\b\\"c"');
+	expect(() => quoteCurlConfig('X: a\nY: b')).toThrow('line break');
+});
+
+test('downloadFile - sends headers, but keeps them out of the command line', async () => {
+	const dir = mkdtempSync(join(tmpdir(), 'downloadFile-'));
+	const secret = 'Basic s3cr\\et"=';
+	const server: Server = createServer((req, res) => {
+		res.statusCode = req.url === '/ok' ? 200 : 404;
+		res.end(`${req.headers.authorization}|${req.headers.accept}`);
+	});
+	await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+	const addr = server.address();
+	const base = `http://127.0.0.1:${typeof addr === 'object' && addr ? addr.port : 0}`;
+	const headers = { Authorization: secret, Accept: 'text/plain' };
+	try {
+		await downloadFile(`${base}/ok`, join(dir, 'ok.txt'), { headers, minSize: 1 });
+		expect(readFileSync(join(dir, 'ok.txt'), 'utf-8')).toBe(`${secret}|text/plain`);
+		const error = await downloadFile(`${base}/missing`, join(dir, 'missing.txt'), { headers }).catch((e) => e);
+		expect(String(error)).toContain('404');
+		expect(String(error)).not.toContain('s3cr');
+	} finally {
+		await new Promise<void>((resolve) => server.close(() => resolve()));
 		rmSync(dir, { recursive: true, force: true });
 	}
 });

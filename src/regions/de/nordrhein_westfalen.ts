@@ -102,6 +102,10 @@ function defineDistrict({ name, minFiles }: (typeof DISTRICTS)[number]): RegionP
 		convert: async ({ src }, { dest, maxZoom }) => {
 			await runMosaicTile(src, dest, { maxZoom });
 		},
+		// `mosaic tile` needs up to 16 GB for one of these 10 cm images up to zoom 19 on 16 cores (5 GB on 14 cores of
+		// a Mac). Four at once got killed for lack of memory on a worker with 32 GB (de/arnsberg, de/detmold, December
+		// 2026).
+		convertLimit: { memoryGB: 20 },
 		minFiles,
 	});
 }

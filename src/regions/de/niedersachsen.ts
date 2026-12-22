@@ -69,7 +69,8 @@ export default defineTileRegion({
 		return { src };
 	},
 	convert: async ({ src }, { dest, maxZoom }) => {
-		await runMosaicTile(src, dest, { maxZoom });
+		// Sheets along the state border have black fill: 9.6% of the edge of dop20rgb_32_444_5919 (December 2026).
+		await runMosaicTile(src, dest, { maxZoom, border: 'mask-black' });
 	},
 	minFiles: 14900,
 });

@@ -6,6 +6,7 @@ import {
 	defineTileRegion,
 	downloadFile,
 	downloadRaster,
+	runCommand,
 	runMosaicTile,
 	withRetry,
 } from '../../lib/index.ts';
@@ -35,6 +36,16 @@ export function parseTileIds(xml: string): string[] {
 		}
 	}
 	return [...ids];
+}
+
+/** Whether GDAL finds the position of a raster in the file itself. */
+async function hasGeoTransform(path: string): Promise<boolean> {
+	const { stdout } = await runCommand('gdalinfo', ['-json', '-nomd', path], {
+		stdout: 'piped',
+		stderr: 'piped',
+		quiet: true,
+	});
+	return 'geoTransform' in JSON.parse(Buffer.from(stdout).toString('utf-8'));
 }
 
 export default defineTileRegion({
@@ -78,11 +89,19 @@ export default defineTileRegion({
 		const tifPath = ctx.tempFile(join(ctx.tempDir, `${id}.tif`));
 		const result = await downloadRaster(url, tifPath, ctx.errors, `${id}.tif`);
 		if (result === 'invalid') return 'invalid';
+		// Some older images, such as 326585864 (saved by IrfanView in 2023), carry neither a position nor a CRS, only a
+		// .tfw world file next to them on the server. Without it, the fill mask's blocks lose their position.
+		if (!(await hasGeoTransform(tifPath))) {
+			const tfwPath = ctx.tempFile(join(ctx.tempDir, `${id}.tfw`));
+			await withRetry(() => downloadFile(url.replace(/\.tif$/, '.tfw'), tfwPath), { maxAttempts: 3 });
+			return { tifPath, tfwPath };
+		}
 		return { tifPath };
 	},
 	convert: async ({ tifPath }, { dest, maxZoom }) => {
-		// The images are cut along the state border, and the rest is filled with white.
-		await runMosaicTile(tifPath, dest, { maxZoom, border: 'mask-white' });
+		// The images are cut along the state border, and the rest is filled with white. All are in EPSG:25832, which
+		// the images with only a world file don't say.
+		await runMosaicTile(tifPath, dest, { maxZoom, crs: '25832', border: 'mask-white' });
 	},
 	minFiles: 5400,
 });

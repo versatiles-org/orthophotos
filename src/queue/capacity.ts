@@ -4,8 +4,11 @@
  * queue as long as the processor, the memory and the disk have room for them.
  */
 
-/** At most this many builds on one worker. */
-export const MAX_BUILDS = 4;
+/**
+ * At most this many builds on one worker. Only a safety cap: the processor, memory and disk decide before. Four
+ * builds of slow WMS regions left a worker idle at 25 % (December 2026).
+ */
+export const MAX_BUILDS = 6;
 /** Another build only starts if the processor was busy for less than this share of the time… */
 export const MAX_CPU = 0.5;
 /** …during this time since the last start, so that a new build shows in it. */

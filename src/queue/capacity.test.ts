@@ -43,7 +43,7 @@ describe('findCapacityProblem', () => {
 	});
 
 	it('says why no other build may start', () => {
-		expect(findCapacityProblem({ ...room, builds: MAX_BUILDS })).toBe('4 builds run here already');
+		expect(findCapacityProblem({ ...room, builds: MAX_BUILDS })).toBe('6 builds run here already');
 		expect(findCapacityProblem({ ...room, cpu: undefined })).toMatch('not been measured');
 		expect(findCapacityProblem({ ...room, cpu: 0.55 })).toBe('the processor is busy (55 %)');
 		expect(findCapacityProblem({ ...room, freeMemory: 0.3 })).toBe('too little memory is available');

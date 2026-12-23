@@ -196,6 +196,8 @@ export function defineJpRegion({ name, minFiles }: JpRegion, names: string[]): R
 			await maskFillFile(tifPath, maskedPath, BLACK_FILL);
 			await runMosaicTile(maskedPath, ctx.dest, { maxZoom: ctx.maxZoom, border: 'mask-none' });
 		},
+		// The tiles are the same at every download, so loading a block again would only be a burden for GSI's server.
+		fillRetries: 0,
 		group: groupOf,
 		// Four blocks took 8.7 MB each on average, or 0.55 MB per km² (December 2026). The blocks reach out to sea, so
 		// it's more per km² of land.

@@ -176,7 +176,12 @@ async function main(): Promise<number> {
 					console.error(`${region} failed again. Going on with the next region.`);
 				} else {
 					storage.scheduleRetry(region, next, previous);
-					const time = new Date(next.notBefore).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+					// With its time zone: build servers often run in UTC, unlike the people reading this.
+					const time = new Date(next.notBefore).toLocaleTimeString('en-GB', {
+						hour: '2-digit',
+						minute: '2-digit',
+						timeZoneName: 'short',
+					});
 					console.error(`${region} failed. It is built here again from ${time}. Going on with the next region.`);
 				}
 				// Last: once released, another worker could take it.

@@ -93,7 +93,9 @@ export default defineTileRegion({
 	},
 	download: async ({ url, id }, ctx) => {
 		const zipPath = ctx.tempFile(join(ctx.tempDir, `${id}.zip`));
-		await withRetry(() => downloadFile(url, zipPath), { maxAttempts: 5 });
+		// open.hkmapservice.gov.hk sends its certificate and the root, but not the intermediate "Hongkong Post e-Cert
+		// SSL CA 3 - 17". macOS fetches that itself, OpenSSL on the build servers doesn't (December 2026).
+		await withRetry(() => downloadFile(url, zipPath, { insecure: true }), { maxAttempts: 5 });
 		return { zipPath, id };
 	},
 	// One conversion keeps 4 cores busy for half a minute and takes up to 1.9 GB of memory (December 2026).

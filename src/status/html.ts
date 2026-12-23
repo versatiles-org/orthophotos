@@ -20,14 +20,16 @@ const STATUS_LABELS: Record<DisplayStatus, string> = {
  * From purple over blue and green to yellow, the further along a region is; `blocked` stands apart. Any two
  * can touch on the map, so all pairs were checked to differ enough, also with red-green colour blindness
  * (OKLab ΔE of at least 8).
+ *
+ * Any colour that both CSS and MapLibre can parse works, such as `hsl(…)` or hex.
  */
 const STATUS_COLORS: Record<DisplayStatus, string> = {
-	released: '#fde153', // Yellow
-	built: '#6bcd43', // Light green
-	outdated: '#019c86', // Teal
-	scraping: '#139dff', // Blue
-	planned: '#9b65c0', // Purple
-	blocked: '#db5f40', // Red-orange
+	released: 'hsl(90 100% 50%)', // Yellow
+	built: 'hsl(130 100% 40%)', // Light green
+	outdated: 'hsl(170 100% 30%)', // Teal
+	scraping: 'hsl(210 50% 30%)', // Blue
+	planned: 'hsl(250 30% 30%)', // Purple
+	blocked: 'hsl(10 70% 30%)', // Red-orange
 };
 
 /** A region file on the storage box: `date` is its upload date, `null` in listings without dates. */

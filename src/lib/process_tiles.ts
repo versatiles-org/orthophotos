@@ -112,7 +112,11 @@ export function defineTileRegion<T extends TileItem, D>(options: TileRegionOptio
 		metadata: options.meta,
 		isGrouped: options.group !== undefined,
 		memoryGB:
-			options.memoryGB ?? (typeof options.convertLimit === 'object' ? options.convertLimit.memoryGB : undefined),
+			options.memoryGB ??
+			// With `cores`, the processor sets the number of processes, so they don't fill the memory.
+			(typeof options.convertLimit === 'object' && options.convertLimit.cores === undefined
+				? options.convertLimit.memoryGB
+				: undefined),
 		resultBytesPerKm2: options.resultBytesPerKm2,
 		run: async (ctx) => {
 			const itemsPath = join(ctx.dataDir, 'items.ndjson');

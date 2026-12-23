@@ -45,9 +45,9 @@ export default defineTileRegion({
 - `meta` — region metadata (status, notes, license, creator, date, optional `maxZoom`)
 - `init(ctx)` — returns `T[]` of items to process. Each item must have an `id: string`. Receives `TileInitContext`: `tempDir`/`dataDir`, and `maxZoom` for WMS block sizing (`computeWmsBlocks(bbox, ctx.maxZoom, …)`). Handle all index fetching and caching here.
   - A WMS layer whose bounding box is much larger than its imagery and that is transparent outside it: `filterBlocksWithImagery(items, wmsXmlPath, overviewPath)` keeps only the blocks with imagery, from one overview image that takes seconds (`bg`, `is`).
-- `downloadLimit?` — concurrency for `download`. Number, or `{ concurrency, memoryGB }`. Default: 4.
+- `downloadLimit?` — concurrency for `download`. Number, or `{ concurrency, memoryGB, cores }`, of which the lowest limit counts. Default: 4.
 - `download(item, tileCtx)` — per-item download. Return data for `convert`, `'empty'` for missing tiles, `'invalid'` for bad downloads, or `void` for single-stage.
-- `convertLimit?` — concurrency for `convert`. Same shape as `downloadLimit`. Use `{ memoryGB: N }` when each convert spawns parallel GDAL readers and you want to cap by host RAM. `CONVERT_CONCURRENCY` in the environment lowers it further; `work.ts` sets it for a build next to a `memoryGB` region.
+- `convertLimit?` — concurrency for `convert`. Same shape as `downloadLimit`. Use `{ memoryGB: N }` when each convert spawns parallel GDAL readers and you want to cap by host RAM. The queue then never builds the region next to another one with `memoryGB`. If the processor is the limit and not the memory, use `{ cores: N, memoryGB: M }` with the cores that one convert keeps busy, as `hk` does: it adapts to the server, and the queue can build the region next to others. `CONVERT_CONCURRENCY` in the environment lowers it further; `work.ts` sets it for a build next to a `memoryGB` region.
 - `convert(data, tileCtx)` — receives non-empty download result. Produce the final `.versatiles` file at `tileCtx.dest`, passing `tileCtx.maxZoom` to `runMosaicTile`.
 - `minFiles` — minimum number of items that must yield a `.versatiles` file
 - `group?(item)` — optional: name of the block of neighbouring items that `item` belongs to, see [Groups](#groups-for-regions-with-many-small-images)

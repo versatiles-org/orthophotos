@@ -15,7 +15,7 @@
  *     });
  */
 
-import { totalmem } from 'node:os';
+import { availableParallelism, totalmem } from 'node:os';
 import { formatErrorChain } from './command.ts';
 import { createProgress, type ProgressOptions } from './progress.ts';
 
@@ -27,17 +27,30 @@ export interface ConcurrencyLimitObject {
 	concurrency?: number;
 	/** GB of RAM per process. Concurrency = totalMemoryGB / memoryGB. */
 	memoryGB?: number;
+	/** Processor cores that one process keeps busy. Concurrency = cores of the machine / cores. */
+	cores?: number;
+}
+
+/** What `resolveConcurrency` needs to know about a machine. */
+export interface MachineSize {
+	memoryGB: number;
+	cores: number;
 }
 
 /** A number is shorthand for { concurrency: n }. */
 export type ConcurrencyLimit = number | ConcurrencyLimitObject;
 
-export function resolveConcurrency(limit?: ConcurrencyLimit, defaultConcurrency = 4): number {
+export function resolveConcurrency(
+	limit?: ConcurrencyLimit,
+	defaultConcurrency = 4,
+	machine: MachineSize = { memoryGB: totalmem() / 1e9, cores: availableParallelism() },
+): number {
 	if (typeof limit === 'number') return Math.max(1, limit);
 	if (limit === undefined) return defaultConcurrency;
-	const memLimit = limit.memoryGB ? Math.floor(totalmem() / 1e9 / limit.memoryGB) : Infinity;
+	const memLimit = limit.memoryGB ? Math.floor(machine.memoryGB / limit.memoryGB) : Infinity;
+	const coreLimit = limit.cores ? Math.floor(machine.cores / limit.cores) : Infinity;
 	const hardLimit = limit.concurrency ?? Infinity;
-	return Math.max(1, Math.min(memLimit, hardLimit));
+	return Math.max(1, Math.min(memLimit, coreLimit, hardLimit));
 }
 
 /**

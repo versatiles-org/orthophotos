@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { parseSheetIndex } from './hk.ts';
+import hk, { parseSheetIndex } from './hk.ts';
 
 const BASE = 'https://open.hkmapservice.gov.hk/OpenData/directDownload?productName=DOP5000';
 
@@ -19,4 +19,8 @@ describe('parseSheetIndex', () => {
 		expect(() => parseSheetIndex({ error: { message: 'Service not started' } })).toThrow('Service not started');
 		expect(() => parseSheetIndex({ exceededTransferLimit: true, features: [] })).toThrow('incomplete');
 	});
+});
+
+test('can be built next to a region that needs much memory', () => {
+	expect(hk.memoryGB).toBeUndefined();
 });

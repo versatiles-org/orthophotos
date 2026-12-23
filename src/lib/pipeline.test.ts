@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { capConvertConcurrency, pipeline, skip } from './pipeline.ts';
+import { capConvertConcurrency, pipeline, resolveConcurrency, skip } from './pipeline.ts';
 
 describe('pipeline', () => {
 	it('passes items through map to forEach', async () => {
@@ -201,6 +201,28 @@ describe('pipeline', () => {
 					});
 				}),
 		).rejects.toThrow('inner boom');
+	});
+});
+
+describe('resolveConcurrency', () => {
+	const resolve = (limit: Parameters<typeof resolveConcurrency>[0], memoryGB: number, cores: number) =>
+		resolveConcurrency(limit, 4, { memoryGB, cores });
+
+	it('takes what the cores and the memory of the machine allow', () => {
+		const limit = { cores: 4, memoryGB: 2 };
+		expect(resolve(limit, 32, 16)).toBe(4);
+		expect(resolve(limit, 256, 64)).toBe(16);
+		expect(resolve(limit, 4, 16)).toBe(2);
+		expect(resolve({ ...limit, concurrency: 3 }, 32, 16)).toBe(3);
+	});
+
+	it('runs at least one process, also on a small machine', () => {
+		expect(resolve({ cores: 4, memoryGB: 8 }, 4, 2)).toBe(1);
+	});
+
+	it('takes a number as it is, and the default without a limit', () => {
+		expect(resolve(7, 1, 1)).toBe(7);
+		expect(resolve(undefined, 1, 1)).toBe(4);
 	});
 });
 

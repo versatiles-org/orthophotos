@@ -513,6 +513,89 @@ describe('defineTileRegion', () => {
 		});
 		expect(seen).toEqual(ids);
 	});
+
+	describe('fill in the result of an item', () => {
+		/** A fill check that finds fill in results whose text is "white". */
+		const findFill = async (container: string): Promise<string[]> =>
+			readFileSync(container, 'utf-8') === 'white' ? ['white 0.1 km²  at 45.72440° N, 18.91983° E'] : [];
+
+		/** Runs items a and b; `results` gives the result of each download of b, in turn. */
+		async function run(results: string[], options: { fillRetries?: number; withCheck?: boolean } = {}) {
+			const downloads: string[] = [];
+			const fillCtx: StepContext = options.withCheck === false ? ctx : { ...ctx, findFill };
+			await runTileRegion(fillCtx, {
+				name: 'test/fill',
+				meta: baseMeta,
+				init: () => [{ id: 'a' }, { id: 'b' }],
+				download: async (item) => {
+					downloads.push(item.id);
+					if (item.id === 'a') return { value: 'clean' };
+					const value = results[downloads.filter((id) => id === 'b').length - 1];
+					if (value === 'throw') throw new Error('Command failed: curl');
+					return { value };
+				},
+				convert: async (data, { dest }) => {
+					writeFileSync(dest, data.value);
+				},
+				fillRetries: options.fillRetries,
+				minFiles: 0,
+			});
+			return downloads.filter((id) => id === 'b').length;
+		}
+
+		const tilesDir = () => join(ctx.dataDir, 'tiles');
+		const fillPath = () => join(ctx.dataDir, 'fill.txt');
+
+		it('fetches an item again until its result has no fill', async () => {
+			expect(await run(['white', 'clean'])).toBe(2);
+			expect(readFileSync(join(tilesDir(), 'b.versatiles'), 'utf-8')).toBe('clean');
+			expect(existsSync(fillPath())).toBe(false);
+		});
+
+		it('keeps fill that is still there after fillRetries, and lists it in fill.txt', async () => {
+			expect(await run(['white', 'white', 'white', 'clean'])).toBe(3);
+			expect(readFileSync(join(tilesDir(), 'b.versatiles'), 'utf-8')).toBe('white');
+			expect(readFileSync(fillPath(), 'utf-8')).toBe('b: white 0.1 km²  at 45.72440° N, 18.91983° E\n');
+		});
+
+		it('only lists the fill with fillRetries 0', async () => {
+			expect(await run(['white', 'clean'], { fillRetries: 0 })).toBe(1);
+			expect(readFileSync(fillPath(), 'utf-8')).toContain('b: white');
+		});
+
+		it('checks nothing without a fill check', async () => {
+			expect(await run(['white', 'clean'], { withCheck: false })).toBe(1);
+			expect(existsSync(fillPath())).toBe(false);
+		});
+
+		it('goes on without the check when it fails', async () => {
+			const failing: StepContext = {
+				...ctx,
+				findFill: async () => {
+					throw new Error('gdalinfo failed');
+				},
+			};
+			await runTileRegion(failing, {
+				name: 'test/fill-check-fails',
+				meta: baseMeta,
+				init: () => [{ id: 'a' }],
+				download: async () => ({ value: 'white' }),
+				convert: async (data, { dest }) => {
+					writeFileSync(dest, data.value);
+				},
+				minFiles: 0,
+			});
+			expect(readFileSync(join(tilesDir(), 'a.versatiles'), 'utf-8')).toBe('white');
+		});
+
+		it('fails at the end and drops the result when fetching it again fails', async () => {
+			await expect(run(['white', 'throw'])).rejects.toThrow(
+				'b: fetching it again because of fill failed: Command failed: curl',
+			);
+			expect(existsSync(join(tilesDir(), 'a.versatiles'))).toBe(true);
+			expect(existsSync(join(tilesDir(), 'b.versatiles'))).toBe(false);
+		});
+	});
 });
 
 describe('orderTileIds', () => {

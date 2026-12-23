@@ -8,6 +8,11 @@ export interface StepContext {
 	name: string;
 	dataDir: string;
 	tempDir: string;
+	/**
+	 * Lists the areas of opaque black or white fill in the local container of one item, one line each. Tile regions
+	 * fetch an item again while it has some, see `fillRetries` of `defineTileRegion`. Task 1 sets it.
+	 */
+	findFill?: (container: string) => Promise<string[]>;
 }
 
 export interface RegionLicense {

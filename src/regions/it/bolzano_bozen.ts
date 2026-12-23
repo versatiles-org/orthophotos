@@ -104,5 +104,7 @@ export default defineTileRegion<BolzanoItem, { srcPath: string }>({
 		// the edge of block 139984_92112 at a glacier on the border with Austria (December 2026).
 		await runMosaicTile(srcPath, dest, { maxZoom, border: 'mask-none' });
 	},
+	// The fill check finds about 120 white areas, all glaciers, so fetching them again would only repeat them.
+	fillRetries: 0,
 	minFiles: 1000,
 });

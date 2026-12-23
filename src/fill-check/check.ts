@@ -4,7 +4,7 @@
  * `npm run check:fill` and by `work.ts` after every build.
  */
 
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { getConfig, pipeline, runCommand, safeRm, sftpUrl } from '../lib/index.ts';
 import { getAllPipelineIds } from '../regions/index.ts';
@@ -104,8 +104,10 @@ export async function checkFill(
 	options: { zoom?: number; progress?: boolean } = {},
 ): Promise<FillReport> {
 	const { source, sshArgs } = locate(target);
-	const dir = join(getConfig().dirTemp, 'fill-check', String(process.pid));
-	mkdirSync(dir, { recursive: true });
+	// A folder of its own, as a build checks several items at once.
+	const parent = join(getConfig().dirTemp, 'fill-check');
+	mkdirSync(parent, { recursive: true });
+	const dir = mkdtempSync(join(parent, `${process.pid}-`));
 	try {
 		const zoom = options.zoom ?? (await readPyramidZoom(source, sshArgs));
 		const mbtiles = join(dir, 'tiles.mbtiles');
@@ -138,6 +140,21 @@ export async function checkFill(
 	} finally {
 		safeRm(dir);
 	}
+}
+
+/**
+ * Zoom level at which `findItemFill` reads an item: cells of about 150 m in central Europe, so that white roofs don't
+ * count. The blank answer of one WMS request in `hr` was 430 m wide (December 2026).
+ */
+const ITEM_ZOOM = 13;
+
+/**
+ * The areas of fill in the local container of one item of a running build, one line each with its colour. Every
+ * container of `mosaic tile` has all zoom levels from 0, so it has `ITEM_ZOOM`.
+ */
+export async function findItemFill(container: string): Promise<string[]> {
+	const { black, white } = await checkFill(container, { zoom: ITEM_ZOOM, progress: false });
+	return [...black.map((line) => `black ${line.trim()}`), ...white.map((line) => `white ${line.trim()}`)];
 }
 
 /** The report as `npm run check:fill` prints it. */

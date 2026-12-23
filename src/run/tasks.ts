@@ -11,6 +11,7 @@ import { TASK_NUMBER_TO_NAME } from './tasks.constants.ts';
 import { safeRm } from '../lib/index.ts';
 import { getAllPipelineIds, getAllRegionMetadata, getRegionPipeline, suggestSimilarRegions } from '../regions/index.ts';
 import { expandRegionPattern } from './args.ts';
+import { findItemFill } from '../fill-check/check.ts';
 import { getConfig, sftpUrl } from '../lib/index.ts';
 
 /** The merged container of a region, in its data folder. */
@@ -102,6 +103,7 @@ async function taskFetch(ctx: TaskContext): Promise<void> {
 		name: ctx.name,
 		dataDir: ctx.dataDir,
 		tempDir: ctx.tempDir,
+		findFill: findItemFill,
 	});
 
 	const filelistPath = resolve(ctx.dataDir, 'filelist.txt');

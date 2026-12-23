@@ -17,7 +17,7 @@
  *   });
  */
 
-import { createReadStream, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, createReadStream, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { join } from 'node:path';
 import { getMaxZoom, type RegionMetadata, type RegionPipeline, type StepContext } from './framework.ts';
@@ -100,7 +100,18 @@ export interface TileRegionOptions<T extends TileItem, D> {
 	 * group is drawn as a whole: items that overlap on purpose must be in the same one.
 	 */
 	group?: (item: T) => string;
+	/**
+	 * How often an item is fetched again while its result has opaque black or white fill. A source sometimes
+	 * answers one request with a blank image (`hr`, December 2026), and fetching the item again is cheaper than
+	 * finding it after the merge and building the whole region again. Fill that stays is listed in
+	 * `<dataDir>/fill.txt`. Set 0 for a region with much real white, such as glaciers: its items are then only
+	 * listed. Default: 2.
+	 */
+	fillRetries?: number;
 }
+
+/** See `TileRegionOptions.fillRetries`. */
+export const FILL_RETRIES = 2;
 
 /**
  * Define a tile-based region with a flat config.
@@ -162,8 +173,8 @@ function oneLine(err: unknown): string {
 		.join(' | ');
 }
 
-type ConvertEnvelope<D> = {
-	id: string;
+type ConvertEnvelope<T, D> = {
+	item: T;
 	data: Exclude<D, 'empty' | 'invalid' | void>;
 	tileCtx: TileContext;
 	runCleanup: () => void;
@@ -231,6 +242,51 @@ async function processTiles<T extends TileItem, D>(
 
 	const { download, convert } = options;
 	let failedDownloads = 0;
+
+	const fillRetries = options.fillRetries ?? FILL_RETRIES;
+	let fillCheckFailed = false;
+	/** The fill in an item's result; none if there is no check, or it fails, which doesn't stop the build. */
+	const findFill = async (dest: string): Promise<string[]> => {
+		if (!ctx.findFill || !existsSync(dest)) return [];
+		try {
+			return await ctx.findFill(dest);
+		} catch (err) {
+			if (!fillCheckFailed) console.warn(`  Could not look for fill in ${dest}, going on without: ${oneLine(err)}`);
+			fillCheckFailed = true;
+			return [];
+		}
+	};
+	/**
+	 * Fetches an item again while its result has fill, see `fillRetries`. It runs in the stage of the conversions,
+	 * so its downloads come on top of `downloadLimit`; it's rare enough for that.
+	 */
+	const refetchWhileFill = async (item: T, dest: string): Promise<void> => {
+		for (let attempt = 1; ; attempt++) {
+			const fill = await findFill(dest);
+			if (fill.length === 0) return;
+			const where = `${fill[0]}${fill.length > 1 ? ` and ${fill.length - 1} more` : ''}`;
+			if (attempt > fillRetries) {
+				console.warn(`  ${item.id} still has fill, it's kept: ${where}`);
+				appendFileSync(join(ctx.dataDir, 'fill.txt'), fill.map((line) => `${item.id}: ${line}\n`).join(''));
+				return;
+			}
+			console.warn(`  ${item.id} has fill, so it's fetched again: ${where}`);
+			safeRm(dest);
+			const { tileCtx, runCleanup } = makeCtx(item);
+			try {
+				const result = await download(item, tileCtx);
+				if (result === 'empty' || result === 'invalid' || result == null) return;
+				await convert(result as Exclude<D, 'empty' | 'invalid' | void>, tileCtx);
+			} catch (err) {
+				// Without its result, the next run fetches it again.
+				safeRm(dest);
+				errors.add(`${item.id}: fetching it again because of fill failed: ${oneLine(err)}`);
+				return;
+			} finally {
+				runCleanup();
+			}
+		}
+	};
 	await pipeline(open, {
 		progress: {
 			labels: [...LABELS],
@@ -272,19 +328,23 @@ async function processTiles<T extends TileItem, D>(
 				await groups?.finish(item.id);
 				return result === 'empty' ? skip('empty') : null;
 			}
-			return { id: item.id, data: result, tileCtx, runCleanup } as ConvertEnvelope<D>;
+			return { item, data: result, tileCtx, runCleanup } as ConvertEnvelope<T, D>;
 		})
 		.forEach(cvConcurrency, async (envelope) => {
-			const { id, data, tileCtx, runCleanup } = envelope as ConvertEnvelope<D>;
+			const { item, data, tileCtx, runCleanup } = envelope as ConvertEnvelope<T, D>;
 			try {
 				await convert(data, tileCtx);
 			} finally {
 				runCleanup();
 			}
-			await groups?.finish(id);
+			// Before its group is assembled: until then, the item has a container of its own.
+			await refetchWhileFill(item, tileCtx.dest);
+			await groups?.finish(item.id);
 			return 'converted';
 		});
 
+	const fillPath = join(ctx.dataDir, 'fill.txt');
+	if (existsSync(fillPath)) console.warn(`  Some items kept their fill, see ${fillPath}.`);
 	errors.throwIfAny();
 	if (!groups) {
 		await expectMinFiles(tilesDir, '*.versatiles', options.minFiles);

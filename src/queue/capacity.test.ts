@@ -35,6 +35,16 @@ it('reservedSpace is what the running builds still take', () => {
 	expect(reservedSpace([{ used: 10 }])).toBeUndefined();
 });
 
+it('reservedSpace leaves out builds whose data is on another disk', () => {
+	expect(
+		reservedSpace([
+			{ estimate: 100, used: 30 },
+			{ estimate: 250, used: 0, elsewhere: true },
+			{ used: 0, elsewhere: true },
+		]),
+	).toBe(70);
+});
+
 describe('findCapacityProblem', () => {
 	const room = { builds: 1, cpu: 0.2, freeMemory: 0.6, reserved: 0 };
 

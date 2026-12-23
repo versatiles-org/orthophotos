@@ -10,7 +10,7 @@
  */
 
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, readFileSync, statfsSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, statfsSync, statSync } from 'node:fs';
 import { totalmem } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -79,11 +79,11 @@ function build(region: string): Promise<{ code: number | null; signal: string | 
 	});
 }
 
-/** Bytes in a folder, or 0 if it doesn't exist. */
+/** Bytes in a folder, also one that is a link to a folder, or 0 if it doesn't exist. */
 function usedBytes(dir: string): number {
 	if (!existsSync(dir)) return 0;
 	try {
-		return Number(execFileSync('du', ['-sk', dir], { encoding: 'utf-8' }).split('\t')[0]) * 1024;
+		return Number(execFileSync('du', ['-sk', realpathSync(dir)], { encoding: 'utf-8' }).split('\t')[0]) * 1024;
 	} catch {
 		return 0;
 	}
@@ -118,7 +118,13 @@ async function main(): Promise<number> {
 	/** The regions built here, and the space they will still take. */
 	const getBuildsHere = () => {
 		const regions = new Set(listBuildRegions().flatMap((pattern) => expandRegionPattern(pattern, getAllPipelineIds())));
-		const running = [...regions].map((id) => ({ estimate: getSpace(id), used: usedBytes(join(dirData, id)) }));
+		const disk = statSync(dirData).dev;
+		const running = [...regions].map((id) => {
+			const dir = join(dirData, id);
+			// A data folder that is a link to a volume, made for a large region, takes no space on this disk.
+			const elsewhere = existsSync(dir) && statSync(dir).dev !== disk;
+			return { estimate: getSpace(id), used: usedBytes(dir), elsewhere };
+		});
 		return { regions, reserved: reservedSpace(running) };
 	};
 	/** @param extra - For a build next to others: then it may not be one that sizes itself to the memory. */

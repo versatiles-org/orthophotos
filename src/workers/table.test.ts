@@ -61,7 +61,7 @@ describe('formatTable', () => {
 			'a       171 GB !  fr/bretagne +5  fetch  64 %  1.0h  12-20 13:00',
 			'c       –         hr              fetch  30 %  –     nothing done for 2.0h',
 			'd       –         li +1           merge  –     –     ?',
-			'a       171 GB !  fr/corse        –      –     –     failed',
+			'a                 fr/corse        –      –     –     failed',
 			'e       –         ro              fetch  –     –     crashed 12-20 12:00',
 			'f       50 GB     idle',
 			'g       –         not reachable: a long message that must not widen the columns',
@@ -120,6 +120,31 @@ describe('formatTable', () => {
 			'a       –     <n>is</>      –     –     –     <n>failed 12-20 12:00, again 12-20 13:00</>',
 			'b       –     <n>si</>      –     –     –     <n>failed 12-20 12:00, queued again</>',
 			'c       –     <p>hr</>      –     –     –     <p>crashed 12-20 12:00</>',
+		]);
+	});
+
+	it('shows the CPU usage and the free space only in the first row of a worker', () => {
+		const reports = [
+			{
+				name: 'a',
+				disk: { free: 50e9, warnings: [] },
+				builds: [build({ region: 'ee', finishesAt: NOW + HOUR }), build({ region: 'lv', finishesAt: NOW + 2 * HOUR })],
+			},
+			{
+				name: 'b',
+				disk: { free: 60e9, warnings: [] },
+				builds: [build({ region: 'lt', finishesAt: NOW + 1.5 * HOUR })],
+			},
+		];
+		const cpu = new Map([
+			['a', [0.5]],
+			['b', [1]],
+		]);
+		expect(formatTable(reports, NOW, { cpu }).split('\n')).toEqual([
+			'WORKER  CPU      FREE   REGION  TASK  DONE  LEFT  ENDS',
+			'a       ▄  50 %  50 GB  ee      –     –     1.0h  12-20 13:00',
+			'b       ▇ 100 %  60 GB  lt      –     –     1.5h  12-20 13:30',
+			'a                       lv      –     –     2.0h  12-20 14:00',
 		]);
 	});
 

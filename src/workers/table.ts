@@ -171,9 +171,16 @@ export function formatTable(
 			return (builds.length > 0 ? builds : [undefined]).map((build) => ({ report, build }));
 		})
 		.sort((a, b) => getSortKey(a.build) - getSortKey(b.build));
+	// CPU and disk belong to the worker, so only its first row shows them.
+	const shown = new Set<string>();
 	for (const { report, build } of entries) {
 		const { name, disk, error } = report;
-		const start = [{ text: name }, ...(hasCpu ? [describeCpu(cpu.get(name))] : []), describeDisk(disk)];
+		const first = !shown.has(name);
+		shown.add(name);
+		const machine = first
+			? [...(hasCpu ? [describeCpu(cpu.get(name))] : []), describeDisk(disk)]
+			: [...(hasCpu ? [{ text: '' }] : []), { text: '' }];
+		const start = [{ text: name }, ...machine];
 		const message: Cell = error
 			? { text: error, tone: 'problem' }
 			: { text: 'idle', tone: queueWaiting ? 'notice' : undefined };

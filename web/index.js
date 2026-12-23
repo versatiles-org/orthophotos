@@ -366,7 +366,7 @@ tbody.addEventListener('click', (e) => {
 	if (e.target.closest('a, button, input, select')) {
 		if (e.target.closest('a.to-map')) {
 			e.preventDefault();
-			zoomTo(rowOf(state.selected).id);
+			zoomTo(rowOf(state.selected).id, { always: true });
 		}
 		return;
 	}
@@ -533,18 +533,44 @@ function highlight(id) {
 	for (const fid of highlighted) map.setFeatureState({ source: 'regions', id: fid }, { selected: true });
 }
 
-function zoomTo(id) {
+/** How much of the map's width or height a region should fill, whichever is more. */
+const MIN_FILL = 0.25;
+const MAX_FILL = 0.5;
+/** Tiny regions stay smaller than `MIN_FILL`, because closer up nothing would show where they are. */
+const MAX_ZOOM = 6;
+
+/**
+ * Shows where a region is, with its surroundings, and zooms no further than needed for that. The map
+ * doesn't move if the region is in view at a good size already, unless with `always`.
+ */
+function zoomTo(id, { always = false } = {}) {
 	const row = rowOf(id);
 	const { bbox } = row.parts.find((p) => p.id === id) ?? row;
 	if (!bbox) return;
 	const [w, s, e, n] = bbox;
-	map.fitBounds(
-		[
-			[w, s],
-			[e, n],
-		],
-		{ padding: 40, maxZoom: 9 },
-	);
+	const { clientWidth: width, clientHeight: height } = map.getContainer();
+	const nw = maplibregl.MercatorCoordinate.fromLngLat([w, n]);
+	const se = maplibregl.MercatorCoordinate.fromLngLat([e, s]);
+	// The world is 512 pixels wide at zoom 0.
+	const fillAtZoom0 = 512 * Math.max((se.x - nw.x) / width, (se.y - nw.y) / height);
+	const minZoom = Math.min(Math.log2(MIN_FILL / fillAtZoom0), MAX_ZOOM);
+	const maxZoom = Math.log2(MAX_FILL / fillAtZoom0);
+
+	const zoom = map.getZoom();
+	const inView = [
+		[w, n],
+		[e, n],
+		[e, s],
+		[w, s],
+	]
+		.map((corner) => map.project(corner))
+		.every(({ x, y }) => x >= 0 && x <= width && y >= 0 && y <= height);
+	if (!always && inView && zoom >= minZoom && zoom <= maxZoom) return;
+
+	map.flyTo({
+		center: new maplibregl.MercatorCoordinate((nw.x + se.x) / 2, (nw.y + se.y) / 2).toLngLat(),
+		zoom: Math.min(Math.max(zoom, minZoom), maxZoom, MAX_ZOOM),
+	});
 }
 
 map.on('load', () => {

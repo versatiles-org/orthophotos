@@ -98,7 +98,9 @@ export default defineTileRegion<BolzanoItem, { srcPath: string }>({
 		return { srcPath: tifPath };
 	},
 	convert: async ({ srcPath }, { dest, maxZoom }) => {
-		await runMosaicTile(srcPath, dest, { maxZoom });
+		// The layer has no fill: it is transparent beyond the province. White along the edge is snow and ice, 3.5% of
+		// the edge of block 139984_92112 at a glacier on the border with Austria (December 2026).
+		await runMosaicTile(srcPath, dest, { maxZoom, border: 'mask-none' });
 	},
 	minFiles: 1000,
 });

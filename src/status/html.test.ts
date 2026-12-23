@@ -273,6 +273,11 @@ describe('generateStatusPage', () => {
 			]);
 		});
 
+		test('counts as its parts in the summary, not as one region', () => {
+			const html = generateStatusPage(rowMetadata, new Map(), { regions, listing: files });
+			expect(extractSummary(html)).toBe('0 Released · 1 Built · 1 Outdated | 0 Scraping · 0 Planned · 0 Blocked');
+		});
+
 		test('draws each part on the map when all parts have an outline', () => {
 			const known = new Map([
 				['fr', makeKnownRegion('fr', 'France')],

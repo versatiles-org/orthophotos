@@ -154,7 +154,8 @@ export function generateStatusPage(
 				}
 			: region?.geometry;
 		const statusKey = parts.length ? combinedStatus(parts.map((p) => p.statusKey)) : own.statusKey;
-		counts[statusKey]++;
+		// A row that stands for several regions counts as those, like on the map.
+		for (const { statusKey: key } of parts.length ? parts : [own]) counts[key]++;
 		const status = STATUS_LABELS[statusKey];
 		const statusColor = STATUS_COLORS[statusKey];
 		const stat = stats.get(id);

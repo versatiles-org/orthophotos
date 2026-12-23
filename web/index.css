@@ -30,8 +30,12 @@ h1 {
 
 .summary {
 	margin: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 24px;
 	font-size: 14px;
 	color: #8b949e;
+	white-space: nowrap;
 }
 
 a {
@@ -86,6 +90,20 @@ code {
 		align-items: center;
 		font-size: 14px;
 		color: #8b949e;
+		white-space: nowrap;
+
+		/* Makes room for "Clear filters". */
+		@media (max-width: 600px) {
+			&:has(.clear:not([hidden])) .listed {
+				display: none;
+			}
+		}
+
+		@media (max-width: 380px) {
+			.wide {
+				display: none;
+			}
+		}
 	}
 
 	.toolbar button {

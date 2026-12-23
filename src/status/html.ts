@@ -193,12 +193,17 @@ export function generateStatusPage(
 		features,
 	};
 
-	const summary = STATUSES.filter((s) => counts[s] > 0)
-		.map((s) => `<span style="color:${STATUS_COLORS[s]};font-weight:bold">${counts[s]} ${STATUS_LABELS[s]}</span>`)
-		.join(' &middot; ');
-	const listingDate = options.listing
-		? ` &middot; <span title="Date of the last listing of the storage box (npm run status:fetch)">files as of ${options.listing.generated}</span>`
-		: '';
+	// Two groups, regions built at least once and the others, which narrow screens show on a line each.
+	const summary = [STATUSES.slice(0, 3), STATUSES.slice(3)]
+		.map((group) =>
+			group
+				.filter((s) => counts[s] > 0)
+				.map((s) => `<b style="color:${STATUS_COLORS[s]}">${counts[s]} ${STATUS_LABELS[s]}</b>`)
+				.join(' &middot; '),
+		)
+		.filter((group) => group)
+		.map((group) => `<span>${group}</span>`)
+		.join(' ');
 
 	return `<!DOCTYPE html>
 <html lang="en">
@@ -214,7 +219,7 @@ export function generateStatusPage(
 <body>
 <header>
 <h1>VersaTiles Orthophotos</h1>
-<p class="summary">${allMetadata.size} regions &middot; ${summary}${listingDate}</p>
+<p class="summary">${summary}</p>
 </header>
 <div id="map-info"></div>
 <div id="map"></div>

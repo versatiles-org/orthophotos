@@ -66,16 +66,19 @@ describe('generateStatusPage', () => {
 		expect(html).not.toContain('ag-grid');
 		expect(html).toContain('<script src="index.js"></script>');
 		expect(html).toContain('<link rel="stylesheet" href="index.css"');
-		expect(html).toContain('0 regions');
+		expect(extractRowData(html)).toEqual([]);
+		expect(html).toContain('<p class="summary"></p>');
 	});
 
-	test('shows region count in summary', () => {
+	test('groups the summary into regions built at least once and the others', () => {
 		const metadata = new Map<string, RegionMetadata>([
 			['de', makeMetadata({ status: 'released' })],
 			['at', makeMetadata({ status: 'planned' })],
 		]);
 		const html = generateStatusPage(metadata, new Map());
-		expect(html).toContain('2 regions');
+		expect(html).toMatch(
+			/<p class="summary"><span><b [^>]*>1 Released<\/b><\/span> <span><b [^>]*>1 Planned<\/b><\/span><\/p>/,
+		);
 	});
 
 	test('summary counts statuses correctly', () => {
@@ -185,7 +188,7 @@ describe('generateStatusPage', () => {
 		const metadata = new Map<string, RegionMetadata>([['de', makeMetadata({ status: 'released' })]]);
 		const html = generateStatusPage(metadata, new Map());
 		expect(extractRowData(html)[0]).toMatchObject({ status: 'Released', file: null });
-		expect(html).not.toContain('files as of');
+		expect(html).toContain('const filesListedOn = null;');
 	});
 
 	test('marks a released region without a file as outdated, one with an unchecked file as built, and a checked one as released', () => {
@@ -208,7 +211,7 @@ describe('generateStatusPage', () => {
 		expect(rows[2]).toMatchObject({ status: 'Released', releaseDate: '2026-11-22' });
 		expect(html).toContain('1 Outdated');
 		expect(html).toContain('1 Built');
-		expect(html).toContain('files as of 2026-11-18');
+		expect(html).toContain('const filesListedOn = "2026-11-18";');
 	});
 
 	test('shows a scraping region with a file as built, as long as it has no releaseDate', () => {

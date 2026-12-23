@@ -194,7 +194,11 @@ function compare(a, b) {
 const container = document.getElementById('regions');
 container.innerHTML = `
 <div class="toolbar">
-	<span class="count"></span>
+	<span><span class="count"></span>${
+		filesListedOn
+			? `<span class="listed" title="Date of the last listing of the storage box"> &middot; <span class="wide">files </span>as of ${escapeHtml(filesListedOn)}</span>`
+			: ''
+	}</span>
 	<button type="button" class="clear" hidden>Clear filters</button>
 	<button type="button" class="more" aria-pressed="false" title="${escapeHtml(
 		'Also show ' +

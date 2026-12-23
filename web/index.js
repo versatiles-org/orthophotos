@@ -410,8 +410,6 @@ function revealDetails(tr) {
 
 // --- Map ---
 
-maplibregl.setRTLTextPlugin('https://tiles.versatiles.org/assets/lib/mapbox-gl-rtl-text/mapbox-gl-rtl-text.js', true);
-
 const map = new maplibregl.Map({
 	container: 'map',
 	style: 'style.json',

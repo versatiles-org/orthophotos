@@ -30,7 +30,7 @@ describe('parseDisk', () => {
 		const output = [disk('dir_data', '/', 171), tiles('de/bayern', 71979, 6016, 74.5), ''].join('\n');
 		expect(parseDisk(output, [build('de/bayern')])).toEqual({
 			free: expect.closeTo(171e9, -3),
-			warnings: ['de/bayern needs about 817 GB more, but only 171 GB are free.'],
+			warnings: ['de/bayern needs about 816.9 GB more, but only 171.0 GB are free.'],
 		});
 	});
 
@@ -40,7 +40,14 @@ describe('parseDisk', () => {
 		expect(parseDisk(output, [build('a'), build('b')])?.warnings).toEqual([]);
 		const full = output.replace(disk('dir_data', '/', 200), disk('dir_data', '/', 150));
 		expect(parseDisk(full, [build('a'), build('b')])?.warnings).toEqual([
-			'a and b need about 160 GB more, but only 150 GB are free.',
+			'a and b need about 160.0 GB more, but only 150.0 GB are free.',
+		]);
+	});
+
+	it('gives both numbers of the forecast in GB, also above 1 TB', () => {
+		const output = [disk('dir_data', '/', 1023.4), tiles('a', 30000, 10000, 470)].join('\n');
+		expect(parseDisk(output, [build('a')])?.warnings).toEqual([
+			'a needs about 940.0 GB more, but only 1,023.4 GB are free.',
 		]);
 	});
 

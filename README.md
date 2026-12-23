@@ -103,7 +103,7 @@ WORKER    CPU                 FREE            REGION          TASK   DONE  LEFT 
 worker-1  ▆▇▇▆▇▇▇▇▇▆▇▇  94 %  171 GB  59 % !  fr/bretagne +5  fetch  64 %  5.7h  12-20 23:40
 worker-2  ▇▇▇▆▇▇▂▁▁▁▁▁  12 %  2.9 TB  85 %    hr              fetch  31 %  –     crashed 12-20 18:02
 
-! worker-1: fr/bretagne needs about 240 GB more, but only 171 GB are free.
+! worker-1: fr/bretagne needs about 240.3 GB more, but only 171.0 GB are free.
 ```
 
 `LEFT` and `ENDS` (month, day and local time) are about the current task; merging and the waiting regions can't be estimated. The server that finishes next comes first. A `~` marks a rough estimate for a build that was started before it could report its progress. `+5` after a region counts the regions after it in the same build, for builds started with a pattern such as `'fr/*'`. A build that failed or crashed in the last 24 hours keeps a row of its own until its region is built again, also while the server builds other regions.

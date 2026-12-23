@@ -23,6 +23,11 @@ const MIN_ITEMS = 20;
 /** Margin for the forecast, see "Disk space" in `docs/building-a-release.md`. */
 const HEADROOM = 1.1;
 
+/** Both numbers of the forecast warning in one unit, precise enough to compare: `1,023.4 GB`. */
+function formatGB(bytes: number): string {
+	return `${(bytes / 1e9).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} GB`;
+}
+
 /**
  * Bytes a region still needs for its missing tiles. `undefined` while too few items are finished.
  * The result needs no space, because it's merged directly to the storage box.
@@ -71,7 +76,7 @@ export function parseDisk(output: string, builds: Build[]): Disk | undefined {
 	if (needed * HEADROOM > free) {
 		const verb = names.length > 1 ? 'need' : 'needs';
 		warnings.push(
-			`${names.join(' and ')} ${verb} about ${formatBytes(needed)} more, but only ${formatBytes(free)} are free.`,
+			`${names.join(' and ')} ${verb} about ${formatGB(needed)} more, but only ${formatGB(free)} are free.`,
 		);
 	} else if (free < MIN_FREE) {
 		warnings.push(`Only ${formatBytes(free)} are free.`);

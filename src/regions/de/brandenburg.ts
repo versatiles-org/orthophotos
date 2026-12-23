@@ -49,7 +49,7 @@ export default defineTileRegion({
 		date: '2023-2026',
 		resolution: 20,
 		checked: '2026-11-12',
-		releaseDate: '2026-03-19',
+		releaseDate: '2026-12-24',
 		mask: true,
 		// 20 cm source pixels: zoom 18 (0.18–0.20 m on the ground in Germany) shows their full detail.
 		maxZoom: 18,

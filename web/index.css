@@ -380,6 +380,7 @@ code {
 	overflow: hidden;
 
 	.maplibregl-ctrl-attrib {
+		margin: 4px;
 		background: rgba(22, 27, 34, 0.85);
 		color: #e6edf3;
 

@@ -421,6 +421,8 @@ const map = new maplibregl.Map({
 	attributionControl: { compact: true },
 	// The page itself doesn't scroll (see index.css), so the map can take the wheel and one-finger drags.
 });
+// MapLibre opens a compact attribution once it has a text, but not if it has this class already.
+map.getContainer().querySelector('.maplibregl-ctrl-attrib').classList.add('maplibregl-compact');
 
 /**
  * Row ID → the integer feature IDs that MapLibre's feature state needs: one per row, or one per

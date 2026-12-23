@@ -54,6 +54,15 @@ function listing(regions: Map<string, RegionStats>): RegionStatsListing {
 	return { generated: '2026-11-18', regions };
 }
 
+/** The text of the summary, with ` | ` between its groups. */
+function extractSummary(html: string): string {
+	const summary = /<p class="summary">(.*?)<\/p>/.exec(html)?.[1] ?? '';
+	return summary
+		.replaceAll('</span> <span>', ' | ')
+		.replace(/<[^>]*>/g, '')
+		.replaceAll('&middot;', '·');
+}
+
 describe('generateStatusPage', () => {
 	test('returns valid HTML with the header, map and table, and no grid library', () => {
 		const html = generateStatusPage(new Map(), new Map());
@@ -67,18 +76,16 @@ describe('generateStatusPage', () => {
 		expect(html).toContain('<script src="index.js"></script>');
 		expect(html).toContain('<link rel="stylesheet" href="index.css"');
 		expect(extractRowData(html)).toEqual([]);
-		expect(html).toContain('<p class="summary"></p>');
+		expect(extractSummary(html)).toBe('0 Released · 0 Built · 0 Outdated | 0 Scraping · 0 Planned · 0 Blocked');
 	});
 
-	test('groups the summary into regions built at least once and the others', () => {
+	test('groups the summary into regions built at least once and the others, and shows every status', () => {
 		const metadata = new Map<string, RegionMetadata>([
 			['de', makeMetadata({ status: 'released' })],
 			['at', makeMetadata({ status: 'planned' })],
 		]);
 		const html = generateStatusPage(metadata, new Map());
-		expect(html).toMatch(
-			/<p class="summary"><span><b [^>]*>1 Released<\/b><\/span> <span><b [^>]*>1 Planned<\/b><\/span><\/p>/,
-		);
+		expect(extractSummary(html)).toBe('1 Released · 0 Built · 0 Outdated | 0 Scraping · 1 Planned · 0 Blocked');
 	});
 
 	test('summary counts statuses correctly', () => {
@@ -90,8 +97,8 @@ describe('generateStatusPage', () => {
 		const html = generateStatusPage(metadata, new Map());
 		expect(html).toContain('2 Released');
 		expect(html).toContain('1 Planned');
-		expect(html).not.toContain('Scraping</span>');
-		expect(html).not.toContain('Blocked</span>');
+		expect(html).toContain('0 Scraping');
+		expect(html).toContain('0 Blocked');
 	});
 
 	test('row data contains region ID and status', () => {

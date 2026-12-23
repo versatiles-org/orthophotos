@@ -35,6 +35,18 @@ export default [
 		},
 	},
 	{
+		id: 'hk',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Digital Orthophoto DOP5000 of the Lands Department, 20 cm, flown 2014–2021: 192 sheets as GeoTIFF in ZIPs, direct download: https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1637306839277_11815',
+				'The sheet index (ArcGIS REST) has the download link and the flight dates of every sheet.',
+				'The terms allow distribution, also commercially, if the Government and the CSDI Portal are named as the source: https://portal.csdi.gov.hk/csdi-webpage/doc/TNC',
+				'Measured about 2 MB/s for one download (December 2026).',
+			],
+		},
+	},
+	{
 		id: 'ie',
 		metadata: {
 			status: 'blocked',
@@ -81,12 +93,37 @@ export default [
 		},
 	},
 	{
+		id: 'jp',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Seamless aerial photo (全国最新写真) of the Geospatial Information Authority of Japan (GSI), only as XYZ tiles (JPEG, 256 px) up to zoom 18: https://maps.gsi.go.jp/development/ichiran.html#seamlessphoto',
+				'Zoom 18 has 28.2 million tiles with 426 GB. They match our zoom 17, so they need no reprojection. The list of all tiles with dates and checksums: https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/mokuroku.csv.gz',
+				'Public Data License 1.0 with attribution. Unlike the maps of GSI, the photos need no application: https://www.gsi.go.jp/LAW/2930-qa.html (Q1-19)',
+				'Mixes sources and years, with some satellite images. Tiles with GRUS images need the additional credit © Axelspace.',
+				'Measured 66 tiles per second with 24 parallel requests, so about 5 days for zoom 18 (December 2026).',
+			],
+		},
+	},
+	{
 		id: 'mk',
 		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
 	},
 	{
 		id: 'no',
 		metadata: { status: 'blocked', notes: ['Access restricted'] },
+	},
+	{
+		id: 'nz',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Aerial imagery of Toitū Te Whenua Land Information New Zealand (LINZ) as cloud-optimised GeoTIFFs in a public S3 bucket with a STAC catalogue: https://nz-imagery.s3-ap-southeast-2.amazonaws.com/catalog.json',
+				'One collection per survey, most at 20–30 cm (rural) or 5–10 cm (urban). CC BY 4.0, with the licensors named in each collection.',
+				'The surveys from 2013 on at 15–50 cm cover 93 % of the land. With those of 2005–2011 at 75 cm, which add most of Fiordland, it is 98 % (measured on a 500 m grid, December 2026).',
+				'Surveys overlap, so the newest must be drawn on top. The order that LINZ uses: https://github.com/linz/basemaps-config/blob/master/config/tileset/aerial.json',
+			],
+		},
 	},
 	{
 		id: 'rs',

@@ -211,14 +211,11 @@ export function generateStatusPage(
 	};
 
 	// Two groups, regions built at least once and the others, which narrow screens show on a line each.
+	// Statuses without regions are shown with a 0.
 	const summary = [STATUSES.slice(0, 3), STATUSES.slice(3)]
 		.map((group) =>
-			group
-				.filter((s) => counts[s] > 0)
-				.map((s) => `<b style="color:${STATUS_COLORS[s]}">${counts[s]} ${STATUS_LABELS[s]}</b>`)
-				.join(' &middot; '),
+			group.map((s) => `<b style="color:${STATUS_COLORS[s]}">${counts[s]} ${STATUS_LABELS[s]}</b>`).join(' &middot; '),
 		)
-		.filter((group) => group)
 		.map((group) => `<span>${group}</span>`)
 		.join(' ');
 

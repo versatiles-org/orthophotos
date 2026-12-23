@@ -61,7 +61,7 @@ describe('generateStatusPage', () => {
 		expect(html).toContain('<title>VersaTiles Orthophotos - Status</title>');
 		// The full-window layout in index.css relies on this order of the body's children.
 		expect(html).toMatch(
-			/<body>\s*<header>[\s\S]*<\/header>\s*<div id="map-info"><\/div>\s*<div id="map"><\/div>\s*<div id="regions"><\/div>/,
+			/<body>\s*<header>[\s\S]*<\/header>\s*<div id="map-info"><\/div>\s*<div id="map"><\/div>\s*<div id="divider"[^>]*><\/div>\s*<div id="regions"><\/div>/,
 		);
 		expect(html).not.toContain('ag-grid');
 		expect(html).toContain('<script src="index.js"></script>');

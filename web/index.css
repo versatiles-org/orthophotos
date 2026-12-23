@@ -11,6 +11,9 @@ body {
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
+	/* How the map and the table share the free height, which the divider changes, and what each keeps at least. */
+	--map-share: 0.5;
+	--min-height: min(120px, 25vh);
 	background: #0d1117;
 	color: #e6edf3;
 }
@@ -85,9 +88,9 @@ code {
 }
 
 #regions {
-	/* The map and the table share the free height equally. The basis is the toolbar and its gap. */
-	flex: 1 1 31px;
-	min-height: 0;
+	/* The basis is the toolbar and its gap, so the map and the table alone share the free height. */
+	flex: calc(1 - var(--map-share)) 1 31px;
+	min-height: calc(31px + var(--min-height));
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
@@ -374,9 +377,47 @@ code {
 	}
 }
 
+/* Lies in the gap between the map and the table, and takes no space of its own. */
+#divider {
+	flex: none;
+	position: relative;
+	z-index: 1;
+	height: 12px;
+	margin: -12px 0;
+	cursor: row-resize;
+	touch-action: none;
+	user-select: none;
+	outline: none;
+
+	/* The grip. */
+	&::before {
+		content: '';
+		position: absolute;
+		inset: 4px calc(50% - 24px);
+		border-radius: 2px;
+		background: #30363d;
+	}
+
+	/* A larger area to grab. */
+	&::after {
+		content: '';
+		position: absolute;
+		inset: -4px 0;
+	}
+
+	&:hover::before,
+	&:active::before {
+		background: #8b949e;
+	}
+
+	&:focus-visible::before {
+		background: #1f6feb;
+	}
+}
+
 #map {
-	flex: 1 1 0;
-	min-height: 0;
+	flex: var(--map-share) 1 0;
+	min-height: var(--min-height);
 	border-radius: 4px;
 	overflow: hidden;
 

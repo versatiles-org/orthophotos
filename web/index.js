@@ -129,19 +129,20 @@ const classOf = (col) =>
 // --- State ---
 
 const EXTRA_COLUMNS_KEY = 'orthophotos-status:extra-columns';
+const MAP_SHARE_KEY = 'orthophotos-status:map-share';
 
 /** Browser storage can be missing or throw, e.g. in a private window; the page works without it. */
-function loadExtraColumns() {
+function loadSetting(key) {
 	try {
-		return localStorage.getItem(EXTRA_COLUMNS_KEY) === 'true';
+		return localStorage.getItem(key);
 	} catch {
-		return false;
+		return null;
 	}
 }
 
-function saveExtraColumns(show) {
+function saveSetting(key, value) {
 	try {
-		localStorage.setItem(EXTRA_COLUMNS_KEY, String(show));
+		localStorage.setItem(key, String(value));
 	} catch {
 		// Not remembered then.
 	}
@@ -152,7 +153,7 @@ const state = {
 	sortDir: 1,
 	filters: Object.fromEntries(COLUMNS.map((c) => [c.key, ''])),
 	selected: null,
-	extraColumns: loadExtraColumns(),
+	extraColumns: loadSetting(EXTRA_COLUMNS_KEY) === 'true',
 };
 
 /** A filter of a numeric column: `>5`, `<=20`, `=0`, or a plain number for equality. */
@@ -339,7 +340,7 @@ clearButton.addEventListener('click', () => {
 
 moreButton.addEventListener('click', () => {
 	state.extraColumns = !state.extraColumns;
-	saveExtraColumns(state.extraColumns);
+	saveSetting(EXTRA_COLUMNS_KEY, state.extraColumns);
 	if (!state.extraColumns) {
 		// A hidden column must not filter or sort the table without showing it.
 		for (const col of COLUMNS.filter((c) => c.extra)) {
@@ -407,6 +408,56 @@ function revealDetails(tr) {
 	const roomAbove = tr.getBoundingClientRect().top - wrap.querySelector('thead').getBoundingClientRect().bottom;
 	wrap.scrollBy({ top: Math.min(below + 8, roomAbove), behavior: 'smooth' });
 }
+
+// --- Divider between map and table ---
+
+const mapEl = document.getElementById('map');
+const divider = document.getElementById('divider');
+const tableWrap = container.querySelector('.table-wrap');
+const DEFAULT_SHARE = 0.5;
+
+/** The map's share of the height that map and table have together. It stays when the window is resized. */
+let mapShare = DEFAULT_SHARE;
+
+function setMapShare(share) {
+	mapShare = share;
+	document.body.style.setProperty('--map-share', share);
+	divider.setAttribute('aria-valuenow', Math.round(share * 100));
+}
+
+/** Gives the map this height in pixels, as far as the minimum heights in index.css allow, and remembers it. */
+function resizeMap(height) {
+	const total = mapEl.offsetHeight + tableWrap.offsetHeight;
+	const min = parseFloat(getComputedStyle(mapEl).minHeight);
+	setMapShare(Math.min(Math.max(height, min), Math.max(total - min, min)) / total);
+	saveSetting(MAP_SHARE_KEY, mapShare);
+}
+
+const savedShare = Number(loadSetting(MAP_SHARE_KEY));
+setMapShare(savedShare > 0 && savedShare < 1 ? savedShare : DEFAULT_SHARE);
+
+divider.addEventListener('pointerdown', (e) => {
+	if (e.button !== 0) return;
+	const offset = mapEl.offsetHeight - e.clientY;
+	const move = (e) => resizeMap(e.clientY + offset);
+	divider.setPointerCapture(e.pointerId);
+	divider.addEventListener('pointermove', move);
+	divider.addEventListener('lostpointercapture', () => divider.removeEventListener('pointermove', move), {
+		once: true,
+	});
+});
+
+divider.addEventListener('dblclick', () => {
+	setMapShare(DEFAULT_SHARE);
+	saveSetting(MAP_SHARE_KEY, DEFAULT_SHARE);
+});
+
+divider.addEventListener('keydown', (e) => {
+	const step = { ArrowUp: -20, ArrowDown: 20 }[e.key];
+	if (!step) return;
+	e.preventDefault();
+	resizeMap(mapEl.offsetHeight + step);
+});
 
 // --- Map ---
 

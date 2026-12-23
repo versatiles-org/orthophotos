@@ -223,6 +223,7 @@ export function generateStatusPage(
 </header>
 <div id="map-info"></div>
 <div id="map"></div>
+<div id="divider" role="separator" aria-orientation="horizontal" aria-label="Height of the map" tabindex="0" title="Drag to resize, double-click to reset"></div>
 <div id="regions"></div>
 <script>
 const rowData = ${scriptJson(rows)};

@@ -151,6 +151,8 @@ export interface Voivodeship {
 	name: string;
 	/** Lower bound for the number of files, a little below the count when last checked. */
 	minFiles: number;
+	/** Day the region's file passed `npm run check:fill`. Without it, the region isn't released yet. */
+	releaseDate?: string;
 }
 
 /**
@@ -158,11 +160,11 @@ export interface Voivodeship {
  *
  * @param names - Region IDs of all voivodeships.
  */
-export function defineVoivodeship({ name, minFiles }: Voivodeship, names: string[]): RegionPipeline {
+export function defineVoivodeship({ name, minFiles, releaseDate }: Voivodeship, names: string[]): RegionPipeline {
 	return defineTileRegion({
 		name,
 		meta: {
-			status: 'scraping',
+			...(releaseDate ? { status: 'released', releaseDate } : { status: 'scraping' }),
 			notes: [
 				'No access restrictions.',
 				'A WFS index per year lists every map sheet with a direct GeoTIFF link; we use the national 25 cm coverage.',

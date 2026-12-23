@@ -10,7 +10,7 @@ import { defineVoivodeship, type Voivodeship } from './scraper.ts';
 
 /** Together 64,348 GeoTIFFs for 64,015 sheets in December 2026. */
 export const VOIVODESHIPS: Voivodeship[] = [
-	{ name: 'pl/dolnoslaskie', minFiles: 3850 },
+	{ name: 'pl/dolnoslaskie', minFiles: 3850, releaseDate: '2026-12-23' },
 	{ name: 'pl/kujawsko_pomorskie', minFiles: 3500 },
 	{ name: 'pl/lodzkie', minFiles: 3450 },
 	{ name: 'pl/lubelskie', minFiles: 4850 },

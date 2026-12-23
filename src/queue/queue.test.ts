@@ -354,7 +354,7 @@ describe('describeQueue', () => {
 		});
 		const format = (time: number) => `t${time}`;
 		expect(describeQueue(queue, new Set(), new Map(), new Set(), format, 1000)).toEqual([
-			'Queue: is (again on c from t2000), si (again on d)',
+			'Queue: is (waits until t2000, then built again on c), si (built again on d)',
 		]);
 	});
 });

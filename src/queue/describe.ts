@@ -27,8 +27,8 @@ export function describeQueue(
 		const names = waiting.map(({ region, on }) => {
 			const retry = retries.get(region);
 			if (retry && retry.notBefore > now)
-				return `${region} (again on ${retry.worker} from ${formatTime(retry.notBefore)})`;
-			if (retry) return `${region} (again on ${retry.worker})`;
+				return `${region} (waits until ${formatTime(retry.notBefore)}, then built again on ${retry.worker})`;
+			if (retry) return `${region} (built again on ${retry.worker})`;
 			return on ? `${region} (only ${on})` : region;
 		});
 		lines.push(`Queue: ${names.join(', ') || 'nothing left to start'}`);

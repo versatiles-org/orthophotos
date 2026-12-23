@@ -161,7 +161,19 @@ test.each([
 	const masked = mockMask.mock.lastCall![1];
 	expect(mockMask).toHaveBeenLastCalledWith('/input.tif', masked, expect.objectContaining({ edgeOnly: true, fills }));
 	expect(mockRunCommand).toHaveBeenCalledWith('versatiles', expect.arrayContaining([masked]), { quiet: true });
-	expect(mockMeasure).not.toHaveBeenCalled();
+	// Measured only for fill-watch.log: the result doesn't matter, an error neither.
+	expect(mockMeasure).toHaveBeenCalledWith('/input.tif', expect.any(String), {
+		nodata: undefined,
+		fill: expect.objectContaining({ fills }),
+	});
+});
+
+test('runMosaicTile - tiles a bordered input even if its sample for the watch fails', async () => {
+	const output = tileSetup('mask-black');
+	mockMeasure.mockRejectedValueOnce(new Error('unreadable'));
+	await runMosaicTile('/input.tif', output, { maxZoom: 17, border: 'mask-black' });
+	const masked = mockMask.mock.lastCall![1];
+	expect(mockRunCommand).toHaveBeenCalledWith('versatiles', expect.arrayContaining([masked]), { quiet: true });
 });
 
 test('runMosaicTile - neither checks nor masks with border: mask-none', async () => {

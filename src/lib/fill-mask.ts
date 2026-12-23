@@ -8,8 +8,8 @@
  * deep shadows), only fill areas count: flat areas connected to the edge of the raster.
  */
 
-import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
-import { extname } from 'node:path';
+import { appendFileSync, copyFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { extname, join } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { runCommand } from './command.ts';
 import { safeRm } from './fs.ts';
@@ -41,6 +41,13 @@ export interface FillMaskOptions {
 	 * is flat, while snow or a dark forest has texture even where it touches the edge. Default: 0.
 	 */
 	minPurity?: number;
+	/**
+	 * An area below `minPurity` counts after all with its pure core, if that is at least this share of the raster
+	 * (0–1): the pure pixels connected to the edge. A fill is one solid block, while snow has only scattered pure
+	 * pixels. Without it, a black band next to dark sea becomes part of one large area that is mostly not pure,
+	 * and stays (Estonia, December 2026). Default: off. Watched before it is used, see `measureBorderFill`.
+	 */
+	coreMinArea?: number;
 	/** Colours that count as transparent, in the syntax of `runMosaicTile`'s `nodata` (`'255,255,255;0,0,0'`). */
 	nodata?: string;
 }
@@ -135,7 +142,8 @@ function fillTests(
 
 /**
  * Flood fills from every pixel that `isSeed` accepts through the pixels `near` accepts. Areas
- * of fewer than `minPixels` pixels, or with a share of pure pixels below `minPurity`, don't count.
+ * of fewer than `minPixels` pixels, or with a share of pure pixels below `minPurity`, don't count;
+ * of the latter, with `coreMinPixels`, the parts of their pure core that are that large count.
  * Marks each counted pixel with 1 in `result`.
  */
 function flood(
@@ -146,11 +154,13 @@ function flood(
 	minPixels: number,
 	minPurity: number,
 	result: Uint8Array,
+	coreMinPixels?: number,
 ): void {
 	const n = width * height;
-	// 0 = not visited, 1 = fill, 2 = area that doesn't count.
+	// 0 = not visited, 1 = fill, 2 = area that doesn't count, 3 = part of its core that doesn't count either.
 	const state = new Uint8Array(n);
 	const queue = new Int32Array(n);
+	let coreQueue: Int32Array | undefined;
 	let tail = 0;
 	for (let seed = 0; seed < n; seed++) {
 		if (state[seed] || !isSeed(seed)) continue;
@@ -178,7 +188,30 @@ function flood(
 		const size = tail - start;
 		if (size < minPixels || pure < minPurity * size) {
 			for (let k = start; k < tail; k++) state[queue[k]] = 2;
+			if (coreMinPixels !== undefined && size >= minPixels && pure >= coreMinPixels) {
+				coreQueue ??= new Int32Array(n);
+				for (let k = start; k < tail; k++) {
+					if (state[queue[k]] === 2 && isSeed(queue[k])) floodCore(queue[k], coreQueue);
+				}
+			}
 		}
+	}
+	/** Marks the pure pixels of a dropped area connected to `seed`: 1 if they are enough, else 3. */
+	function floodCore(seed: number, core: Int32Array): void {
+		let head = 0;
+		let tail = 0;
+		state[seed] = 3;
+		core[tail++] = seed;
+		while (head < tail) {
+			const i = core[head++];
+			const x = i % width;
+			for (const j of [x > 0 ? i - 1 : -1, x < width - 1 ? i + 1 : -1, i - width, i + width]) {
+				if (j < 0 || j >= n || state[j] !== 2 || !tests.pure(j)) continue;
+				state[j] = 3;
+				core[tail++] = j;
+			}
+		}
+		if (tail >= coreMinPixels!) for (let k = 0; k < tail; k++) state[core[k]] = 1;
 	}
 	for (let i = 0; i < n; i++) if (state[i] === 1) result[i] = 1;
 }
@@ -200,7 +233,8 @@ export function findFill(rgba: Uint8Array, width: number, height: number, option
 	for (const fill of options?.fills ?? ['white', 'black']) {
 		const tests = fillTests(rgba, width, height, fill, options?.tolerance ?? 15, options?.pureBlack);
 		const isSeed = (i: number): boolean => tests.pure(i) && (!options?.edgeOnly || isEdge(i));
-		flood(width, height, tests, isSeed, (options?.minArea ?? 0) * n, options?.minPurity ?? 0, result);
+		const coreMinPixels = options?.coreMinArea === undefined ? undefined : options.coreMinArea * n;
+		flood(width, height, tests, isSeed, (options?.minArea ?? 0) * n, options?.minPurity ?? 0, result, coreMinPixels);
 	}
 	return result;
 }
@@ -325,10 +359,34 @@ export async function measureBorderFill(
 	try {
 		const { rgba, width, height } = await readRgba(input, raw, ['-outsize', SAMPLE_SIZE, SAMPLE_SIZE, '-r', 'nearest']);
 		if (options?.nodata) applyNodata(rgba, width, height, options.nodata);
-		const fill = findFill(rgba, width, height, options?.fill ?? BORDER_FILL_OPTIONS);
-		return fill.reduce((sum, v) => sum + v, 0) / (width * height);
+		const fillOptions = options?.fill ?? BORDER_FILL_OPTIONS;
+		const share = (found: Uint8Array) => found.reduce((sum, v) => sum + v, 0) / (width * height);
+		const result = share(findFill(rgba, width, height, fillOptions));
+		if (fillOptions.coreMinArea === undefined) {
+			const withCore = { ...fillOptions, coreMinArea: WATCHED_CORE_MIN_AREA };
+			watchCore(input, result, share(findFill(rgba, width, height, withCore)));
+		}
+		return result;
 	} finally {
 		for (const path of enviFiles(raw)) safeRm(path);
+	}
+}
+
+/** The `coreMinArea` being watched: as large as `BORDER_FILL_OPTIONS.minArea`. */
+const WATCHED_CORE_MIN_AREA = 0.001;
+
+/**
+ * Notes a sample in which `coreMinArea` would find more fill, in `<dir_data>/fill-watch.log` (one line per raster:
+ * time, the share now, the share with the core, the path), before it is used everywhere (December 2026).
+ */
+function watchCore(input: string, now: number, withCore: number): void {
+	if (withCore <= now) return;
+	const line = `${new Date().toISOString()}\t${now.toFixed(4)}\t${withCore.toFixed(4)}\t${input}\n`;
+	const dir = process.env.dir_data;
+	try {
+		if (dir) appendFileSync(join(dir, 'fill-watch.log'), line);
+	} catch {
+		// Only a note: the build goes on.
 	}
 }
 

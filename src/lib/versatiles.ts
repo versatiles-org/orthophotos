@@ -85,6 +85,15 @@ export async function runMosaicTile(
 		if (!options.border) {
 			await assertNoBorderFill(input, join(dirname(output), `.sample.${basename(output)}`), options.nodata);
 		} else if (fills.length > 0) {
+			try {
+				// Only for the note in fill-watch.log, see `measureBorderFill`.
+				await measureBorderFill(input, join(dirname(output), `.sample.${basename(output)}`), {
+					nodata: options.nodata,
+					fill: { ...BORDER_FILL_OPTIONS, fills },
+				});
+			} catch {
+				// The tiling doesn't depend on it.
+			}
 			await maskFillFile(input, maskedInput, { ...BORDER_FILL_OPTIONS, fills, nodata: options.nodata });
 		}
 		await tile(fills.length > 0 ? maskedInput : input, output, options);

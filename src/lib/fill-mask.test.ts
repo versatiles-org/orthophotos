@@ -141,3 +141,30 @@ describe('nodata', () => {
 		expect([...findFill(rgba, 3, 1, { edgeOnly: true })]).toEqual([0, 0, 0]);
 	});
 });
+
+describe('coreMinArea', () => {
+	// A row of pure black at the top, then dark sea below it, all within the tolerance.
+	const D = [5, 8, 12, 255];
+	const band = (rows: number, sea: number, width = 4) =>
+		image([...Array(rows * width).fill(B), ...Array(sea * width).fill(D)]);
+
+	test('leaves a band that joins dark sea into a mostly impure area, as before', () => {
+		const fill = findFill(band(1, 3), 4, 4, { ...BORDER_FILL_OPTIONS, fills: ['black'] });
+		expect(fill.every((v) => v === 0)).toBe(true);
+	});
+
+	test('counts the pure core of such an area if it is large enough', () => {
+		const options = { ...BORDER_FILL_OPTIONS, fills: ['black' as const] };
+		const fill = findFill(band(1, 3), 4, 4, { ...options, coreMinArea: 0.25 });
+		expect([...fill]).toEqual([1, 1, 1, 1, ...Array(12).fill(0)]);
+		// The core of 4 of 16 pixels is smaller than 30%.
+		expect(findFill(band(1, 3), 4, 4, { ...options, coreMinArea: 0.3 }).every((v) => v === 0)).toBe(true);
+	});
+
+	test('leaves the scattered pure pixels of snow', () => {
+		// One pure white pixel at the edge, three near-white ones connected to it: 25% pure.
+		const snow = image([W, N, N, N, G]);
+		const options = { ...BORDER_FILL_OPTIONS, fills: ['white' as const], minArea: 0, coreMinArea: 0.4 };
+		expect(findFill(snow, 5, 1, options).every((v) => v === 0)).toBe(true);
+	});
+});

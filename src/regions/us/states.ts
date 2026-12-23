@@ -48,7 +48,7 @@ export const US_STATES: UsStateOptions[] = [
 	{ name: 'us/oklahoma', code: 'ok', year: 2025, resolution: 60, minFiles: 4717 }, // 4814 files, 1.87 TB
 	{ name: 'us/oregon', code: 'or', year: 2024, resolution: 60, minFiles: 7315 }, // 7465 files, 2.96 TB
 	{ name: 'us/pennsylvania', code: 'pa', year: 2022, resolution: 60, minFiles: 3172 }, // 3237 files, 1.38 TB
-	{ name: 'us/rhode_island', code: 'ri', year: 2025, resolution: 60, minFiles: 113 }, // 116 files, 0.05 TB
+	{ name: 'us/rhode_island', code: 'ri', year: 2025, resolution: 60, minFiles: 113, releaseDate: '2026-12-23' }, // 116 files, 0.05 TB
 	{ name: 'us/south_carolina', code: 'sc', year: 2025, resolution: 30, minFiles: 2026 }, // 2068 files, 3.62 TB
 	{ name: 'us/south_dakota', code: 'sd', year: 2025, resolution: 30, minFiles: 5872 }, // 5992 files, 7.73 TB
 	{ name: 'us/tennessee', code: 'tn', year: 2025, resolution: 30, minFiles: 2937 }, // 2997 files, 5.28 TB

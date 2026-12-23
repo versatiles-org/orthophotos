@@ -32,6 +32,8 @@ export interface UsStateOptions {
 	resolution: 30 | 60;
 	/** Lower bound for the number of files, a little below the count when last checked. */
 	minFiles: number;
+	/** Day the state's file passed `npm run check:fill`. Without it, the state isn't released yet. */
+	releaseDate?: string;
 }
 
 export interface NaipFile {
@@ -85,7 +87,7 @@ async function listNaipFiles(code: string, year: number, cacheDir: string): Prom
 
 function buildMeta(opts: UsStateOptions): RegionMetadata {
 	return {
-		status: 'scraping',
+		...(opts.releaseDate ? { status: 'released', releaseDate: opts.releaseDate } : { status: 'scraping' }),
 		notes: [
 			'NAIP (National Agriculture Imagery Program), flown per state every two to three years in the growing season.',
 			'Read from the copy on Microsoft Planetary Computer, an Azure container that allows anonymous listing and reads.',

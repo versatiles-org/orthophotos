@@ -17,7 +17,7 @@ export const JP_REGIONS: JpRegion[] = [
 	{ name: 'jp/kanto', minFiles: 2440 }, // 2490 blocks, 2.3 million tiles
 	{ name: 'jp/kinki', minFiles: 2303 }, // 2351 blocks, 2.2 million tiles
 	{ name: 'jp/kyushu', minFiles: 3539 }, // 3612 blocks, 3.1 million tiles
-	{ name: 'jp/okinawa', minFiles: 716 }, // 731 blocks, 0.5 million tiles
+	{ name: 'jp/okinawa', minFiles: 716, releaseDate: '2026-12-23' }, // 731 blocks, 0.5 million tiles
 	{ name: 'jp/shikoku', minFiles: 1530 }, // 1562 blocks, 1.4 million tiles
 	{ name: 'jp/tohoku', minFiles: 5060 }, // 5164 blocks, 5.0 million tiles
 ];

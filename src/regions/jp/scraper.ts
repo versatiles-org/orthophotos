@@ -138,6 +138,8 @@ export interface JpRegion {
 	name: string;
 	/** Lower bound for the number of blocks, a little below the count when last checked. */
 	minFiles: number;
+	/** Day the region's file passed `npm run check:fill`. Without it, the region isn't released yet. */
+	releaseDate?: string;
 }
 
 /**
@@ -145,11 +147,11 @@ export interface JpRegion {
  *
  * @param names - Region IDs of all of them.
  */
-export function defineJpRegion({ name, minFiles }: JpRegion, names: string[]): RegionPipeline {
+export function defineJpRegion({ name, minFiles, releaseDate }: JpRegion, names: string[]): RegionPipeline {
 	return defineTileRegion({
 		name,
 		meta: {
-			status: 'scraping',
+			...(releaseDate ? { status: 'released', releaseDate } : { status: 'scraping' }),
 			notes: [
 				'Seamless aerial photo (全国最新写真) of GSI, only as XYZ tiles (JPEG, 256 px) up to zoom 18, which match our zoom 17: https://maps.gsi.go.jp/development/ichiran.html#seamlessphoto',
 				"Mixes sources and years, with some satellite images. GSI doesn't publish the year of a tile.",

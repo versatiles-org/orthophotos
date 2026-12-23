@@ -230,6 +230,8 @@ export function defineNzRegion({ name, date, resolution, minFiles }: NzRegion, n
 		},
 		// Newer surveys are drawn over older ones where both are used.
 		priority: surveyPriority,
+		// The files are the same at every download, so white that the fill check finds is snow.
+		fillRetries: 0,
 		group: ({ id }) => groupOf(id),
 		minFiles,
 		// nz/nelson: 0.55 GB on 391 km² in December 2026. Its sheets reach beyond its outline, so larger regions need less.

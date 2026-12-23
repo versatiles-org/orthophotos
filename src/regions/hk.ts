@@ -96,7 +96,9 @@ export default defineTileRegion({
 		await withRetry(() => downloadFile(url, zipPath), { maxAttempts: 5 });
 		return { zipPath, id };
 	},
-	convertLimit: { memoryGB: 8 },
+	// One conversion takes up to 1.9 GB of memory and half a minute, less than the download of a sheet (December 2026).
+	// Without `memoryGB`, the queue can build this region next to others.
+	convertLimit: 2,
 	convert: async ({ zipPath, id }, ctx) => {
 		const extractDir = ctx.tempFile(join(ctx.tempDir, id));
 		const vrtPath = ctx.tempFile(join(ctx.tempDir, `${id}.vrt`));

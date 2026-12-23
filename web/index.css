@@ -322,6 +322,7 @@ code {
 		/* The parts of a row, such as the French régions: a plain table, without the main table's sticky header. */
 		table.parts {
 			width: auto;
+			margin-left: -8px;
 
 			thead {
 				position: static;
@@ -335,8 +336,25 @@ code {
 
 			th,
 			td {
-				padding: 3px 16px 3px 0;
+				padding: 3px 8px;
 				border-bottom: 1px solid #21262d;
+			}
+
+			tr.part {
+				cursor: pointer;
+
+				&:hover {
+					background: #262e3d;
+				}
+
+				&:focus-visible {
+					outline: 2px solid #58a6ff;
+					outline-offset: -2px;
+				}
+
+				&.selected {
+					background: #2d4263;
+				}
 			}
 		}
 	}

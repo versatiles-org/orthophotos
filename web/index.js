@@ -152,9 +152,15 @@ const state = {
 	sortKey: 'id',
 	sortDir: 1,
 	filters: Object.fromEntries(COLUMNS.map((c) => [c.key, ''])),
+	/** ID of a row, or of a part of a row. */
 	selected: null,
 	extraColumns: loadSetting(EXTRA_COLUMNS_KEY) === 'true',
 };
+
+/** The row of an ID, which is the row's own or that of one of its parts. */
+function rowOf(id) {
+	return rowData.find((r) => r.id === id || r.parts.some((p) => p.id === id));
+}
 
 /** A filter of a numeric column: `>5`, `<=20`, `=0`, or a plain number for equality. */
 function numericTest(filter) {
@@ -271,7 +277,7 @@ function partsHtml(parts) {
 		: `${parts.length} parts`;
 	const rows = parts
 		.map(
-			(p) => `<tr>
+			(p) => `<tr class="part${p.id === state.selected ? ' selected' : ''}" data-id="${escapeHtml(p.id)}" tabindex="0">
 				<td>${statusHtml(p.status, p.statusColor)}</td>
 				<td><code>${escapeHtml(p.id)}</code></td>
 				<td class="wrap">${escapeHtml(p.name)}</td>
@@ -289,9 +295,10 @@ function partsHtml(parts) {
 
 function render() {
 	const rows = rowData.filter(matches).sort(compare);
+	const selectedRow = rowOf(state.selected);
 	tbody.innerHTML = rows
 		.map((row) => {
-			const selected = row.id === state.selected;
+			const selected = row === selectedRow;
 			const cells = COLUMNS.map(
 				(c) => `<td class="${classOf(c)}">${c.html ? c.html(row) : escapeHtml(textOf(c, row))}</td>`,
 			).join('');
@@ -359,45 +366,49 @@ tbody.addEventListener('click', (e) => {
 	if (e.target.closest('a, button, input, select')) {
 		if (e.target.closest('a.to-map')) {
 			e.preventDefault();
-			zoomTo(state.selected);
+			zoomTo(rowOf(state.selected).id);
 		}
 		return;
 	}
 	// Selecting text to copy it shouldn't toggle the row.
 	if (String(window.getSelection())) return;
-	const tr = e.target.closest('tr.row');
+	const tr = e.target.closest('tr.part, tr.row');
 	if (tr) toggle(tr.dataset.id);
 });
 
 tbody.addEventListener('keydown', (e) => {
-	const tr = e.target.closest('tr.row');
+	const tr = e.target.closest('tr.part, tr.row');
 	if (!tr || (e.key !== 'Enter' && e.key !== ' ')) return;
 	e.preventDefault();
 	toggle(tr.dataset.id);
 });
 
+/** Selects a region, or if it is selected already, the row it is a part of, or none. */
 function toggle(id) {
-	select(id === state.selected ? null : id, { zoom: true });
+	const row = rowOf(id);
+	const parent = row.id === id ? null : row.id;
+	select(id === state.selected ? parent : id, { zoom: true });
 }
 
 /**
- * Selects a region, or none with `null`: expands its row, highlights it on the map and puts it
- * into the URL hash. `zoom` zooms the map to it, `scroll` scrolls its row into view.
+ * Selects a row or a part of one, or none with `null`: expands the row, highlights the region on the map
+ * and puts it into the URL hash. `zoom` zooms the map to it, `scroll` scrolls its row into view.
  */
 function select(id, { zoom = false, scroll = false } = {}) {
-	if (id !== null && !rowData.some((r) => r.id === id)) id = null;
+	const row = rowOf(id);
+	if (!row) id = null;
 	state.selected = id;
 	// A filter that hides the selected region is cleared, so its row can be shown.
-	if (id !== null && !matches(rowData.find((r) => r.id === id))) clearButton.click();
+	if (row && !matches(row)) clearButton.click();
 	render();
 	history.replaceState(null, '', id === null ? location.pathname + location.search : `#${id}`);
 	highlight(id);
 	renderMapInfo();
 	if (id === null) return;
 	if (zoom) zoomTo(id);
-	const tr = tbody.querySelector(`tr.row[data-id="${CSS.escape(id)}"]`);
+	const tr = tbody.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
 	if (scroll) tr?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-	else if (tr) revealDetails(tr);
+	else if (tr && row.id === id) revealDetails(tr);
 }
 
 /** Scrolls the table so the opened details are visible, but never the row itself under the header. */
@@ -474,37 +485,43 @@ const map = new maplibregl.Map({
 map.getContainer().querySelector('.maplibregl-ctrl-attrib').classList.add('maplibregl-compact');
 
 /**
- * Row ID → the integer feature IDs that MapLibre's feature state needs: one per row, or one per
- * part for a row whose parts are drawn one by one.
+ * ID of a row or a part → the integer feature IDs that MapLibre's feature state needs. A row whose
+ * parts are drawn one by one has one per part.
  */
 const featureIds = new Map();
 for (const f of regionFeatures.features) {
-	featureIds.set(f.properties.id, [...(featureIds.get(f.properties.id) ?? []), f.id]);
+	const { id, part } = f.properties;
+	featureIds.set(id, [...(featureIds.get(id) ?? []), f.id]);
+	if (part) featureIds.set(part, [f.id]);
 }
 let highlighted = [];
 let mapReady = false;
 /** The map feature under the mouse. */
 let hovered = null;
 
+/** The ID of the part or the row that a map feature outlines. */
+const regionId = (feature) => feature.properties.part ?? feature.properties.id;
+
 /** Fills the line above the map: the hovered region, otherwise the selected one, otherwise a hint. */
 function renderMapInfo() {
-	const p = hovered?.properties;
-	const row = rowData.find((r) => r.id === (p?.id ?? state.selected));
+	const id = hovered ? regionId(hovered) : state.selected;
+	const row = rowOf(id);
 	const el = document.getElementById('map-info');
 	if (!row) {
 		el.innerHTML = '<span class="name muted">Hover over or tap a region for details</span>';
 		return;
 	}
-	const { name, status, statusColor } = p ?? row;
+	const part = row.parts.find((p) => p.id === id);
+	const { name, status, statusColor } = part ?? row;
 	const notes = row.notes.length;
 	const more = [];
-	if (p?.part) more.push(`part of ${escapeHtml(row.name)}`);
+	if (part) more.push(`part of ${escapeHtml(row.name)}`);
 	if (notes) more.push(`${notes} note${notes === 1 ? '' : 's'}`);
 	// The spaces keep the items apart when copied, or without the gaps from index.css.
 	el.innerHTML = [
 		statusHtml(status, statusColor),
 		`<b class="name">${escapeHtml(name)}</b>`,
-		`<code class="muted">${escapeHtml(p?.part ?? row.id)}</code>`,
+		`<code class="muted">${escapeHtml(id)}</code>`,
 		...more.map((text) => `<span class="more muted">&middot; ${text}</span>`),
 	].join(' ');
 }
@@ -517,9 +534,10 @@ function highlight(id) {
 }
 
 function zoomTo(id) {
-	const row = rowData.find((r) => r.id === id);
-	if (!row?.bbox) return;
-	const [w, s, e, n] = row.bbox;
+	const row = rowOf(id);
+	const { bbox } = row.parts.find((p) => p.id === id) ?? row;
+	if (!bbox) return;
+	const [w, s, e, n] = bbox;
 	map.fitBounds(
 		[
 			[w, s],
@@ -607,7 +625,7 @@ map.on('load', () => {
 
 	map.on('click', 'regions-fill', (e) => {
 		if (!e.features.length) return;
-		select(e.features[0].properties.id, { scroll: true });
+		select(regionId(e.features[0]), { scroll: true });
 	});
 });
 

@@ -41,6 +41,8 @@ interface PartData {
 	releaseDate: string;
 	/** The file on the storage box, `null` if it isn't there or there is no listing. */
 	file: FileData | null;
+	/** `[west, south, east, north]` of the part's outline, for zooming the map to it; `null` without one. */
+	bbox: [number, number, number, number] | null;
 }
 
 interface RowData {
@@ -71,9 +73,9 @@ interface RowData {
 }
 
 interface MapFeatureProperties {
-	/** ID of the row, which a click on the feature selects. */
+	/** ID of the row. */
 	id: string;
-	/** ID of the part the feature outlines, if the row's parts are drawn one by one. */
+	/** ID of the part the feature outlines, if the row's parts are drawn one by one. A click selects it, else the row. */
 	part?: string;
 	name: string;
 	status: string;
@@ -120,7 +122,8 @@ export function generateStatusPage(
 			.filter(([, m]) => m.aggregateUnder === id)
 			.map(([partId, partMeta]) => {
 				const { file, statusKey, releaseDate } = regionState(partId, partMeta);
-				const partName = knownRegions.get(partId)?.properties.fullname ?? nameFromId(partId);
+				const known = knownRegions.get(partId);
+				const partName = known?.properties.fullname ?? nameFromId(partId);
 				return {
 					id: partId,
 					name: partName,
@@ -128,6 +131,7 @@ export function generateStatusPage(
 					statusColor: STATUS_COLORS[statusKey],
 					releaseDate,
 					file,
+					bbox: known?.geometry ? geometryBbox(known.geometry) : null,
 					statusKey,
 				};
 			})

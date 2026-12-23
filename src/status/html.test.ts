@@ -254,6 +254,15 @@ describe('generateStatusPage', () => {
 			expect(features.map((f) => f.id)).toEqual([0, 1]);
 		});
 
+		test('frames each part by its own outline, if it has one', () => {
+			const known = new Map([['fr/a', makeKnownRegion('fr/a', 'France - A')]]);
+			const rows = extractRowData(generateStatusPage(rowMetadata, known, { regions, listing: files }));
+			expect(rows[0].parts).toEqual([
+				expect.objectContaining({ id: 'fr/a', bbox: [0, 0, 1, 1] }),
+				expect.objectContaining({ id: 'fr/b', bbox: null }),
+			]);
+		});
+
 		test('frames a row drawn from its parts by their outlines, not by its own', () => {
 			const square = (x0: number, y0: number, x1: number, y1: number): KnownRegion['geometry'] => ({
 				type: 'Polygon',

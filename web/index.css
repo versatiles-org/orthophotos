@@ -312,25 +312,42 @@ code {
 	}
 }
 
+/* One line above the map about the hovered or selected region. It keeps its height when empty. */
+#map-info {
+	flex: none;
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
+	height: 20px;
+	margin-bottom: -6px;
+	font-size: 14px;
+	line-height: 20px;
+	white-space: nowrap;
+
+	.name {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	@media (max-width: 700px) {
+		.more {
+			display: none;
+		}
+	}
+
+	@media (max-width: 450px) {
+		code {
+			display: none;
+		}
+	}
+}
+
 #map {
 	flex: 0 0 40%;
 	min-height: 180px;
 	border-radius: 4px;
 	overflow: hidden;
-
-	.maplibregl-popup-content {
-		background: #161b22;
-		color: #e6edf3;
-		border: 1px solid #21262d;
-		border-radius: 4px;
-		padding: 8px 10px;
-		font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-		font-size: 13px;
-	}
-
-	.maplibregl-popup-tip {
-		display: none;
-	}
 
 	.maplibregl-ctrl-attrib {
 		background: rgba(22, 27, 34, 0.85);

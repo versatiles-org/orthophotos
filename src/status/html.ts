@@ -78,7 +78,6 @@ interface MapFeatureProperties {
 	name: string;
 	status: string;
 	statusColor: string;
-	notesCount: number;
 }
 
 export interface StatusPageOptions {
@@ -173,18 +172,17 @@ export function generateStatusPage(
 		// MapLibre's `feature-state` requires integer feature IDs — non-numeric strings
 		// like "de/bayern" silently no-op. Assign a sequential int here and keep the
 		// real region id inside `properties.id` for the table.
-		const notesCount = meta.notes.length;
 		if (drawParts) {
 			// Each part in its own status, so the progress of a release run shows on the map.
 			parts.forEach((p, i) => {
-				const properties = { id, part: p.id, name: p.name, status: p.status, statusColor: p.statusColor, notesCount };
+				const properties = { id, part: p.id, name: p.name, status: p.status, statusColor: p.statusColor };
 				features.push({ type: 'Feature', id: features.length, properties, geometry: partOutlines[i]! });
 			});
 		} else if (region?.geometry) {
 			features.push({
 				type: 'Feature',
 				id: features.length,
-				properties: { id, name, status, statusColor, notesCount },
+				properties: { id, name, status, statusColor },
 				geometry: region.geometry,
 			});
 		}
@@ -218,6 +216,7 @@ export function generateStatusPage(
 <h1>VersaTiles Orthophotos</h1>
 <p class="summary">${allMetadata.size} regions &middot; ${summary}${listingDate}</p>
 </header>
+<div id="map-info"></div>
 <div id="map"></div>
 <div id="regions"></div>
 <script>

@@ -387,6 +387,7 @@ function select(id, { zoom = false, scroll = false } = {}) {
 	render();
 	history.replaceState(null, '', id === null ? location.pathname + location.search : `#${id}`);
 	highlight(id);
+	renderMapInfo();
 	if (id === null) return;
 	if (zoom) zoomTo(id);
 	const tr = tbody.querySelector(`tr.row[data-id="${CSS.escape(id)}"]`);
@@ -427,6 +428,29 @@ for (const f of regionFeatures.features) {
 }
 let highlighted = [];
 let mapReady = false;
+/** The map feature under the mouse. */
+let hovered = null;
+
+/** Fills the line above the map: the hovered region, otherwise the selected one, otherwise a hint. */
+function renderMapInfo() {
+	const p = hovered?.properties;
+	const row = rowData.find((r) => r.id === (p?.id ?? state.selected));
+	const el = document.getElementById('map-info');
+	if (!row) {
+		el.innerHTML = '<span class="name muted">Hover over or tap a region for details</span>';
+		return;
+	}
+	const { name, status, statusColor } = p ?? row;
+	const notes = row.notes.length;
+	const more = [];
+	if (p?.part) more.push(`part of ${escapeHtml(row.name)}`);
+	if (notes) more.push(`${notes} note${notes === 1 ? '' : 's'}`);
+	el.innerHTML =
+		statusHtml(status, statusColor) +
+		`<b class="name">${escapeHtml(name)}</b>` +
+		`<code class="muted">${escapeHtml(p?.part ?? row.id)}</code>` +
+		`<span class="more muted">${more.join(' &middot; ')}</span>`;
+}
 
 function highlight(id) {
 	if (!mapReady) return;
@@ -504,42 +528,25 @@ map.on('load', () => {
 	highlight(state.selected);
 	if (state.selected) zoomTo(state.selected);
 
-	const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12 });
-	let hoveredId = null;
+	function hover(feature) {
+		if (feature?.id === hovered?.id) return;
+		if (hovered) map.setFeatureState({ source: 'regions', id: hovered.id }, { hover: false });
+		hovered = feature;
+		if (hovered) map.setFeatureState({ source: 'regions', id: hovered.id }, { hover: true });
+		map.getCanvas().style.cursor = hovered ? 'pointer' : '';
+		renderMapInfo();
+	}
+
+	// After a tap, browsers simulate mouse events, but nothing would end that hover.
+	let touched = false;
+	for (const type of ['pointerdown', 'pointermove']) {
+		window.addEventListener(type, (e) => (touched = e.pointerType === 'touch'), { capture: true });
+	}
 
 	map.on('mousemove', 'regions-fill', (e) => {
-		if (!e.features.length) return;
-		const f = e.features[0];
-		if (hoveredId !== null && hoveredId !== f.id) {
-			map.setFeatureState({ source: 'regions', id: hoveredId }, { hover: false });
-		}
-		hoveredId = f.id;
-		map.setFeatureState({ source: 'regions', id: hoveredId }, { hover: true });
-		map.getCanvas().style.cursor = 'pointer';
-		const p = f.properties;
-		const noteLine =
-			p.notesCount > 0 ? `<div class="muted">${p.notesCount} note${p.notesCount === 1 ? '' : 's'}</div>` : '';
-		const row = rowData.find((r) => r.id === p.id);
-		const partLine = p.part ? `<div class="muted">Part of ${escapeHtml(row?.name ?? p.id)}</div>` : '';
-		popup
-			.setLngLat(e.lngLat)
-			.setHTML(
-				`<div><b>${escapeHtml(p.name)}</b> <span class="muted">${escapeHtml(p.part ?? p.id)}</span></div>` +
-					`<div>${statusHtml(p.status, p.statusColor)}</div>` +
-					partLine +
-					noteLine,
-			)
-			.addTo(map);
+		if (!touched && e.features.length) hover(e.features[0]);
 	});
-
-	map.on('mouseleave', 'regions-fill', () => {
-		if (hoveredId !== null) {
-			map.setFeatureState({ source: 'regions', id: hoveredId }, { hover: false });
-			hoveredId = null;
-		}
-		map.getCanvas().style.cursor = '';
-		popup.remove();
-	});
+	map.on('mouseleave', 'regions-fill', () => hover(null));
 
 	map.on('click', 'regions-fill', (e) => {
 		if (!e.features.length) return;
@@ -556,4 +563,5 @@ function selectFromHash() {
 
 window.addEventListener('hashchange', selectFromHash);
 render();
+renderMapInfo();
 if (location.hash) selectFromHash();

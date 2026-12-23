@@ -30,12 +30,24 @@ h1 {
 
 .summary {
 	margin: 0;
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0 24px;
 	font-size: 14px;
 	color: #8b949e;
 	white-space: nowrap;
+
+	span + span::before {
+		content: '· ';
+	}
+
+	/* One line per group, without a separator between them. */
+	@media (max-width: 600px) {
+		span {
+			display: block;
+		}
+
+		span + span::before {
+			content: none;
+		}
+	}
 }
 
 a {

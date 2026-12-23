@@ -9,7 +9,15 @@
 
 import { resolve } from 'node:path';
 import { getConfig, listRemoteVersatilesFiles } from './lib/index.ts';
-import { addEntries, describeQueue, pinEntries, QueueStorage, sshShell, type QueueState } from './queue/index.ts';
+import {
+	addEntries,
+	describeQueue,
+	describeQueueWorkers,
+	pinEntries,
+	QueueStorage,
+	sshShell,
+	type QueueState,
+} from './queue/index.ts';
 import { getAllRegionMetadata } from './regions/index.ts';
 import { expandRegionPattern, resolveRegionNames } from './run/index.ts';
 import {
@@ -222,7 +230,18 @@ function showQueue(state: QueueState, finished: Set<string>, reports: WorkerRepo
 			builds.filter(({ state, region }) => state === 'running' && region).map(({ region }) => [region!, name]),
 		),
 	);
-	const lines = describeQueue(state, finished, building, new Set(asked.map(({ name }) => name)), formatTime);
+	const lines = [
+		...describeQueue(state, finished, building, new Set(asked.map(({ name }) => name)), formatTime),
+		...describeQueueWorkers(
+			state,
+			finished,
+			asked.map(({ name, loop, builds }) => ({
+				name,
+				loop: loop ?? true,
+				builds: builds.filter(({ state }) => state === 'running'),
+			})),
+		),
+	];
 	if (lines.length > 0) console.log(`\n${lines.map((line) => paintLine(line, paint)).join('\n')}`);
 }
 

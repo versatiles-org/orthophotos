@@ -58,6 +58,56 @@ export function describeQueue(
 	return lines;
 }
 
+/** What `./workers.sh` learned from a worker it could ask. */
+export interface AskedWorker {
+	name: string;
+	/** Whether `./work.sh` runs there. */
+	loop: boolean;
+	/** Its running builds, and whether `work.ts` started each. */
+	builds: { region?: string; byQueue?: boolean }[];
+}
+
+/**
+ * Warns about the queue's regions that wait for a worker without `./work.sh`, which takes nothing from the queue,
+ * and about the ones built with `./run.sh`, whose end the queue doesn't learn of: it notes no failure for a retry
+ * and doesn't look for fill in the result.
+ */
+export function describeQueueWorkers(
+	{ entries, taken, failed, retries }: QueueState,
+	finished: Set<string>,
+	workers: AskedWorker[],
+): string[] {
+	const open = entries.filter(({ region }) => !finished.has(region));
+	const lines: string[] = [];
+	for (const { name, loop } of workers) {
+		if (loop) continue;
+		const waiting = open
+			.filter(
+				({ region, on }) => !taken.has(region) && !failed.has(region) && (retries.get(region)?.worker ?? on) === name,
+			)
+			.map(({ region }) => region);
+		if (waiting.length === 0) continue;
+		const verb = waiting.length === 1 ? 'waits' : 'wait';
+		lines.push(
+			`! ${name} runs no ./work.sh, so ${waiting.join(', ')} ${verb} for it in vain. Start ./work.sh in a tmux window there.`,
+		);
+	}
+	const queued = new Set(open.map(({ region }) => region));
+	for (const { name, builds } of workers) {
+		for (const { region, byQueue } of builds) {
+			if (region === undefined || byQueue !== false || !queued.has(region)) continue;
+			lines.push(
+				`! ${region} is built on ${name} with ./run.sh, so the queue won't note a failure or look for fill. ` +
+					`To change that, stop it and start it again there with: ${WORK_REGION} ${region}`,
+			);
+		}
+	}
+	return lines;
+}
+
+/** Builds one region through the queue, as `./work.sh` starts the ones next to its own. */
+const WORK_REGION = 'node --env-file=config.env --import tsx/esm src/work.ts --region';
+
 const areas = (count: number): string => `${count} ${count === 1 ? 'area' : 'areas'}`;
 
 const retry = (region: string): string => `./workers.sh queue retry ${region}`;

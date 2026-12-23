@@ -4,6 +4,8 @@
 # Output: one fact per line, fields separated by tabs.
 #   now      <unix time>
 #   process  <pid> <arguments of run.ts>                               a running build
+#   queued   <pid>                                                     a running build that `work.ts` started
+#   loop     <pid>                                                     a running `./work.sh`
 #   status   <pid> <JSON of src/run/status.ts>                         a build that saves its status, running or not
 #   files    <pid> <region> <task> <total> <done> <recent> <seconds>   a running build that doesn't save its status:
 #            `recent` of the `done` items were finished in the last `seconds`
@@ -33,6 +35,9 @@ node_processes 'src/run\.ts' | while read -r pid command; do
 	arguments=${command#*src/run.ts}
 	arguments=${arguments# }
 	printf 'process\t%s\t%s\n' "$pid" "$arguments"
+	# Then the queue notes how the build ends, and looks for fill in its result.
+	parent=$(ps -o ppid= -p "$pid" | tr -d ' ')
+	case "$(ps -o args= -p "$parent" 2>/dev/null)" in *src/work.ts*) printf 'queued\t%s\n' "$pid" ;; esac
 
 	[ -f "$data/.status/$pid.json" ] && continue
 
@@ -67,6 +72,11 @@ node_processes 'src/run\.ts' | while read -r pid command; do
 		"$(grep -c . "$dir/items.ndjson")" \
 		"$(finished_items "$dir/tiles")" "$(finished_items "$dir/tiles" -mmin "-$minutes")" \
 		"$((minutes * 60))"
+done
+
+# Takes the regions of the queue one after another, and starts more next to its own.
+for pid in $(pgrep -f 'work\.sh'); do
+	case "$(ps -o args= -p "$pid" 2>/dev/null)" in *bash\ *work.sh) printf 'loop\t%s\n' "$pid" ;; esac
 done
 
 for name in dir_data dir_temp; do

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseProbe } from './report.ts';
+import { hasQueueLoop, parseProbe } from './report.ts';
 
 const NOW = 1_800_000_000;
 const expand = (pattern: string): string[] => (pattern === 'de/*' ? ['de/a', 'de/b', 'de/c'] : [pattern]);
@@ -23,6 +23,7 @@ describe('parseProbe', () => {
 				failed: [],
 				remaining: ['fr/x'],
 				startedAt: 1,
+				byQueue: false,
 			},
 		]);
 	});
@@ -89,10 +90,11 @@ describe('parseProbe', () => {
 				waiting: 1,
 				failed: [],
 				remaining: ['de/b', 'de/c'],
+				byQueue: false,
 			},
 		]);
 		expect(parse(['process', '7', 'de/* all'], ['files', '7', 'de/c', 'merge', '9', '9', '1', '60'])).toEqual([
-			{ state: 'running', region: 'de/c', task: 'merge', waiting: 0, failed: [], remaining: ['de/c'] },
+			{ state: 'running', region: 'de/c', task: 'merge', waiting: 0, failed: [], remaining: ['de/c'], byQueue: false },
 		]);
 		expect(parse(['process', '7', 'ee 1'])).toMatchObject([{ state: 'running', region: 'ee', waiting: 0 }]);
 	});
@@ -104,7 +106,25 @@ describe('parseProbe', () => {
 		expect(remaining()).toEqual(['de/a', 'de/b', 'de/c']);
 	});
 
+	it('knows which builds work.ts started', () => {
+		const builds = parse(
+			['process', '7', 'hr all'],
+			['status', '7', status({ region: 'hr' })],
+			['queued', '7'],
+			['process', '8', 'al all'],
+			['status', '8', status({ region: 'al' })],
+		);
+		expect(builds.map((b) => `${b.region} ${b.byQueue}`)).toEqual(['hr true', 'al false']);
+	});
+
 	it('throws on unexpected output', () => {
 		expect(() => parseProbe('Welcome!\n', expand)).toThrow('unexpected answer');
+	});
+});
+
+describe('hasQueueLoop', () => {
+	it('finds the loop of ./work.sh', () => {
+		expect(hasQueueLoop(`now\t${NOW}\nloop\t12\n`)).toBe(true);
+		expect(hasQueueLoop(`now\t${NOW}\nprocess\t7\thr all\n`)).toBe(false);
 	});
 });

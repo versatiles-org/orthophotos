@@ -5,7 +5,7 @@
 import type { WorkerConfig } from '../lib/index.ts';
 import { expandRegionPattern } from '../run/index.ts';
 import { parseDisk } from './disk.ts';
-import { parseProbe } from './report.ts';
+import { hasQueueLoop, parseProbe } from './report.ts';
 import { BusyError, getWorkerName, runScript } from './ssh.ts';
 import type { WorkerReport } from './table.ts';
 
@@ -72,7 +72,7 @@ export async function getWorkerReports(workers: WorkerConfig[], regionIds: strin
 			try {
 				const output = await runScript(worker, 'probe', { timeoutSeconds: 30 });
 				const builds = parseProbe(output, (pattern) => expandRegionPattern(pattern, regionIds));
-				return { name, builds, disk: parseDisk(output, builds) };
+				return { name, builds, disk: parseDisk(output, builds), loop: hasQueueLoop(output) };
 			} catch (err) {
 				return { name, builds: [], error: err instanceof Error ? err.message : String(err) };
 			}

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { chooseRegion, estimateSpace } from './choose.ts';
-import { describeQueue } from './describe.ts';
+import { describeQueue, describeQueueWorkers } from './describe.ts';
 import { addEntries, formatEntries, parseEntries, pinEntries } from './entries.ts';
 import { holdRegion, judgeExit, TakenError } from './hold.ts';
 import { QueueStorage, type QueueState, type Shell } from './storage.ts';
@@ -266,6 +266,43 @@ describe('chooseRegion', () => {
 
 	it('finds nothing in an empty queue', () => {
 		expect(choose({ list: '' }, {})).toEqual({ leftOut: [] });
+	});
+});
+
+describe('describeQueueWorkers', () => {
+	const queue = state({
+		entries: parseEntries('hr\nit @a\npl @b\nde/x\nal'),
+		taken: new Map([['hr', 'a']]),
+		retries: new Map([['de/x', { worker: 'a', failures: 1, notBefore: 0 }]]),
+	});
+
+	it('warns about regions that wait for a worker without ./work.sh', () => {
+		const workers = [
+			{ name: 'a', loop: false, builds: [] },
+			{ name: 'b', loop: true, builds: [] },
+		];
+		expect(describeQueueWorkers(queue, new Set(), workers)).toEqual([
+			'! a runs no ./work.sh, so it, de/x wait for it in vain. Start ./work.sh in a tmux window there.',
+		]);
+		expect(describeQueueWorkers(queue, new Set(['it', 'de/x']), workers)).toEqual([]);
+	});
+
+	it('warns about regions of the queue built with ./run.sh', () => {
+		const workers = [
+			{
+				name: 'a',
+				loop: true,
+				builds: [
+					{ region: 'hr', byQueue: false },
+					{ region: 'al', byQueue: true },
+					{ region: 'satellite/sentinel2', byQueue: false },
+				],
+			},
+		];
+		expect(describeQueueWorkers(queue, new Set(), workers)).toEqual([
+			"! hr is built on a with ./run.sh, so the queue won't note a failure or look for fill. To change that, stop " +
+				'it and start it again there with: node --env-file=config.env --import tsx/esm src/work.ts --region hr',
+		]);
 	});
 });
 

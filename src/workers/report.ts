@@ -27,6 +27,8 @@ export interface Build {
 	/** IDs of the regions a running build still works on, including this one. */
 	remaining?: string[];
 	failed: string[];
+	/** A running build that `work.ts` started: the queue notes how it ends, and looks for fill in its result. */
+	byQueue?: boolean;
 }
 
 /** Regions a region pattern stands for, in the order they're built. */
@@ -45,15 +47,19 @@ export function parseProbe(output: string, expandPattern: ExpandPattern): Build[
 	const running = new Map(rows('process').map(([pid, args]) => [pid, args ?? '']));
 	const statuses = new Map(rows('status').map(([pid, json]) => [pid, JSON.parse(json) as RunStatus]));
 	const files = new Map(rows('files').map(([pid, ...fields]) => [pid, fields]));
+	const queued = new Set(rows('queued').map(([pid]) => pid));
 
 	const builds: Build[] = [];
 	for (const [pid, args] of running) {
 		if (statuses.has(pid)) continue;
-		builds.push(fromFiles(args, files.get(pid), now, expandPattern));
+		builds.push({ ...fromFiles(args, files.get(pid), now, expandPattern), byQueue: queued.has(pid) });
 	}
 	for (const [pid, status] of statuses) {
 		const build = fromStatus(status, running.has(pid));
-		if (build.state === 'running') build.remaining = getRemaining(running.get(pid)!, build.region, expandPattern);
+		if (build.state === 'running') {
+			build.remaining = getRemaining(running.get(pid)!, build.region, expandPattern);
+			build.byQueue = queued.has(pid);
+		}
 		builds.push(build);
 	}
 
@@ -70,6 +76,11 @@ export function parseProbe(output: string, expandPattern: ExpandPattern): Build[
 	// Otherwise, ended builds only matter while nothing else is running.
 	const last = active.length > 0 ? [] : builds.sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0)).slice(0, 1);
 	return [...new Set([...active, ...last, ...problems])];
+}
+
+/** Whether `./work.sh` runs on the worker, according to the output of `probe.sh`. */
+export function hasQueueLoop(output: string): boolean {
+	return output.split('\n').some((line) => line.startsWith('loop\t'));
 }
 
 /** The regions of a build from the running one on; all of them if it isn't known which one is running. */

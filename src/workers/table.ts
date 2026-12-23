@@ -14,6 +14,8 @@ export interface WorkerReport {
 	/** The builds that are running, or the last one that ended. Empty if there was none. */
 	builds: Build[];
 	disk?: Disk;
+	/** Whether `./work.sh` runs there. */
+	loop?: boolean;
 	/** Why the worker couldn't be asked. */
 	error?: string;
 }

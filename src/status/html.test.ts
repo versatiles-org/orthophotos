@@ -222,6 +222,32 @@ describe('generateStatusPage', () => {
 		expect(rows[0]).toMatchObject({ status: 'Built', releaseDate: '', file: { date: '2026-11-25', size: 1000 } });
 	});
 
+	test('draws a region within another one on top of it', () => {
+		const inner = makeKnownRegion('it/bologna', 'Bologna');
+		const outer: KnownRegion = {
+			...makeKnownRegion('it/emilia_romagna', 'Emilia-Romagna'),
+			geometry: {
+				type: 'Polygon',
+				coordinates: [
+					[
+						[-1, -1],
+						[2, -1],
+						[2, 2],
+						[-1, 2],
+						[-1, -1],
+					],
+				],
+			},
+		};
+		const known = new Map([inner, outer].map((r) => [r.properties.id, r]));
+		const metadata = new Map([...known.keys()].map((id) => [id, makeMetadata({ status: 'planned' })]));
+		const features = extractFeatures(generateStatusPage(metadata, known));
+		expect(features.map((f) => [f.id, f.properties.id])).toEqual([
+			[0, 'it/emilia_romagna'],
+			[1, 'it/bologna'],
+		]);
+	});
+
 	describe('a row that stands for several regions', () => {
 		const regions = new Map<string, RegionMetadata>([
 			['fr/a', makeMetadata({ status: 'released', releaseDate: '2026-04-29', aggregateUnder: 'fr' })],

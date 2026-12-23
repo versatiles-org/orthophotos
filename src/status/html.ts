@@ -173,24 +173,32 @@ export function generateStatusPage(
 			kbPerKm2: stat ? Math.round(stat.size / stat.areaKm2 / 1000) : null,
 			bbox: outline ? geometryBbox(outline) : null,
 		});
-		// MapLibre's `feature-state` requires integer feature IDs — non-numeric strings
-		// like "de/bayern" silently no-op. Assign a sequential int here and keep the
-		// real region id inside `properties.id` for the table.
 		if (drawParts) {
 			// Each part in its own status, so the progress of a release run shows on the map.
 			parts.forEach((p, i) => {
 				const properties = { id, part: p.id, name: p.name, status: p.status, statusColor: p.statusColor };
-				features.push({ type: 'Feature', id: features.length, properties, geometry: partOutlines[i]! });
+				features.push({ type: 'Feature', properties, geometry: partOutlines[i]! });
 			});
 		} else if (region?.geometry) {
 			features.push({
 				type: 'Feature',
-				id: features.length,
 				properties: { id, name, status, statusColor },
 				geometry: region.geometry,
 			});
 		}
 	}
+
+	// Larger ones first, so that a region within another one, such as `it/bologna` in `it/emilia_romagna`, is
+	// drawn on top of it and can be clicked.
+	const bboxArea = ({ geometry }: (typeof features)[number]) => {
+		const [west, south, east, north] = geometryBbox(geometry);
+		return (east - west) * (north - south);
+	};
+	features.sort((a, b) => bboxArea(b) - bboxArea(a));
+	// MapLibre's `feature-state` requires integer feature IDs — non-numeric strings
+	// like "de/bayern" silently no-op. Assign a sequential int here and keep the
+	// real region id inside `properties.id` for the table.
+	features.forEach((f, i) => (f.id = i));
 
 	const featureCollection: FeatureCollection<Polygon | MultiPolygon, MapFeatureProperties> = {
 		type: 'FeatureCollection',

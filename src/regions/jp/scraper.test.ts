@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { getRegionMetadata } from '../index.ts';
 import { JP_REGIONS } from './index.ts';
 import { buildMosaicVrt } from './mosaic.ts';
-import { assertJpeg, groupOf, selectBlocks, toItem } from './scraper.ts';
+import { assertJpeg, groupOf, loadAreas, selectBlocks, toItem } from './scraper.ts';
 import { getBlockTiles } from './tile-list.ts';
 
 const names = JP_REGIONS.map(({ name }) => name);
@@ -20,7 +20,8 @@ test('selectBlocks - every block goes to exactly one region', () => {
 	// Tokyo, the coast of Okinawa, the north of Hokkaidō and open sea far off Tokyo
 	const keys = ['7275_3226', '7008_3471', '7325_2929', '7600_3500'];
 	const blocks = new Map(keys.map((key) => [key, new Uint8Array(128)]));
-	const found = names.flatMap((name) => selectBlocks(blocks, name, names).map(({ id }) => [id, name]));
+	const areas = loadAreas(names);
+	const found = names.flatMap((name) => selectBlocks(blocks, name, areas).map(({ id }) => [id, name]));
 	expect(found).toHaveLength(keys.length);
 	expect(Object.fromEntries(found)).toMatchObject({
 		'7275_3226': 'jp/kanto',

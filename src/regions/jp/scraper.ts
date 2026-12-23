@@ -118,11 +118,15 @@ export async function loadBlocks(cacheDir: string): Promise<Blocks> {
 	return new Map(items.map(([key, tiles]) => [key, new Uint8Array(Buffer.from(tiles, 'base64'))]));
 }
 
-/** The blocks of a region: those whose centre is in it or closest to it. */
-export function selectBlocks(blocks: Blocks, name: string, names: string[]): JpItem[] {
+/** The outlines of the regions. Reading them takes a moment, as the files have those of all countries. */
+export function loadAreas(names: string[]) {
 	const known = loadKnownRegions(resolve(import.meta.dirname, '../../../data'));
 	const outlines = new Map(known.map(({ properties, geometry }) => [properties.id, geometry]));
-	const areas = new Map(names.map((id) => [id, outlines.get(id)!]));
+	return new Map(names.map((id) => [id, outlines.get(id)!]));
+}
+
+/** The blocks of a region: those whose centre is in it or closest to it. */
+export function selectBlocks(blocks: Blocks, name: string, areas: ReturnType<typeof loadAreas>): JpItem[] {
 	return [...blocks]
 		.map(([key, bits]) => toItem(key, bits))
 		.filter(({ x, y }) => findClosestArea(getBlockCenter(x, y), areas) === name)
@@ -169,7 +173,7 @@ export function defineJpRegion({ name, minFiles }: JpRegion, names: string[]): R
 		init: async () => {
 			const month = new Date().toISOString().slice(0, 7);
 			const blocks = await loadBlocks(join(getConfig().dirTemp, 'jp', 'index', month));
-			const items = selectBlocks(blocks, name, names);
+			const items = selectBlocks(blocks, name, loadAreas(names));
 			console.log(`  Selected ${items.length} of ${blocks.size} blocks for ${name}`);
 			return items;
 		},

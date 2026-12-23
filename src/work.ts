@@ -39,6 +39,7 @@ import {
 	reservedSpace,
 	sshShell,
 } from './queue/index.ts';
+import { checkFill, formatFillReport } from './fill-check/check.ts';
 import { getAllPipelineIds, getRegionPipeline } from './regions/index.ts';
 import { expandRegionPattern, listBuildRegions } from './run/index.ts';
 import { getAreaKm2, loadKnownRegions, loadRegionStats } from './status/index.ts';
@@ -135,6 +136,22 @@ async function main(): Promise<number> {
 			getSpace,
 		});
 	};
+	/**
+	 * Looks for fill in the uploaded file of a region and keeps the result in the queue, where `./workers.sh` shows
+	 * it. The build is done either way: a check that fails only leaves no result.
+	 */
+	const checkAndRecord = async (region: string): Promise<void> => {
+		console.log(`\nLooking for fill in ${region}...`);
+		try {
+			const time = Date.now();
+			const report = await checkFill(region, { progress: false });
+			const lines = [`${region}, zoom level ${report.zoom}, checked on ${name}`, ...formatFillReport(report)];
+			for (const line of lines.slice(1)) console.log(line);
+			storage.recordCheck(region, { black: report.black.length, white: report.white.length, time }, lines.join('\n'));
+		} catch (error) {
+			console.warn(`Could not look for fill in ${region}: ${formatErrorChain(error)}`);
+		}
+	};
 	/** Builds the region, and marks it in the queue if that fails. */
 	const buildAndRecord = async (region: string): Promise<number> => {
 		const { code, signal } = await build(region);
@@ -145,6 +162,7 @@ async function main(): Promise<number> {
 			case 'done': {
 				const retry = storage.read().retries.get(region);
 				if (retry) storage.clearRetry(region, retry);
+				await checkAndRecord(region);
 				break;
 			}
 			case 'failed': {

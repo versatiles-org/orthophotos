@@ -6,6 +6,7 @@
  *   taken/<region>/<worker>    folders: the worker is building the region
  *   failed/<region>/<worker>   folders: the build failed there, for the last time
  *   retry/<region>@<worker>@<failures>@<seconds>   folders: the worker builds it again from that time on
+ *   checked/<region>@<black>@<white>@<seconds>.txt   the fill check of the last build, see `fill-check/check.ts`
  *
  * A region is taken by creating its folder, which only one worker can do, even if several try at once.
  * The storage box has no full shell: it runs one command per call and ignores everything after `&&`.
@@ -34,6 +35,29 @@ export interface QueueState {
 	failed: Map<string, string | undefined>;
 	/** Regions that failed and are built again later. */
 	retries: Map<string, Retry>;
+	/** The fill check of each region's last build. */
+	checks: Map<string, FillCheck>;
+}
+
+/** The result of the fill check after a build: the number of areas of each colour. */
+export interface FillCheck {
+	black: number;
+	white: number;
+	/** Milliseconds since 1970. */
+	time: number;
+}
+
+export function formatCheckName(name: string, { black, white, time }: FillCheck): string {
+	return `${name}@${black}@${white}@${Math.round(time / 1000)}.txt`;
+}
+
+export function parseCheckName(text: string): { name: string; check: FillCheck } | undefined {
+	const match = /^([^@]+)@(\d+)@(\d+)@(\d+)\.txt$/.exec(text);
+	if (!match) return undefined;
+	return {
+		name: match[1],
+		check: { black: Number(match[2]), white: Number(match[3]), time: Number(match[4]) * 1000 },
+	};
 }
 
 /** Synchronous, because a stopped build has to release its region before its process ends. */
@@ -91,7 +115,13 @@ export class QueueStorage {
 
 	read(): QueueState {
 		const listing = this.#shell.run(`ls -R ${this.#quote('')}`);
-		const state: QueueState = { entries: [], taken: new Map(), failed: new Map(), retries: new Map() };
+		const state: QueueState = {
+			entries: [],
+			taken: new Map(),
+			failed: new Map(),
+			retries: new Map(),
+			checks: new Map(),
+		};
 		// Nothing has been queued or built yet.
 		if (listing.code !== 0) return state;
 
@@ -107,6 +137,11 @@ export class QueueStorage {
 			if (folder.length === 0 && line === 'list.txt') hasList = true;
 			const retry = kind === 'retry' && folder.length === 1 ? parseRetryName(line) : undefined;
 			if (retry) state.retries.set(toRegion(retry.name), retry.retry);
+			const check = kind === 'checked' && folder.length === 1 ? parseCheckName(line) : undefined;
+			// The newest, if an old one wasn't removed.
+			if (check && (state.checks.get(toRegion(check.name))?.time ?? 0) <= check.check.time) {
+				state.checks.set(toRegion(check.name), check.check);
+			}
 			const marks = kind === 'taken' ? state.taken : kind === 'failed' ? state.failed : undefined;
 			if (folder.length === 1) marks?.set(toRegion(line), marks.get(toRegion(line)));
 			if (folder.length === 2) marks?.set(toRegion(name), line);
@@ -163,6 +198,16 @@ export class QueueStorage {
 
 	clearRetry(region: string, retry: Retry): void {
 		this.#require(`rmdir ${this.#quote(`retry/${formatRetryName(toName(region), retry)}`)}`);
+	}
+
+	/** Keeps the fill check of a region's new build, with its report, in place of the one before. */
+	recordCheck(region: string, check: FillCheck, report: string): void {
+		const previous = this.read().checks.get(region);
+		this.#require(`mkdir -p ${this.#quote('checked')}`);
+		this.#shell.upload(report, `${this.#dir}/checked/${formatCheckName(toName(region), check)}`);
+		if (previous && previous.time !== check.time) {
+			this.#shell.run(`rm ${this.#quote(`checked/${formatCheckName(toName(region), previous)}`)}`);
+		}
 	}
 
 	/** Removes the marks of a region, so that it can be built again. */

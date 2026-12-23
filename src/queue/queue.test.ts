@@ -24,6 +24,7 @@ const state = (values: Partial<QueueState>): QueueState => ({
 	taken: new Map(),
 	failed: new Map(),
 	retries: new Map(),
+	checks: new Map(),
 	...values,
 });
 
@@ -77,6 +78,7 @@ describe('QueueStorage', () => {
 			taken: new Map([['de/x_y', 'a']]),
 			failed: new Map([['hr', 'b']]),
 			retries: new Map(),
+			checks: new Map(),
 		});
 		storage.reset('de/x_y', storage.read());
 		storage.reset('hr', storage.read());
@@ -92,6 +94,14 @@ describe('QueueStorage', () => {
 		expect(storage.read().retries).toEqual(new Map([['de/x_y', second]]));
 		storage.reset('de/x_y', storage.read());
 		expect(storage.read().retries).toEqual(new Map());
+	});
+
+	it('keeps the fill check of the last build, with its report', () => {
+		storage.recordCheck('de/x_y', { black: 0, white: 2, time: 1_800_000_000_000 }, 'old');
+		const newer = { black: 1, white: 0, time: 1_800_000_100_000 };
+		storage.recordCheck('de/x_y', newer, 'black: 1 area');
+		expect(storage.read().checks).toEqual(new Map([['de/x_y', newer]]));
+		expect(readdirSync(join(dir, '.queue', 'checked'))).toEqual(['de.x_y@1@0@1800000100.txt']);
 	});
 
 	it('gives a region to one worker only, until it is released', () => {
@@ -277,6 +287,24 @@ describe('describeQueue', () => {
 			'se is reserved by laptop',
 		]);
 		expect(describeQueue(state({}), new Set(), new Map(), new Set())).toEqual([]);
+	});
+
+	it('shows the fill checks of the last three days', () => {
+		const day = 24 * 3600 * 1000;
+		const queue = state({
+			checks: new Map([
+				['ee', { black: 3, white: 0, time: 10 * day }],
+				['hr', { black: 0, white: 0, time: 9 * day }],
+				['fi', { black: 0, white: 1, time: 10 * day + 1 }],
+				['cy', { black: 5, white: 0, time: 6 * day }],
+			]),
+		});
+		const format = (time: number) => `d${time / day}`;
+		expect(describeQueue(queue, new Set(), new Map(), new Set(), format, 11 * day)).toEqual([
+			'hr has no fill (checked d9)',
+			'! ee has black fill in 3 areas (checked d10). To see where: npm run check:fill -- ee',
+			`fi has no black fill, but white in 1 area to look at (checked d${10 + 1 / day}): npm run check:fill -- fi`,
+		]);
 	});
 
 	it('says when a failed region is built again', () => {

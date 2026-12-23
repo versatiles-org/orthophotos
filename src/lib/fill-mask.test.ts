@@ -1,5 +1,12 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { applyNodata, BORDER_FILL_OPTIONS, findFill, maskFill, parseNodata } from './fill-mask.ts';
+import { applyNodata, BORDER_FILL_OPTIONS, findFill, maskFill, maskFillFile, parseNodata } from './fill-mask.ts';
+import { safeRm } from './fs.ts';
+
+const hasGdal = spawnSync('gdalinfo', ['--version']).status === 0;
 
 /** Builds band-sequential RGBA bytes from one `[r, g, b, a]` per pixel, row by row. */
 function image(pixels: number[][]): Uint8Array {
@@ -166,5 +173,58 @@ describe('coreMinArea', () => {
 		const snow = image([W, N, N, N, G]);
 		const options = { ...BORDER_FILL_OPTIONS, fills: ['white' as const], minArea: 0, coreMinArea: 0.4 };
 		expect(findFill(snow, 5, 1, options).every((v) => v === 0)).toBe(true);
+	});
+});
+
+// CI has no GDAL.
+describe.skipIf(!hasGdal)('maskFillFile with a grayscale raster', () => {
+	/** Writes a 64 × 64 px grayscale GeoTIFF: imagery on the left half, white fill on the right half. */
+	function grayTiff(dir: string): string {
+		const pixels = new Uint8Array(64 * 64).map((_, i) => (i % 64 < 32 ? 40 + (i % 7) : 255));
+		writeFileSync(join(dir, 'gray.raw'), pixels);
+		const header = 'ENVI\nsamples = 64\nlines = 64\nbands = 1\nheader offset = 0\ndata type = 1\ninterleave = bsq\n';
+		writeFileSync(join(dir, 'gray.hdr'), header);
+		const args = [
+			'-q',
+			'-a_srs',
+			'EPSG:3857',
+			'-a_ullr',
+			'0',
+			'64',
+			'64',
+			'0',
+			join(dir, 'gray.raw'),
+			join(dir, 'gray.tif'),
+		];
+		expect(spawnSync('gdal_translate', args).status).toBe(0);
+		return join(dir, 'gray.tif');
+	}
+
+	/** Red, green, blue and alpha of one pixel. */
+	function pixel(path: string, x: number, y: number): number[] {
+		const out = spawnSync('gdallocationinfo', ['-valonly', path, String(x), String(y)], { encoding: 'utf-8' });
+		return out.stdout.trim().split('\n').map(Number);
+	}
+
+	test.each([
+		['in memory', {}],
+		['in blocks', { maxPixelsInMemory: 100, blockSize: 32 }],
+	])('masks its white fill %s and writes RGBA', async (_, sizes) => {
+		const dir = mkdtempSync(join(tmpdir(), 'fill-mask-gray-'));
+		try {
+			const output = join(dir, 'masked.tif');
+			await maskFillFile(grayTiff(dir), output, { ...BORDER_FILL_OPTIONS, fills: ['white'], ...sizes });
+			const info = spawnSync('gdalinfo', [output], { encoding: 'utf-8' }).stdout;
+			expect(info.match(/ColorInterp=\w+/g)).toEqual([
+				'ColorInterp=Red',
+				'ColorInterp=Green',
+				'ColorInterp=Blue',
+				'ColorInterp=Alpha',
+			]);
+			expect(pixel(output, 10, 10)).toEqual([46, 46, 46, 255]);
+			expect(pixel(output, 50, 10)[3]).toBe(0);
+		} finally {
+			safeRm(dir);
+		}
 	});
 });

@@ -312,14 +312,17 @@ async function rasterInfo(input: string): Promise<RasterInfo> {
 /**
  * Reads R, G, B and GDAL's mask band (the alpha band, or the nodata mask, or all opaque) of a
  * raster as raw band-sequential bytes through GDAL's ENVI format, which keeps the georeference
- * in the header. Returns the bytes and their size; the caller removes the `enviFiles(raw)`.
+ * in the header. With `gray`, the one band of a grayscale raster is read as R, G and B. Returns the bytes and their
+ * size; the caller removes the `enviFiles(raw)`.
  */
 async function readRgba(
 	input: string,
 	raw: string,
+	gray: boolean,
 	extraArgs: (string | number)[] = [],
 ): Promise<{ rgba: Uint8Array; width: number; height: number }> {
-	const args = ['-q', '-of', 'ENVI', '-co', 'INTERLEAVE=BSQ', '-b', '1', '-b', '2', '-b', '3', '-b', 'mask'];
+	const colours = gray ? ['-b', '1', '-b', '1', '-b', '1'] : ['-b', '1', '-b', '2', '-b', '3'];
+	const args = ['-q', '-of', 'ENVI', '-co', 'INTERLEAVE=BSQ', ...colours, '-b', 'mask'];
 	await runCommand('gdal_translate', [...args, ...extraArgs.map(String), input, raw], { quiet: true });
 	const header = readFileSync(enviHeader(raw), 'utf-8');
 	const width = Number(header.match(/samples\s*=\s*(\d+)/)?.[1]);
@@ -357,7 +360,13 @@ export async function measureBorderFill(
 	if (count < 3 || !byte) return undefined;
 	const raw = `${tempBase}.raw`;
 	try {
-		const { rgba, width, height } = await readRgba(input, raw, ['-outsize', SAMPLE_SIZE, SAMPLE_SIZE, '-r', 'nearest']);
+		const { rgba, width, height } = await readRgba(input, raw, false, [
+			'-outsize',
+			SAMPLE_SIZE,
+			SAMPLE_SIZE,
+			'-r',
+			'nearest',
+		]);
 		if (options?.nodata) applyNodata(rgba, width, height, options.nodata);
 		const fillOptions = options?.fill ?? BORDER_FILL_OPTIONS;
 		const share = (found: Uint8Array) => found.reduce((sum, v) => sum + v, 0) / (width * height);
@@ -413,8 +422,11 @@ const OUTPUT_CO = [...TIFF_CO, '-co', 'ALPHA=YES'];
  */
 const READ_ENVI = ['-if', 'ENVI'];
 
+/** The bands of every masked raster, also of a grayscale one, whose band GDAL would otherwise leave undefined. */
+const RGBA_INTERP = ['-colorinterp', 'red,green,blue,alpha'];
+
 /**
- * Applies `maskFill` to an RGB or RGBA raster and writes the result as a tiled RGBA GeoTIFF.
+ * Applies `maskFill` to an RGB, RGBA or grayscale raster and writes the result as a tiled RGBA GeoTIFF.
  * The raster goes through GDAL's ENVI format (raw bytes plus a header with the georeference),
  * so nothing is compressed lossily on the way.
  *
@@ -460,16 +472,12 @@ export async function maskFillFileInThread(
 			const raw = `${output}.raw`;
 			const masked = `${output}.masked.raw`;
 			temp.push(...enviFiles(raw), ...enviFiles(masked));
-			const { rgba, width, height } = await readRgba(input, raw);
+			const { rgba, width, height } = await readRgba(input, raw, info.count === 1);
 			maskFill(rgba, width, height, options);
 			writeRgba(rgba, raw, masked);
-			await runCommand(
-				'gdal_translate',
-				['-q', ...READ_ENVI, ...OUTPUT_CO, '-colorinterp_4', 'alpha', masked, output],
-				{
-					quiet: true,
-				},
-			);
+			await runCommand('gdal_translate', ['-q', ...READ_ENVI, ...OUTPUT_CO, ...RGBA_INTERP, masked, output], {
+				quiet: true,
+			});
 			return;
 		}
 		let source = input;
@@ -488,10 +496,11 @@ export async function maskFillFileInThread(
 async function maskInBlocks(
 	input: string,
 	output: string,
-	{ width, height }: RasterInfo,
+	{ width, height, count }: RasterInfo,
 	options: FillMaskFileOptions,
 	temp: string[],
 ): Promise<void> {
+	const gray = count === 1;
 	const blockSize = options.blockSize ?? BLOCK_SIZE;
 	const tolerance = options.tolerance ?? 15;
 
@@ -501,7 +510,7 @@ async function maskInBlocks(
 	const coarseHeight = Math.ceil(height / factor);
 	const coarseRaw = `${output}.coarse.raw`;
 	temp.push(...enviFiles(coarseRaw));
-	const coarse = await readRgba(input, coarseRaw, ['-outsize', coarseWidth, coarseHeight, '-r', 'nearest']);
+	const coarse = await readRgba(input, coarseRaw, gray, ['-outsize', coarseWidth, coarseHeight, '-r', 'nearest']);
 	if (options.nodata) applyNodata(coarse.rgba, coarseWidth, coarseHeight, options.nodata);
 	const fills = options.fills ?? ['white', 'black'];
 	const coarseFills = fills.map((fill) =>
@@ -523,7 +532,11 @@ async function maskInBlocks(
 			const y0 = Math.max(0, by - BLOCK_MARGIN);
 			const x1 = Math.min(width, bx + blockSize + BLOCK_MARGIN);
 			const y1 = Math.min(height, by + blockSize + BLOCK_MARGIN);
-			const { rgba, width: bw, height: bh } = await readRgba(input, blockRaw, ['-srcwin', x0, y0, x1 - x0, y1 - y0]);
+			const {
+				rgba,
+				width: bw,
+				height: bh,
+			} = await readRgba(input, blockRaw, gray, ['-srcwin', x0, y0, x1 - x0, y1 - y0]);
 			if (options.nodata) applyNodata(rgba, bw, bh, options.nodata);
 			const fill = new Uint8Array(bw * bh);
 			fills.forEach((colour, f) => {
@@ -539,7 +552,7 @@ async function maskInBlocks(
 			const blockTif = `${output}.block${blockTifs.length}.tif`;
 			temp.push(blockTif);
 			const srcwin = [bx - x0, by - y0, Math.min(blockSize, width - bx), Math.min(blockSize, height - by)];
-			const co = [...TIFF_CO, '-colorinterp_4', 'alpha'];
+			const co = [...TIFF_CO, ...RGBA_INTERP];
 			const args = ['-q', ...READ_ENVI, '-srcwin', ...srcwin.map(String), ...co, maskedRaw, blockTif];
 			await runCommand('gdal_translate', args, {
 				quiet: true,
@@ -552,7 +565,7 @@ async function maskInBlocks(
 	temp.push(vrt);
 	await runCommand('gdalbuildvrt', ['-q', vrt, ...blockTifs], { quiet: true });
 	const threads = ['-co', 'NUM_THREADS=ALL_CPUS'];
-	await runCommand('gdal_translate', ['-q', ...OUTPUT_CO, ...threads, '-colorinterp_4', 'alpha', vrt, output], {
+	await runCommand('gdal_translate', ['-q', ...OUTPUT_CO, ...threads, ...RGBA_INTERP, vrt, output], {
 		quiet: true,
 	});
 }

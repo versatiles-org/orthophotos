@@ -518,7 +518,7 @@ map.on('load', () => {
 			source: 'regions',
 			paint: {
 				'line-color': '#fff',
-				'line-width': ['case', ['boolean', ['feature-state', 'selected'], false], 3, 2],
+				'line-width': 1,
 				'line-opacity': [
 					'case',
 					['boolean', ['feature-state', 'selected'], false],

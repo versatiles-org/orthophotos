@@ -35,6 +35,16 @@ it('reservedSpace is what the running builds still take', () => {
 	expect(reservedSpace([{ used: 10 }])).toBeUndefined();
 });
 
+it('reservedSpace takes the forecast of a build where there is one', () => {
+	expect(
+		reservedSpace([
+			{ estimate: 400, forecast: 20, used: 30 },
+			{ estimate: 100, used: 30 },
+			{ forecast: 5, used: 10 },
+		]),
+	).toBe(95);
+});
+
 it('reservedSpace leaves out builds whose data is on another disk', () => {
 	expect(
 		reservedSpace([

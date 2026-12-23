@@ -21,7 +21,7 @@ const MIN_FREE = 20e9;
 const MIN_ITEMS = 20;
 
 /** Margin for the forecast, see "Disk space" in `docs/building-a-release.md`. */
-const HEADROOM = 1.1;
+export const HEADROOM = 1.1;
 
 /** Both numbers of the forecast warning in one unit, precise enough to compare: `1,023.4 GB`. */
 function formatGB(bytes: number): string {

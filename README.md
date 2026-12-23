@@ -145,7 +145,7 @@ Instead of giving each server its own regions, put them into a queue that all se
 - **A server crashed.** Its region stays reserved. `work` on the same server goes on with it first; `queue retry` gives it to the others.
 - **The disk is nearly full, or a check fails.** The server stops and prints why.
 
-The disk space a region needs is estimated from its last result or its area, see `src/queue/choose.ts`. `--on` skips that check. The server's host name has to be the first part of its address in `workers`.
+The disk space a region needs is estimated from its last result or its area, see `src/queue/choose.ts`. `--on` skips that check. For a region that is running, the server reserves what it still needs: from 20 finished items on, as `./workers.sh` forecasts it from them (`src/queue/forecast.ts`), before that the estimate less what its data folder holds. The server's host name has to be the first part of its address in `workers`.
 
 The queue is in the folder `.queue` next to the region files on the storage box. Builds started with `./run.sh` or `./workers.sh run` reserve their regions there as well, so nothing is built twice.
 

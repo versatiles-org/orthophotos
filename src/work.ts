@@ -29,6 +29,7 @@ import {
 	CPU_WINDOW_MS,
 	estimateSpace,
 	findCapacityProblem,
+	forecastBuild,
 	getOwnName,
 	judgeExit,
 	judgeFailure,
@@ -123,7 +124,7 @@ async function main(): Promise<number> {
 			const dir = join(dirData, id);
 			// A data folder that is a link to a volume, made for a large region, takes no space on this disk.
 			const elsewhere = existsSync(dir) && statSync(dir).dev !== disk;
-			return { estimate: getSpace(id), used: usedBytes(dir), elsewhere };
+			return { estimate: getSpace(id), forecast: forecastBuild(dir), used: usedBytes(dir), elsewhere };
 		});
 		return { regions, reserved: reservedSpace(running) };
 	};

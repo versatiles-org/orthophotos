@@ -58,14 +58,21 @@ export function cpuUsage(from: CpuTimes, to: CpuTimes): number | undefined {
 }
 
 /**
- * Bytes that the running builds will still take on the disk of `dir_data`: what is estimated for each, less what its
- * data folder holds already. Builds whose data folder is on another disk, such as a volume it was moved to, take
- * nothing from it. `undefined` if one of them can't be estimated.
+ * Bytes that the running builds will still take on the disk of `dir_data`: the forecast from a build's finished
+ * items (`queue/forecast.ts`), or until there is one, what is estimated for the region less what its data folder
+ * holds already. Builds whose data folder is on another disk, such as a volume it was moved to, take nothing from
+ * it. `undefined` if one of them can't be estimated.
  */
-export function reservedSpace(running: { estimate?: number; used: number; elsewhere?: boolean }[]): number | undefined {
+export function reservedSpace(
+	running: { estimate?: number; forecast?: number; used: number; elsewhere?: boolean }[],
+): number | undefined {
 	let sum = 0;
-	for (const { estimate, used, elsewhere } of running) {
+	for (const { estimate, forecast, used, elsewhere } of running) {
 		if (elsewhere) continue;
+		if (forecast !== undefined) {
+			sum += forecast;
+			continue;
+		}
 		if (estimate === undefined) return undefined;
 		sum += Math.max(0, estimate - used);
 	}

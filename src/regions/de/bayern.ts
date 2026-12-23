@@ -23,6 +23,15 @@ export function parseMeta4Urls(kml: string): string[] {
 	return [...new Set(matches)];
 }
 
+/** The mirror of download1 that the Metalink files list second. It sends the same files, but about 100 times faster. */
+const MIRROR = 'https://download2.bayernwolke.de/';
+
+/** The URLs to try for a tile, the faster mirror first. */
+export function getMirrorUrls(url: string): string[] {
+	const mirror = url.replace(/^https:\/\/download1\.bayernwolke\.de\//, MIRROR);
+	return mirror === url ? [url] : [mirror, url];
+}
+
 export function parseTileUrls(meta4Xml: string): string[] {
 	const parsed = xmlParser.parse(meta4Xml);
 	const files: unknown[] = [parsed.metalink?.file ?? []].flat();
@@ -42,7 +51,7 @@ export default defineTileRegion({
 		notes: [
 			'No API, such as an ATOM feed, available.',
 			'A hacky solution is required: Parse gemeinde.kml in the hope that it is up to date and references all images.',
-			'Server is very slow: 3–10 MiB/s on a 10 Gbit/s connection (November 2026).',
+			'The Metalink files list each image on download1.bayernwolke.de and download2.bayernwolke.de. download1 is very slow: 3–10 MiB/s in November 2026, 1.5 MB/s in December 2026. download2 sends the same files at 45 MB/s (December 2026), so it is tried first.',
 			'License requires attribution.',
 			'Rather than a national mosaic, inconsistent regional mosaics with different access and formats are available instead.',
 		],
@@ -103,7 +112,14 @@ export default defineTileRegion({
 	group: ({ id }) => blockFromName(id),
 	download: async ({ url, id }, ctx) => {
 		const tifPath = ctx.tempFile(join(ctx.tempDir, `${id}.tif`));
-		const result = await downloadRaster(url, tifPath, ctx.errors, `${id}.tif`);
+		const [first, ...others] = getMirrorUrls(url);
+		let result;
+		try {
+			result = await downloadRaster(first, tifPath, ctx.errors, `${id}.tif`, { retry: { maxAttempts: 3 } });
+		} catch (error) {
+			if (others.length === 0) throw error;
+			result = await downloadRaster(others[0], tifPath, ctx.errors, `${id}.tif`);
+		}
 		if (result === 'invalid') return 'invalid';
 		return { tifPath };
 	},

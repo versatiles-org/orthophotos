@@ -35,18 +35,6 @@ export default [
 		},
 	},
 	{
-		id: 'hk',
-		metadata: {
-			status: 'planned',
-			notes: [
-				'Digital Orthophoto DOP5000 of the Lands Department, 20 cm, flown 2014–2021: 192 sheets as GeoTIFF in ZIPs, direct download: https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1637306839277_11815',
-				'The sheet index (ArcGIS REST) has the download link and the flight dates of every sheet.',
-				'The terms allow distribution, also commercially, if the Government and the CSDI Portal are named as the source: https://portal.csdi.gov.hk/csdi-webpage/doc/TNC',
-				'One sheet has about 660 MB, so all have about 126 GB. Measured 2 MB/s for one download (December 2026).',
-			],
-		},
-	},
-	{
 		id: 'ie',
 		metadata: {
 			status: 'blocked',

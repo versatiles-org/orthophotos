@@ -71,7 +71,7 @@ export default defineTileRegion<MtItem, MtDownload>({
 		entries: ['result'],
 		license: {
 			name: 'No limitations',
-			url: 'https://inspire-geoportal.ec.europa.eu/srv/eng/catalog.search#/metadata/bb75c532-6846-4a74-8ef6-d097228dc6a4',
+			url: 'https://portal.data.gov.mt/dataset/orthoimagery-2018',
 			requiresAttribution: false,
 		},
 		creator: {

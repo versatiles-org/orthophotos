@@ -60,6 +60,18 @@ describe('startRunReport', () => {
 		expect(readdirSync(dir).sort()).toEqual(files.sort());
 	});
 
+	it('forgets the failures of a region once it is built again', () => {
+		const dir = join(dirData, STATUS_DIR);
+		mkdirSync(dir);
+		const failed = (region: string) => JSON.stringify({ state: 'failed', updatedAt: Date.now(), region });
+		writeFileSync(join(dir, '4194305.json'), failed('it/bolzano_bozen'));
+		writeFileSync(join(dir, '4194306.json'), failed('hr'));
+		const report = startRunReport(dirData);
+		expect(readdirSync(dir)).toHaveLength(3);
+		report.startRegion('it/bolzano_bozen', 0);
+		expect(readdirSync(dir).sort()).toEqual([`${process.pid}.json`, '4194306.json'].sort());
+	});
+
 	it('keeps failed and crashed builds for a day', () => {
 		const now = Date.now();
 		const status = (state: string, age: number) => JSON.stringify({ state, updatedAt: now - age });

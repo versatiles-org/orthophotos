@@ -26,6 +26,15 @@ export function isRecentProblem(json: string, now: number): boolean {
 	}
 }
 
+/** The region of a status file, or `undefined` if it has none or can't be read. */
+function regionOf(json: string): string | undefined {
+	try {
+		return (JSON.parse(json) as Partial<RunStatus>).region;
+	} catch {
+		return undefined;
+	}
+}
+
 /** Progress is saved at most this often. */
 const SAVE_INTERVAL_MS = 10_000;
 
@@ -72,7 +81,8 @@ function isAlive(pid: number): boolean {
 
 /**
  * Starts reporting this process. Removes the status files of earlier runs that have ended, so the
- * result of the last run stays visible until the next one starts; failed and crashed ones stay a day.
+ * result of the last run stays visible until the next one starts; failed and crashed ones stay a day, or until their
+ * region is built again.
  */
 export function startRunReport(dirData: string): RunReporter {
 	const dir = join(dirData, STATUS_DIR);
@@ -98,15 +108,19 @@ export function startRunReport(dirData: string): RunReporter {
 		});
 	};
 
-	attempt(() => {
-		mkdirSync(dir, { recursive: true });
-		for (const file of readdirSync(dir)) {
-			const pid = Number(/^(\d+)\.json(\.tmp)?$/.exec(file)?.[1]);
-			if (!pid || isAlive(pid)) continue;
-			const path = join(dir, file);
-			if (file.endsWith('.tmp') || !isRecentProblem(readFileSync(path, 'utf-8'), Date.now())) safeRm(path);
-		}
-	});
+	/** Removes the files of ended processes, except those for which `keep` says yes. */
+	const removeEnded = (keep: (json: string) => boolean): void =>
+		attempt(() => {
+			for (const file of readdirSync(dir)) {
+				const pid = Number(/^(\d+)\.json(\.tmp)?$/.exec(file)?.[1]);
+				if (!pid || isAlive(pid)) continue;
+				const path = join(dir, file);
+				if (file.endsWith('.tmp') || !keep(readFileSync(path, 'utf-8'))) safeRm(path);
+			}
+		});
+
+	attempt(() => mkdirSync(dir, { recursive: true }));
+	removeEnded((json) => isRecentProblem(json, Date.now()));
 	save();
 
 	setProgressListener(({ done, total, secondsLeft }) => {
@@ -141,6 +155,8 @@ export function startRunReport(dirData: string): RunReporter {
 
 	return {
 		startRegion(region, waiting) {
+			// This run replaces the result of ended runs of the region: a failure of theirs is no longer news.
+			removeEnded((json) => regionOf(json) !== region);
 			Object.assign(status, { region, waiting });
 			startTask(undefined);
 		},

@@ -64,6 +64,7 @@ export default defineTileRegion({
 			'Server is slow.',
 			'National license instead of an international standard.',
 			'Rather than a national mosaic, inconsistent regional mosaics with different access and formats are available instead.',
+			'The fill check finds white at 50.468° N, 9.603° E: the potash tailings heap of Neuhof-Ellers, which is imagery.',
 		],
 		entries: ['result'],
 		license: {
@@ -78,7 +79,7 @@ export default defineTileRegion({
 		date: '2024',
 		resolution: 20,
 		checked: '2026-11-12',
-		releaseDate: '2026-03-21',
+		releaseDate: '2026-12-23',
 		// 20 cm source pixels: zoom 18 (0.18–0.20 m on the ground in Germany) shows their full detail.
 		maxZoom: 18,
 	},

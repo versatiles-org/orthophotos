@@ -440,6 +440,8 @@ code {
 	min-height: var(--min-height);
 	border-radius: 4px;
 	overflow: hidden;
+	/* The sea of the basemap, for the space beside the world. */
+	background: #191b1d;
 
 	.maplibregl-ctrl-attrib {
 		margin: 4px;

@@ -483,12 +483,38 @@ divider.addEventListener('keydown', (e) => {
 
 // --- Map ---
 
+/** The whole world, except Antarctica. */
+const WORLD = [-180, -50, 180, 72.5];
+
+/**
+ * Keeps the map within the world: it can be zoomed out until all of `WORLD` is visible, and not be dragged
+ * past the edges. MapLibre's own limits without world copies would always fill the width of the map, so that
+ * a wide map never shows the whole world.
+ */
+function constrainMap(center, zoom) {
+	const { clientWidth: width, clientHeight: height } = mapEl;
+	if (!width || !height) return { center, zoom };
+	const toMercator = (lngLat) => maplibregl.MercatorCoordinate.fromLngLat(lngLat);
+	const worldHeight = toMercator([0, WORLD[1]]).y - toMercator([0, WORLD[3]]).y;
+	// The world is 512 pixels wide at zoom 0.
+	zoom = Math.min(Math.max(zoom, Math.log2(Math.min(width, height / worldHeight) / 512)), 22);
+	const size = 512 * 2 ** zoom;
+	// In the middle if the world is smaller than the map, otherwise without a gap at the edges.
+	const clamp = (value, length) => {
+		const half = length / size / 2;
+		return half >= 0.5 ? 0.5 : Math.min(Math.max(value, half), 1 - half);
+	};
+	const { x, y } = toMercator(center);
+	return { center: new maplibregl.MercatorCoordinate(clamp(x, width), clamp(y, height)).toLngLat(), zoom };
+}
+
 const map = new maplibregl.Map({
 	container: 'map',
 	style: 'style.json',
-	// The lower 48 US states in the west, Florida and Gran Canaria in the south, Iceland in the north.
-	bounds: [-125, 24.5, 41, 67],
-	fitBoundsOptions: { padding: 10 },
+	bounds: WORLD,
+	minZoom: -2,
+	renderWorldCopies: false,
+	transformConstrain: constrainMap,
 	attributionControl: { compact: true },
 	// The page itself doesn't scroll (see index.css), so the map can take the wheel and one-finger drags.
 });
@@ -585,7 +611,6 @@ function zoomTo(id, { always = false } = {}) {
 	const { clientWidth: width, clientHeight: height } = map.getContainer();
 	const nw = maplibregl.MercatorCoordinate.fromLngLat([w, n]);
 	const se = maplibregl.MercatorCoordinate.fromLngLat([e, s]);
-	// The world is 512 pixels wide at zoom 0.
 	const fillAtZoom0 = 512 * Math.max((se.x - nw.x) / width, (se.y - nw.y) / height);
 	const minZoom = Math.min(Math.log2(MIN_FILL / fillAtZoom0), MAX_ZOOM);
 	const maxZoom = Math.log2(MAX_FILL / fillAtZoom0);

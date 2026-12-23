@@ -28,7 +28,8 @@ export type KnownRegion = Feature<Polygon | MultiPolygon, { id: string; name: st
  * (e.g. `uk` post-Brexit) fall back to a slimmed Natural Earth 1:10m countries
  * dataset — country-level only, ISO codes mapped to NUTS conventions (GB→uk, GR→el).
  * The US states (`us/new_york`) come from Natural Earth's 1:50m states and provinces.
- * The regions of New Zealand (`nz/waikato`) come from its 1:10m states and provinces.
+ * The regions of New Zealand (`nz/waikato`) and Japan (`jp/hokkaido`) come from its 1:10m
+ * states and provinces.
  *
  * @param folder - Path to the folder containing the region data files
  * @returns Array of known regions with normalized IDs and geometry
@@ -60,6 +61,10 @@ export function loadKnownRegions(folder: string): KnownRegion[] {
 	// regions with `iso_a2` "NZ", without the outlying islands. "District" and "City" are cut off the names, and
 	// "Manawatu-Wanganui" is spelled Manawatū-Whanganui: id = "nz/manawatu_whanganui".
 	regions.push(...loadRegionFile(resolve(folder, 'nz-regions.geojson.gz')));
+
+	// Source: the same file. The 47 prefectures of `iso_a2` "JP", merged by `region` with ogr2ogr (`ST_Union`), with
+	// Saga and Nagasaki, which have none, in Kyūshū. Okinawa is a region of its own: id = "jp/okinawa".
+	regions.push(...loadRegionFile(resolve(folder, 'jp-regions.geojson.gz')));
 
 	return regions;
 }

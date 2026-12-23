@@ -81,19 +81,6 @@ export default [
 		},
 	},
 	{
-		id: 'jp',
-		metadata: {
-			status: 'planned',
-			notes: [
-				'Seamless aerial photo (全国最新写真) of the Geospatial Information Authority of Japan (GSI), only as XYZ tiles (JPEG, 256 px) up to zoom 18: https://maps.gsi.go.jp/development/ichiran.html#seamlessphoto',
-				'Zoom 18 has 28.2 million tiles with 426 GB. They match our zoom 17, so they need no reprojection. The list of all tiles with dates and checksums: https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/mokuroku.csv.gz',
-				'Public Data License 1.0 with attribution. Unlike the maps of GSI, the photos need no application: https://www.gsi.go.jp/LAW/2930-qa.html (Q1-19)',
-				'Mixes sources and years, with some satellite images. Tiles with GRUS images need the additional credit © Axelspace.',
-				'Measured 66 tiles per second with 24 parallel requests, so about 5 days for zoom 18 (December 2026).',
-			],
-		},
-	},
-	{
 		id: 'mk',
 		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
 	},

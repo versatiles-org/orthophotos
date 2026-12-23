@@ -2,17 +2,19 @@ import { describe, expect, test } from 'vitest';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getAreaKm2, loadKnownRegions, reducePrecision } from './geojson.ts';
+import { JP_REGIONS } from '../regions/jp/index.ts';
 import { NZ_REGIONS } from '../regions/nz/regions.ts';
 import { US_STATES } from '../regions/us/states.ts';
 import type { Feature, FeatureCollection, Geometry, MultiPolygon, Point, Polygon } from 'geojson';
 
 const DATA_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../data');
 
-test('loadKnownRegions - has an outline for every US state and region of New Zealand in the code', () => {
+test('loadKnownRegions - has an outline for every US state and region of New Zealand and Japan in the code', () => {
 	const ids = new Set(loadKnownRegions(DATA_DIR).map((r) => r.properties.id));
-	expect([...US_STATES, ...NZ_REGIONS].map((s) => s.name).filter((id) => !ids.has(id))).toEqual([]);
+	expect([...US_STATES, ...NZ_REGIONS, ...JP_REGIONS].map((s) => s.name).filter((id) => !ids.has(id))).toEqual([]);
 	expect(ids.has('us')).toBe(true);
 	expect(ids.has('nz')).toBe(true);
+	expect(ids.has('jp')).toBe(true);
 });
 
 test('reducePrecision - rounds Point coordinates to 6 decimals', () => {

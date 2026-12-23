@@ -28,6 +28,7 @@ export type KnownRegion = Feature<Polygon | MultiPolygon, { id: string; name: st
  * (e.g. `uk` post-Brexit) fall back to a slimmed Natural Earth 1:10m countries
  * dataset — country-level only, ISO codes mapped to NUTS conventions (GB→uk, GR→el).
  * The US states (`us/new_york`) come from Natural Earth's 1:50m states and provinces.
+ * The regions of New Zealand (`nz/waikato`) come from its 1:10m states and provinces.
  *
  * @param folder - Path to the folder containing the region data files
  * @returns Array of known regions with normalized IDs and geometry
@@ -54,6 +55,11 @@ export function loadKnownRegions(folder: string): KnownRegion[] {
 	// as "_", fullname = "United States of America - " + `name`. Round coordinates to 4 decimals
 	// (about 10 m, plenty for the status map) and gzip with `level: 9`.
 	regions.push(...loadRegionFile(resolve(folder, 'us-states.geojson.gz')));
+
+	// Source: the same tag, geojson/ne_10m_admin_1_states_provinces.geojson. Built like the US states from the 16
+	// regions with `iso_a2` "NZ", without the outlying islands. "District" and "City" are cut off the names, and
+	// "Manawatu-Wanganui" is spelled Manawatū-Whanganui: id = "nz/manawatu_whanganui".
+	regions.push(...loadRegionFile(resolve(folder, 'nz-regions.geojson.gz')));
 
 	return regions;
 }

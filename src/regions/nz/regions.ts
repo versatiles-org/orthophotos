@@ -1,0 +1,25 @@
+/**
+ * The regions of New Zealand, with the images selected from LINZ's catalogue on 2026-12-23. `date` and `resolution`
+ * are those of the surveys with at least 2 % of the region's images by area. `minFiles` is 98 % of the files counted.
+ */
+
+import type { NzRegion } from './scraper.ts';
+
+export const NZ_REGIONS: NzRegion[] = [
+	{ name: 'nz/auckland', date: '2010-2024', resolution: 7.5, minFiles: 6901 }, // 7042 files
+	{ name: 'nz/bay_of_plenty', date: '2023-2026', resolution: 20, minFiles: 9247 }, // 9436 files
+	{ name: 'nz/canterbury', date: '2013-2025', resolution: 20, minFiles: 5754 }, // 5872 files
+	{ name: 'nz/gisborne', date: '2023-2025', resolution: 10, minFiles: 23017 }, // 23487 files
+	{ name: 'nz/hawkes_bay', date: '2023-2026', resolution: 20, minFiles: 2004 }, // 2045 files
+	{ name: 'nz/manawatu_whanganui', date: '2021-2026', resolution: 20, minFiles: 2618 }, // 2672 files
+	{ name: 'nz/marlborough', date: '2016-2025', resolution: 25, minFiles: 8015 }, // 8179 files
+	{ name: 'nz/nelson', date: '2026', resolution: 20, minFiles: 55 }, // 57 files
+	{ name: 'nz/northland', date: '2014-2024', resolution: 30, minFiles: 2096 }, // 2139 files
+	{ name: 'nz/otago', date: '2017-2025', resolution: 20, minFiles: 3899 }, // 3979 files
+	{ name: 'nz/southland', date: '2005-2023', resolution: 25, minFiles: 2660 }, // 2715 files
+	{ name: 'nz/taranaki', date: '2021-2022', resolution: 25, minFiles: 909 }, // 928 files
+	{ name: 'nz/tasman', date: '2020-2025', resolution: 25, minFiles: 1216 }, // 1241 files
+	{ name: 'nz/waikato', date: '2021-2024', resolution: 20, minFiles: 4242 }, // 4329 files
+	{ name: 'nz/wellington', date: '2025', resolution: 20, minFiles: 1043 }, // 1065 files
+	{ name: 'nz/west_coast', date: '2015-2026', resolution: 20, minFiles: 2732 }, // 2788 files
+];

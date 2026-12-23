@@ -203,6 +203,28 @@ export function transverseMercatorToLonLat(
 	return [lon0 + (lon * 180) / Math.PI, (lat * 180) / Math.PI];
 }
 
+/** The inverse of `transverseMercatorToLonLat`: easting and northing in metres of a longitude and latitude. */
+export function lonLatToTransverseMercator(projection: TransverseMercator, [lon, lat]: Position): [number, number] {
+	const { lon0, k0, falseEasting, falseNorthing } = projection;
+	const n = 1 / (2 * 298.257222101 - 1);
+	const radius = (6378137 / (1 + n)) * (1 + n ** 2 / 4);
+	const e = (2 * Math.sqrt(n)) / (1 + n);
+	const sinLat = Math.sin((lat * Math.PI) / 180);
+	const t = Math.sinh(Math.atanh(sinLat) - e * Math.atanh(e * sinLat));
+	const lambda = ((lon - lon0) * Math.PI) / 180;
+	const xi = Math.atan2(t, Math.cos(lambda));
+	const eta = Math.atanh(Math.sin(lambda) / Math.sqrt(1 + t ** 2));
+	const alpha = [n / 2 - (2 / 3) * n ** 2, (13 / 48) * n ** 2];
+	let x = eta;
+	let y = xi;
+	for (const [i, a] of alpha.entries()) {
+		const k = 2 * (i + 1);
+		x += a * Math.cos(k * xi) * Math.sinh(k * eta);
+		y += a * Math.sin(k * xi) * Math.cosh(k * eta);
+	}
+	return [falseEasting + k0 * radius * x, falseNorthing + k0 * radius * y];
+}
+
 /** Longitude and latitude of a point in a northern UTM zone, in metres. Accurate to a metre inside the zone. */
 export function utmToLonLat(zone: number, easting: number, northing: number): Position {
 	return transverseMercatorToLonLat(utmZone(zone), easting, northing);

@@ -32,6 +32,7 @@ import lv from './lv.ts';
 import me from './me.ts';
 import mt from './mt.ts';
 import nl from './nl.ts';
+import nz from './nz/index.ts';
 import pl from './pl/index.ts';
 import pt from './pt.ts';
 import ro from './ro.ts';
@@ -67,6 +68,7 @@ const pipelines: RegionPipeline[] = [
 	me,
 	mt,
 	nl,
+	...nz,
 	...pl,
 	pt,
 	ro,

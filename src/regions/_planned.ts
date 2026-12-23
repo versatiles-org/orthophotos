@@ -102,18 +102,6 @@ export default [
 		metadata: { status: 'blocked', notes: ['Access restricted'] },
 	},
 	{
-		id: 'nz',
-		metadata: {
-			status: 'planned',
-			notes: [
-				'Aerial imagery of Toitū Te Whenua Land Information New Zealand (LINZ) as cloud-optimised GeoTIFFs in a public S3 bucket with a STAC catalogue: https://nz-imagery.s3-ap-southeast-2.amazonaws.com/catalog.json',
-				'One collection per survey, most at 20–30 cm (rural) or 5–10 cm (urban). CC BY 4.0, with the licensors named in each collection.',
-				'The surveys from 2013 on at 15–50 cm cover 93 % of the land. With those of 2005–2011 at 75 cm, which add most of Fiordland, it is 98 % (measured on a 500 m grid, December 2026).',
-				'Surveys overlap, so the newest must be drawn on top. The order that LINZ uses: https://github.com/linz/basemaps-config/blob/master/config/tileset/aerial.json',
-			],
-		},
-	},
-	{
 		id: 'rs',
 		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
 	},

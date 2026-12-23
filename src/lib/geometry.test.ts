@@ -3,6 +3,7 @@ import {
 	bboxIntersectsPolygon,
 	filterBlocksByPolygon,
 	findClosestArea,
+	lonLatToTransverseMercator,
 	lonTo3857,
 	latTo3857,
 	pointInPolygon,
@@ -211,5 +212,21 @@ test('transverseMercatorToLonLat - matches gdaltransform for EPSG:3794', () => {
 		const point = transverseMercatorToLonLat(d96tm, x, y);
 		expect(point[0]).toBeCloseTo(lon, 5);
 		expect(point[1]).toBeCloseTo(lat, 5);
+	}
+});
+
+test('lonLatToTransverseMercator - matches gdaltransform for EPSG:2193, and is the inverse', () => {
+	const nztm = { lon0: 173, k0: 0.9996, falseEasting: 1600000, falseNorthing: 10000000 };
+	for (const [lon, lat, x, y] of [
+		[174.7633, -36.8485, 1757209.253, 5920482.809],
+		[167, -46.5, 1139652.881, 4832881.075],
+		[178.5, -37.7, 2085034.731, 5813208.537],
+	]) {
+		const point = lonLatToTransverseMercator(nztm, [lon, lat]);
+		expect(Math.abs(point[0] - x)).toBeLessThan(0.1);
+		expect(Math.abs(point[1] - y)).toBeLessThan(0.1);
+		const back = transverseMercatorToLonLat(nztm, ...point);
+		expect(back[0]).toBeCloseTo(lon, 5);
+		expect(back[1]).toBeCloseTo(lat, 5);
 	}
 });

@@ -65,6 +65,7 @@ export {
 	filterBlocksByPolygon,
 	findClosestArea,
 	lonLatTo3857,
+	lonLatToTransverseMercator,
 	lonTo3857,
 	latTo3857,
 	pointInPolygon,

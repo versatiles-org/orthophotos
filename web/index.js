@@ -445,11 +445,13 @@ function renderMapInfo() {
 	const more = [];
 	if (p?.part) more.push(`part of ${escapeHtml(row.name)}`);
 	if (notes) more.push(`${notes} note${notes === 1 ? '' : 's'}`);
-	el.innerHTML =
-		statusHtml(status, statusColor) +
-		`<b class="name">${escapeHtml(name)}</b>` +
-		`<code class="muted">${escapeHtml(p?.part ?? row.id)}</code>` +
-		`<span class="more muted">${more.join(' &middot; ')}</span>`;
+	// The spaces keep the items apart when copied, or without the gaps from index.css.
+	el.innerHTML = [
+		statusHtml(status, statusColor),
+		`<b class="name">${escapeHtml(name)}</b>`,
+		`<code class="muted">${escapeHtml(p?.part ?? row.id)}</code>`,
+		...more.map((text) => `<span class="more muted">&middot; ${text}</span>`),
+	].join(' ');
 }
 
 function highlight(id) {

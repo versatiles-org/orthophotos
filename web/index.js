@@ -154,6 +154,8 @@ const state = {
 	filters: Object.fromEntries(COLUMNS.map((c) => [c.key, ''])),
 	/** ID of a row, or of a part of a row. */
 	selected: null,
+	/** The same for the region under the mouse, on the map or in the table. */
+	hovered: null,
 	extraColumns: loadSetting(EXTRA_COLUMNS_KEY) === 'true',
 };
 
@@ -319,6 +321,15 @@ function render() {
 		th.setAttribute('aria-sort', sorted ? (state.sortDir > 0 ? 'ascending' : 'descending') : 'none');
 		th.querySelector('.arrow').textContent = sorted ? (state.sortDir > 0 ? ' ▲' : ' ▼') : '';
 	}
+	markHoveredRow();
+}
+
+/** Marks the row of the hovered region, or the row it is a part of while that one is closed. */
+function markHoveredRow() {
+	for (const tr of tbody.querySelectorAll('tr.hovered')) tr.classList.remove('hovered');
+	if (state.hovered === null) return;
+	const find = (id) => tbody.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
+	(find(state.hovered) ?? find(rowOf(state.hovered).id))?.classList.add('hovered');
 }
 
 container.querySelector('tr.labels').addEventListener('click', (e) => {
@@ -496,15 +507,13 @@ for (const f of regionFeatures.features) {
 }
 let highlighted = [];
 let mapReady = false;
-/** The map feature under the mouse. */
-let hovered = null;
 
 /** The ID of the part or the row that a map feature outlines. */
 const regionId = (feature) => feature.properties.part ?? feature.properties.id;
 
 /** Fills the line above the map: the hovered region, otherwise the selected one, otherwise a hint. */
 function renderMapInfo() {
-	const id = hovered ? regionId(hovered) : state.selected;
+	const id = state.hovered ?? state.selected;
 	const row = rowOf(id);
 	const el = document.getElementById('map-info');
 	if (!row) {
@@ -525,6 +534,31 @@ function renderMapInfo() {
 		...more.map((text) => `<span class="more muted">&middot; ${text}</span>`),
 	].join(' ');
 }
+
+// After a tap, browsers simulate mouse events, but nothing would end that hover.
+let touched = false;
+for (const type of ['pointerdown', 'pointermove']) {
+	window.addEventListener(type, (e) => (touched = e.pointerType === 'touch'), { capture: true });
+}
+
+/** Marks a row or a part of one as hovered, or none with `null`: on the map, in the table and in the line above the map. */
+function hover(id) {
+	if (touched) id = null;
+	if (id === state.hovered) return;
+	setHoverState(false);
+	state.hovered = id;
+	setHoverState(true);
+	markHoveredRow();
+	renderMapInfo();
+}
+
+function setHoverState(hover) {
+	if (!mapReady) return;
+	for (const fid of featureIds.get(state.hovered) ?? []) map.setFeatureState({ source: 'regions', id: fid }, { hover });
+}
+
+tbody.addEventListener('mouseover', (e) => hover(e.target.closest('tr.part, tr.row')?.dataset.id ?? null));
+tbody.addEventListener('mouseleave', () => hover(null));
 
 function highlight(id) {
 	if (!mapReady) return;
@@ -590,6 +624,19 @@ map.on('load', () => {
 		},
 		beforeId,
 	);
+	// Brightens the hovered region, which the outline alone can't show inside a selected country.
+	map.addLayer(
+		{
+			id: 'regions-hover',
+			type: 'fill',
+			source: 'regions',
+			paint: {
+				'fill-color': '#fff',
+				'fill-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 0.2, 0],
+			},
+		},
+		beforeId,
+	);
 	map.addLayer(
 		{
 			id: 'regions-line',
@@ -629,25 +676,14 @@ map.on('load', () => {
 	highlight(state.selected);
 	if (state.selected) zoomTo(state.selected);
 
-	function hover(feature) {
-		if (feature?.id === hovered?.id) return;
-		if (hovered) map.setFeatureState({ source: 'regions', id: hovered.id }, { hover: false });
-		hovered = feature;
-		if (hovered) map.setFeatureState({ source: 'regions', id: hovered.id }, { hover: true });
-		map.getCanvas().style.cursor = hovered ? 'pointer' : '';
-		renderMapInfo();
-	}
-
-	// After a tap, browsers simulate mouse events, but nothing would end that hover.
-	let touched = false;
-	for (const type of ['pointerdown', 'pointermove']) {
-		window.addEventListener(type, (e) => (touched = e.pointerType === 'touch'), { capture: true });
-	}
-
 	map.on('mousemove', 'regions-fill', (e) => {
-		if (!touched && e.features.length) hover(e.features[0]);
+		if (e.features.length) hover(regionId(e.features[0]));
+		map.getCanvas().style.cursor = 'pointer';
 	});
-	map.on('mouseleave', 'regions-fill', () => hover(null));
+	map.on('mouseleave', 'regions-fill', () => {
+		hover(null);
+		map.getCanvas().style.cursor = '';
+	});
 
 	map.on('click', 'regions-fill', (e) => {
 		if (!e.features.length) return;

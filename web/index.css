@@ -239,8 +239,9 @@ code {
 	tr.row {
 		cursor: pointer;
 
-		&:hover {
-			background: #161b22;
+		&:hover,
+		&.hovered {
+			background: #21262d;
 		}
 
 		&:focus-visible {
@@ -343,7 +344,8 @@ code {
 			tr.part {
 				cursor: pointer;
 
-				&:hover {
+				&:hover,
+				&.hovered {
 					background: #262e3d;
 				}
 

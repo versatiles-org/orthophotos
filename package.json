@@ -18,6 +18,7 @@
 		"publish:hashes": "node --env-file=config.env --import tsx/esm src/publish-hashes.ts",
 		"publish:world": "node --env-file=config.env --import tsx/esm src/publish-world.ts",
 		"status:build": "node --env-file=config.env --import tsx/esm src/status-build.ts",
+		"status:dev": "tsx watch --env-file=config.env src/status-dev.ts",
 		"status:fetch": "node --env-file=config.env --import tsx/esm src/status-fetch.ts",
 		"test": "vitest run",
 		"test:coverage": "vitest run --coverage",

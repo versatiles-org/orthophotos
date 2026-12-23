@@ -24,6 +24,7 @@ npm run status:fetch              # Probe new remote region files into data/regi
 ./workers.sh setup <worker>       # Configure a build server: config.env (adds settings it lacks) and access to the storage box, see docs/build-servers.md
 ./workers.sh                      # Show what the build servers in config.env are doing (read-only, via SSH)
 npm run status:build              # Scan regions, validate status, export JSON
+npm run status:dev                # Build the status page, serve it at localhost:8081, rebuild and reload on changes
 npm run build:country-masks       # Build data/masks/ from OSM country borders, see docs/country-masks.md
 npm run build:quality-zones -- <osm.versatiles>  # Build the settlement-proximity PNG, see docs/quality-zones.md
 ./run.sh satellite/sentinel2 1-2          # Build the satellite base layer (task 3 deletes all tiles), see docs/satellite.md

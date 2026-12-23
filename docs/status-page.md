@@ -10,6 +10,10 @@ If the storage box can't be reached, the page keeps the last published listing, 
 
 The listing in the repository, `data/region-stats.json`, isn't needed for the page any more. `./workers.sh` uses its file sizes to forecast the disk space, so update it with `npm run status:fetch` and commit it after a release.
 
+## Working on the page
+
+`npm run status:dev` builds the page into `web/` and serves it at http://localhost:8081/ (another port with `PORT=…`). When a source file of the page changes, it builds the page again, and the browser reloads; a change to `web/index.css` or `web/index.js` only reloads it. It uses the listing in `data/region-stats.json`, so recent uploads only show after `npm run status:fetch`, which changes that committed file.
+
 ## Access to the storage box
 
 The workflow uses a sub-account of the storage box that can only read the orthophoto folder. Without the three secrets below, for example in a fork, it builds the page with the listing in the repository.

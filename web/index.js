@@ -470,7 +470,12 @@ map.on('load', () => {
 			id: 'regions-line',
 			type: 'line',
 			source: 'regions',
-			paint: { 'line-color': '#0d1117', 'line-width': 0.5 },
+			paint: {
+				'line-color': '#0d1117',
+				'line-width': 0.5,
+				// Lines can't get thinner than about a pixel, so they fade out when zooming out.
+				'line-opacity': ['interpolate', ['linear'], ['zoom'], 2, 0.35, 5, 0.5, 8, 0.8],
+			},
 		},
 		beforeId,
 	);

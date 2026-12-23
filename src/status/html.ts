@@ -16,13 +16,18 @@ const STATUS_LABELS: Record<DisplayStatus, string> = {
 	blocked: 'Blocked',
 };
 
+/**
+ * From purple over blue and green to yellow, the further along a region is; `blocked` stands apart. Any two
+ * can touch on the map, so all pairs were checked to differ enough, also with red-green colour blindness
+ * (OKLab ΔE of at least 8).
+ */
 const STATUS_COLORS: Record<DisplayStatus, string> = {
-	released: '#14b83d', // hsl(135, 80%, 40%)
-	built: '#12a189', // hsl(170, 80%, 35%)
-	outdated: '#7d8f24', // hsl( 70, 60%, 35%)
-	scraping: '#1481b8', // hsl(200, 80%, 40%)
-	planned: '#5c6670', // hsl(210, 10%, 40%)
-	blocked: '#b86614', // hsl( 30, 80%, 40%)
+	released: '#fde153', // Yellow
+	built: '#6bcd43', // Light green
+	outdated: '#019c86', // Teal
+	scraping: '#139dff', // Blue
+	planned: '#9b65c0', // Purple
+	blocked: '#db5f40', // Red-orange
 };
 
 /** A region file on the storage box: `date` is its upload date, `null` in listings without dates. */

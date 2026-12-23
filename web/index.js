@@ -618,21 +618,21 @@ map.on('load', () => {
 			type: 'fill',
 			source: 'regions',
 			paint: {
-				'fill-color': ['get', 'statusColor'],
-				'fill-opacity': ['case', ['boolean', ['feature-state', 'selected'], false], 0.9, 0.7],
-			},
-		},
-		beforeId,
-	);
-	// Brightens the hovered region, which the outline alone can't show inside a selected country.
-	map.addLayer(
-		{
-			id: 'regions-hover',
-			type: 'fill',
-			source: 'regions',
-			paint: {
-				'fill-color': '#fff',
-				'fill-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 0.2, 0],
+				// Opaque, so that overlapping regions don't mix their colours. Hovering and selecting only
+				// lighten the colour of the status: 0 is the colour itself, 1 is white.
+				'fill-color': [
+					'interpolate',
+					['linear'],
+					[
+						'+',
+						['case', ['boolean', ['feature-state', 'selected'], false], 0.35, 0],
+						['case', ['boolean', ['feature-state', 'hover'], false], 0.2, 0],
+					],
+					0,
+					['to-color', ['get', 'statusColor']],
+					1,
+					'#fff',
+				],
 			},
 		},
 		beforeId,

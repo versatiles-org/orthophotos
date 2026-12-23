@@ -34,7 +34,7 @@ export default defineTileRegion<BeItem, { srcPath: string }>({
 		},
 		creator: {
 			name: 'National Geographic Institute (NGI) of Belgium',
-			url: 'https://www.ngi.be/en',
+			url: 'https://www.ngi.be/',
 		},
 		date: '2023',
 		checked: '2026-11-12',

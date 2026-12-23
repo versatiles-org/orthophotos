@@ -74,7 +74,7 @@ export default defineTileRegion<DkItem, { zipPath: string }>({
 		},
 		creator: {
 			name: 'GeoDanmark',
-			url: 'https://dataforsyningen.dk/data/981',
+			url: 'https://www.geodanmark.dk/',
 		},
 		date: '2025',
 		resolution: 12.5,

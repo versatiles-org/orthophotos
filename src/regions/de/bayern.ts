@@ -124,7 +124,9 @@ export default defineTileRegion({
 		return { tifPath };
 	},
 	convert: async ({ tifPath }, { dest, maxZoom }) => {
-		await runMosaicTile(tifPath, dest, { maxZoom });
+		// Every tile is imagery up to its edges, also across the state border (32799_5306 shows Salzburg), so
+		// white roofs at an edge (the factory in 32766_5328, 1.6 %) aren't fill.
+		await runMosaicTile(tifPath, dest, { maxZoom, border: 'mask-none' });
 	},
 	minFiles: 2220,
 });

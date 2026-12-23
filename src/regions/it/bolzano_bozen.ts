@@ -55,11 +55,12 @@ export async function findBlocks(ctx: Pick<TileInitContext, 'tempDir' | 'maxZoom
 export default defineTileRegion<BolzanoItem, { srcPath: string }>({
 	name: 'it/bolzano_bozen',
 	meta: {
-		status: 'scraping',
+		status: 'released',
 		notes: [
 			'WMS of the Autonomous Province of Bolzano – South Tyrol: https://geoservices.buergernetz.bz.it/mapproxy/ows, layer p_bz-Orthoimagery:Aerial-2023-RGB. No download found.',
 			'Orthophoto of 2023 of the whole province, 20 cm, at zoom 18 like the German states of 20 cm. It seems to be the same flight as in `it`, but twice as sharp (compared in Bozen, December 2026). It reaches a few kilometres beyond the province and is transparent after that, without fill.',
 			'The national catalogue names CC0 as licence, its description CC BY 4.0; the stricter one is used (December 2026).',
+			'npm run check:fill finds about 120 white areas of up to 0.7 km²: glaciers, e.g. Weißkugel at 46.83° N 10.77° E and Ortler at 46.45° N 10.63° E (checked December 2026).',
 			'Also there: a glacier orthophoto of 2023 (p_bz-Orthoimagery:Aerial-2023-Glaciers-RGB), and one of some municipalities of 2024 at up to 4 cm.',
 		],
 		entries: ['result'],
@@ -76,6 +77,7 @@ export default defineTileRegion<BolzanoItem, { srcPath: string }>({
 		resolution: 20,
 		maxZoom: 18,
 		checked: '2026-12-21',
+		releaseDate: '2026-12-23',
 		mask: true,
 	},
 	init: findBlocks,

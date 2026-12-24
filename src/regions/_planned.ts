@@ -11,6 +11,10 @@ import type { RegionPipeline } from '../lib/index.ts';
 
 export default [
 	{
+		id: 'ad',
+		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
+	},
+	{
 		id: 'ba',
 		metadata: {
 			status: 'blocked',
@@ -35,6 +39,18 @@ export default [
 		},
 	},
 	{
+		id: 'fo',
+		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
+	},
+	{
+		id: 'gg',
+		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
+	},
+	{
+		id: 'gi',
+		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
+	},
+	{
 		id: 'ie',
 		metadata: {
 			status: 'blocked',
@@ -46,6 +62,10 @@ export default [
 				'Re-evaluate if Tailte Éireann publishes orthos under an open licence, or if MapGenie opens beyond public-sector members.',
 			],
 		},
+	},
+	{
+		id: 'im',
+		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
 	},
 	{
 		id: 'it/bologna',
@@ -81,6 +101,18 @@ export default [
 		},
 	},
 	{
+		id: 'je',
+		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
+	},
+	{
+		id: 'mc',
+		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
+	},
+	{
+		id: 'md',
+		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
+	},
+	{
 		id: 'mk',
 		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
 	},
@@ -90,6 +122,10 @@ export default [
 	},
 	{
 		id: 'rs',
+		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
+	},
+	{
+		id: 'sm',
 		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
 	},
 	{
@@ -113,6 +149,10 @@ export default [
 				'Re-evaluate if the Environment Agency starts publishing GeoTIFFs, or if APGB licensing changes.',
 			],
 		},
+	},
+	{
+		id: 'va',
+		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
 	},
 	{
 		id: 'xk',

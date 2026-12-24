@@ -33,6 +33,7 @@ import {
 	getOwnName,
 	judgeExit,
 	judgeFailure,
+	keepForWorker,
 	parseMemInfo,
 	parseProcStat,
 	QueueStorage,
@@ -159,11 +160,27 @@ async function main(): Promise<number> {
 			console.warn(`Could not look for fill in ${region}: ${formatErrorChain(error)}`);
 		}
 	};
+	/**
+	 * Keeps a stopped region for this worker, which has its tiles: another one would start it from the beginning.
+	 * `./run.sh` released it already, so for a moment another worker could take it.
+	 */
+	const keepStopped = (region: string): void => {
+		if (!existsSync(join(dirData, region, 'items.ndjson'))) return;
+		try {
+			const entries = keepForWorker(storage.read().entries, region, name);
+			if (entries === undefined) return;
+			storage.writeEntries(entries);
+			console.log(`${region} stays in the queue for ${name}, which has its tiles.`);
+		} catch (error) {
+			console.warn(`Could not keep ${region} for ${name} in the queue: ${formatErrorChain(error)}`);
+		}
+	};
 	/** Builds the region, and marks it in the queue if that fails. */
 	const buildAndRecord = async (region: string): Promise<number> => {
 		const { code, signal } = await build(region);
 		switch (judgeExit(code, signal)) {
 			case 'stopped':
+				keepStopped(region);
 				console.log('Stopped. "./work.sh" goes on with the queue.');
 				return 130;
 			case 'done': {

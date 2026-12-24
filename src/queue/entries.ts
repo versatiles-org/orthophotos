@@ -42,3 +42,14 @@ export function pinEntries(entries: QueueEntry[], workers: Map<string, string>):
 		return worker === undefined ? (on ? { region, on } : { region }) : { region, on: worker };
 	});
 }
+
+/**
+ * Lets only this worker build a region whose build it stopped, because it has the tiles, unless the region is
+ * already kept for a worker.
+ *
+ * @returns The new list, or `undefined` if nothing changes.
+ */
+export function keepForWorker(entries: QueueEntry[], region: string, worker: string): QueueEntry[] | undefined {
+	if (!entries.some((entry) => entry.region === region && entry.on === undefined)) return undefined;
+	return pinEntries(entries, new Map([[region, worker]]));
+}

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { chooseRegion, estimateSpace } from './choose.ts';
 import { describeQueue, describeQueueWorkers } from './describe.ts';
-import { addEntries, formatEntries, parseEntries, pinEntries } from './entries.ts';
+import { addEntries, formatEntries, keepForWorker, parseEntries, pinEntries } from './entries.ts';
 import { holdRegion, judgeExit, TakenError } from './hold.ts';
 import { QueueStorage, type QueueState, type Shell } from './storage.ts';
 
@@ -53,6 +53,13 @@ describe('entries', () => {
 			]),
 		);
 		expect(formatEntries(pinned)).toBe('a\nb @z\nc @y\n');
+	});
+
+	it('are kept for the worker that stopped their build, unless they are kept for one already', () => {
+		const entries = parseEntries('a\nb @y\n');
+		expect(formatEntries(keepForWorker(entries, 'a', 'x')!)).toBe('a @x\nb @y\n');
+		expect(keepForWorker(entries, 'b', 'x')).toBeUndefined();
+		expect(keepForWorker(entries, 'c', 'x')).toBeUndefined();
 	});
 });
 

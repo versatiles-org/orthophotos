@@ -8,7 +8,7 @@ export interface Build {
 	/** `crashed`: the process is gone, but its status still says it's running. */
 	state: RunStatus['state'] | 'crashed';
 	region?: string;
-	/** `upload` is the second half of the task `merge`. */
+	/** With its pass, if it has several: `merge 1/2`. */
 	task?: string;
 	/** Share of the items of this task that are done, 0 to 1. */
 	progress?: number;
@@ -96,8 +96,7 @@ function fromStatus(status: RunStatus, isRunning: boolean): Build {
 	const build: Build = {
 		state,
 		region,
-		// Merging has no progress; as soon as there is one, the result is being uploaded.
-		task: status.task === 'merge' && hasProgress ? 'upload' : status.task,
+		task: status.step ? `${status.task} ${status.step}` : status.task,
 		progress: hasProgress && total > 0 ? done / total : undefined,
 		waiting,
 		failed,

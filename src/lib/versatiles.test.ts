@@ -3,7 +3,7 @@ import { mkdirSync, existsSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { QUALITY, QUALITY_MAP_ENABLED } from './constants.ts';
-import { runMosaicAssemble, runMosaicTile } from './versatiles.ts';
+import { createAssembleProgressParser, runMosaicAssemble, runMosaicTile } from './versatiles.ts';
 
 // Mock runCommand from lib/command.ts
 vi.mock('./command.ts', async (importOriginal) => {
@@ -224,4 +224,29 @@ test('runMosaicAssemble - passes lossless option', async () => {
 		],
 		{ quiet: true, quietOnError: true, env: { TMPDIR: '/data/temp' } },
 	);
+});
+
+test('createAssembleProgressParser reads the passes of the bar, also when a bar is cut in two', () => {
+	const calls: unknown[] = [];
+	let time = 0;
+	const parse = createAssembleProgressParser(
+		(progress) => calls.push(progress),
+		() => time,
+	);
+	const bar = (pass: number, done: number, total: number) =>
+		`\r\x1b[2Kpass ${pass}/2: scanning sources▕████  ▏${done}/${total} ( 8%)   0/s 09:04`;
+	parse('info: assembling 117 containers (two-pass)\n');
+	expect(calls).toEqual([]);
+	parse(bar(1, 10, 117));
+	time = 60_000;
+	const next = bar(1, 20, 117);
+	parse(next.slice(0, 40));
+	parse(next.slice(40) + bar(1, 21, 117).slice(0, 10));
+	time = 120_000;
+	parse(bar(2, 5, 50));
+	expect(calls).toEqual([
+		{ step: '1/2', done: 10, total: 117 },
+		{ step: '1/2', done: 20, total: 117, secondsLeft: 6 * 97 },
+		{ step: '2/2', done: 5, total: 50 },
+	]);
 });

@@ -3,7 +3,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createProgress, safeRm, setProgressListener } from '../lib/index.ts';
-import { isRecentProblem, KEEP_PROBLEMS_MS, startRunReport, STATUS_DIR, type RunStatus } from './status.ts';
+import {
+	isRecentProblem,
+	KEEP_PROBLEMS_MS,
+	reportStepProgress,
+	startRunReport,
+	STATUS_DIR,
+	type RunStatus,
+} from './status.ts';
 
 describe('startRunReport', () => {
 	let dirData: string;
@@ -45,6 +52,21 @@ describe('startRunReport', () => {
 		report.end('failed');
 		report.end('stopped');
 		expect(read()).toMatchObject({ state: 'failed', failed: ['fr/bretagne'] });
+	});
+
+	it('saves the pass of a task and its progress', () => {
+		const report = startRunReport(dirData);
+		report.startRegion('fi', 0);
+		report.startTask(2);
+		reportStepProgress('1/2', { done: 10, total: 117 });
+		expect(read()).toMatchObject({ task: 'merge', step: '1/2', done: 10, total: 117 });
+		reportStepProgress('1/2', { done: 117, total: 117, secondsLeft: 0 });
+		reportStepProgress('2/2', { done: 0, total: 50 });
+		expect(read()).toMatchObject({ step: '2/2', done: 0, total: 50 });
+		expect(read()).not.toHaveProperty('finishesAt');
+		report.startTask(3);
+		expect(read()).toMatchObject({ task: 'delete' });
+		expect(read()).not.toHaveProperty('step');
 	});
 
 	it('removes the files of ended processes, but not those of running ones', () => {

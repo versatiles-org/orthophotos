@@ -156,6 +156,47 @@ async function tile(
 	}
 }
 
+/** How far `versatiles mosaic assemble` is in one of its passes, e.g. step `1/2`. */
+export interface AssembleProgress {
+	step: string;
+	done: number;
+	total: number;
+	/** Seconds left in this pass at its speed so far; undefined until something is done in it. */
+	secondsLeft?: number;
+}
+
+/** A line of the bar of `versatiles`: `pass 1/2: scanning sources▕███  ▏10/117 (  8%)   0/s 09:04`. */
+const PASS_BAR = /pass (\d+\/\d+):[^▕\r\n]*▕[^▏\r\n]*▏(\d+)\/(\d+)/g;
+
+/**
+ * Reads the progress of `versatiles mosaic assemble` from its output, which may arrive in pieces, and calls
+ * `onProgress` with the last bar of each piece.
+ */
+export function createAssembleProgressParser(
+	onProgress: (progress: AssembleProgress) => void,
+	now = Date.now,
+): (chunk: string) => void {
+	let rest = '';
+	let start: { step: string; time: number; done: number } | undefined;
+	return (chunk) => {
+		const text = rest + chunk;
+		const matches = [...text.matchAll(PASS_BAR)];
+		// A bar cut off at the end of this piece is completed by the next one.
+		rest = text.slice(-200);
+		const last = matches.at(-1);
+		if (!last) return;
+		rest = text.slice((last.index ?? 0) + last[0].length);
+		const [, step, doneText, totalText] = last;
+		const done = Number(doneText);
+		const total = Number(totalText);
+		const time = now();
+		if (start?.step !== step) start = { step, time, done };
+		const worked = done - start.done;
+		const secondsLeft = worked > 0 ? (((time - start.time) / worked) * (total - done)) / 1000 : undefined;
+		onProgress({ step, done, total, secondsLeft });
+	};
+}
+
 /**
  * Runs `versatiles mosaic assemble` to assemble multiple tile containers into one.
  *
@@ -172,6 +213,8 @@ export async function runMosaicAssemble(
 		maxBufferSize?: string;
 		/** Key file for an `sftp://` output. */
 		sshIdentity?: string;
+		/** Called as the passes of the merge go on, for `./workers.sh`. */
+		onProgress?: (progress: AssembleProgress) => void;
 	},
 ): Promise<void> {
 	// Defence in depth: reject any path containing whitespace, quotes, or shell
@@ -193,10 +236,16 @@ export async function runMosaicAssemble(
 	// For an `sftp://` output, versatiles keeps the unfinished blocks in the system's temp folder, which
 	// `--cache-dir` doesn't move. On Debian 13 that is a tmpfs of half the memory, and the merge of `ch`
 	// filled its 16 GB (December 2026). `./run.sh` deletes what a killed process leaves there.
+	const parseProgress = options?.onProgress && createAssembleProgressParser(options.onProgress);
 	const result = await runCommand('versatiles', args, {
 		quiet: options?.quiet,
 		quietOnError: options?.quietOnError,
 		env: { TMPDIR: getConfig().dirTemp },
+		...(parseProgress && {
+			onOutput: (stream: 'stdout' | 'stderr', chunk: string) => {
+				if (stream === 'stderr') parseProgress(chunk);
+			},
+		}),
 	});
 	assertOutputContains(result, 'finished mosaic assemble', `runMosaicAssemble for "${filelistPath}"`);
 }

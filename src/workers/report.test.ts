@@ -28,13 +28,14 @@ describe('parseProbe', () => {
 		]);
 	});
 
-	it('shows the upload as its own task', () => {
+	it('shows the pass of a merge and its progress', () => {
 		const merging = status({ region: 'x', task: 'merge' });
-		const uploading = status({ region: 'x', task: 'merge', done: 1, total: 2 });
+		const pass = status({ region: 'x', task: 'merge', step: '1/2', done: 1, total: 2, finishesAt: 9000 });
 		expect(parse(['process', '7', 'x 2'], ['status', '7', merging])[0]).toMatchObject({ task: 'merge' });
-		expect(parse(['process', '7', 'x 2'], ['status', '7', uploading])[0]).toMatchObject({
-			task: 'upload',
+		expect(parse(['process', '7', 'x 2'], ['status', '7', pass])[0]).toMatchObject({
+			task: 'merge 1/2',
 			progress: 0.5,
+			finishesAt: 9000,
 		});
 	});
 

@@ -6,7 +6,7 @@
 
 import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { safeRm, setProgressListener } from '../lib/index.ts';
+import { type ProgressSnapshot, safeRm, setProgressListener } from '../lib/index.ts';
 import { TASK_NUMBER_TO_NAME } from './tasks.constants.ts';
 
 /** Folder of the status files in `dir_data`. `src/workers/probe.sh` reads it, too. */
@@ -52,6 +52,8 @@ export interface RunStatus {
 	waiting: number;
 	/** Name of the running task, e.g. `fetch`. */
 	task?: string;
+	/** Pass of the running task, if it has several, e.g. `1/2` of `merge`. `done` and `total` count in it. */
+	step?: string;
 	done?: number;
 	total?: number;
 	/** When `done` last changed, or the task started. */
@@ -67,6 +69,16 @@ export interface RunReporter {
 	startTask(taskNumber: number): void;
 	failRegion(region: string): void;
 	end(state: RunState): void;
+}
+
+let stepListener: ((step: string, snapshot: ProgressSnapshot) => void) | undefined;
+
+/**
+ * Saves the progress of a task that a tool other than ours shows, such as the passes of `versatiles mosaic assemble`,
+ * if this process reports its status.
+ */
+export function reportStepProgress(step: string, snapshot: ProgressSnapshot): void {
+	stepListener?.(step, snapshot);
 }
 
 /** Whether a process with this ID exists, including those of other users. */
@@ -123,7 +135,7 @@ export function startRunReport(dirData: string): RunReporter {
 	removeEnded((json) => isRecentProblem(json, Date.now()));
 	save();
 
-	setProgressListener(({ done, total, secondsLeft }) => {
+	const update = ({ done, total, secondsLeft }: ProgressSnapshot): void => {
 		const now = Date.now();
 		// The first progress and the first estimate are worth knowing at once.
 		const isNews = status.total === undefined || (status.finishesAt === undefined && secondsLeft !== undefined);
@@ -132,7 +144,16 @@ export function startRunReport(dirData: string): RunReporter {
 		status.total = total;
 		status.finishesAt = secondsLeft === undefined ? undefined : now + Math.round(secondsLeft * 1000);
 		if (isNews || done >= total || now - status.updatedAt >= SAVE_INTERVAL_MS) save();
-	});
+	};
+	setProgressListener(update);
+	stepListener = (step, snapshot) => {
+		if (status.step !== step) {
+			// A new pass starts from nothing.
+			Object.assign(status, { step, done: undefined, total: undefined, finishesAt: undefined });
+			status.progressAt = Date.now();
+		}
+		update(snapshot);
+	};
 
 	const end = (state: RunState): void => {
 		if (status.state !== 'running') return;
@@ -149,7 +170,14 @@ export function startRunReport(dirData: string): RunReporter {
 	process.once('exit', () => end('stopped'));
 
 	const startTask = (task: string | undefined): void => {
-		Object.assign(status, { task, done: undefined, total: undefined, finishesAt: undefined, progressAt: Date.now() });
+		Object.assign(status, {
+			task,
+			step: undefined,
+			done: undefined,
+			total: undefined,
+			finishesAt: undefined,
+			progressAt: Date.now(),
+		});
 		save();
 	};
 

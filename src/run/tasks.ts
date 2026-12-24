@@ -6,7 +6,8 @@
 import { existsSync, mkdirSync, readdirSync, renameSync } from 'node:fs';
 import { join, posix, resolve } from 'node:path';
 import { runSshCommand } from './commands.ts';
-import { runMosaicAssemble } from '../lib/index.ts';
+import { type AssembleProgress, runMosaicAssemble } from '../lib/index.ts';
+import { reportStepProgress } from './status.ts';
 import { TASK_NUMBER_TO_NAME } from './tasks.constants.ts';
 import { safeRm } from '../lib/index.ts';
 import { getAllPipelineIds, getAllRegionMetadata, getRegionPipeline, suggestSimilarRegions } from '../regions/index.ts';
@@ -112,6 +113,11 @@ async function taskFetch(ctx: TaskContext): Promise<void> {
 	}
 }
 
+/** Shows the pass of the merge and its progress in `./workers.sh`. */
+function reportMergeProgress({ step, ...snapshot }: AssembleProgress): void {
+	reportStepProgress(step, snapshot);
+}
+
 /**
  * Task 2: Merge all per-file .versatiles of filelist.txt into one container with `versatiles mosaic assemble`.
  * It's written directly to the storage box, so that it needs no local space. Without a storage box it stays
@@ -129,7 +135,7 @@ async function taskMerge(ctx: TaskContext): Promise<void> {
 	const localTmp = resolve(ctx.dataDir, 'tmp.result.versatiles');
 	const localFinal = resolve(ctx.dataDir, RESULT_FILENAME);
 	try {
-		await runMosaicAssemble(filelistPath, localTmp);
+		await runMosaicAssemble(filelistPath, localTmp, { onProgress: reportMergeProgress });
 		renameSync(localTmp, localFinal);
 		console.log(`  Merged into ${localFinal}`);
 		console.log('  Not uploaded: no storage box is configured (ssh_host in config.env).');
@@ -154,7 +160,7 @@ async function mergeToRemote(filelistPath: string, regionName: string): Promise<
 	console.log(`Merging .versatiles files into ${target} on the storage box...`);
 	await runSshCommand(`mkdir -p '${parentDir}'`);
 	try {
-		await runMosaicAssemble(filelistPath, sftpUrl(target), { sshIdentity: keyFile });
+		await runMosaicAssemble(filelistPath, sftpUrl(target), { sshIdentity: keyFile, onProgress: reportMergeProgress });
 		console.log(`  Merged and uploaded.`);
 	} catch (err) {
 		try {

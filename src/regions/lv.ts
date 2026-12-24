@@ -50,7 +50,7 @@ export default defineTileRegion({
 		date: '2016-2018',
 		resolution: 25,
 		checked: '2026-11-12',
-		// Clips the imagery at the national border; the white fill outside Latvia is removed by `border: 'mask-white'`.
+		// Clips the imagery at the national border; `border: 'mask-both'` removes the fill outside the imagery.
 		mask: true,
 		releaseDate: '2025-10-04',
 	},
@@ -85,8 +85,9 @@ export default defineTileRegion({
 	},
 	convert: async ({ src }, { dest, maxZoom }) => {
 		// The TIFFs carry no CRS, only a .tfw world file; they are in LKS-92 / Latvia TM.
-		// Outside Latvia, towards Russia and Belarus, the sheets are filled with white (#25).
-		await runMosaicTile(src, dest, { maxZoom, crs: '3059', border: 'mask-white' });
+		// Outside Latvia, towards Russia and Belarus, the sheets are filled with white (#25), and off the coast with
+		// black: 3133-44_2 is black over the sea west of its imagery, which left 12 km² of black (December 2026).
+		await runMosaicTile(src, dest, { maxZoom, crs: '3059', border: 'mask-both' });
 	},
 	minFiles: 10700,
 });

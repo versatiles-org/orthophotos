@@ -179,6 +179,10 @@ export interface NzRegion {
 	resolution: number;
 	/** Lower bound for the number of files, a little below the count when last checked. */
 	minFiles: number;
+	/** Day the region's file passed `npm run check:fill`, or was accepted after a look at its fill. Without it, the region isn't released yet. */
+	releaseDate?: string;
+	/** Notes about this region only, such as what `npm run check:fill` reports that isn't fill. */
+	notes?: string[];
 }
 
 /**
@@ -186,17 +190,21 @@ export interface NzRegion {
  *
  * @param names - Region IDs of all of them.
  */
-export function defineNzRegion({ name, date, resolution, minFiles }: NzRegion, names: string[]): RegionPipeline {
+export function defineNzRegion(
+	{ name, date, resolution, minFiles, releaseDate, notes = [] }: NzRegion,
+	names: string[],
+): RegionPipeline {
 	return defineTileRegion({
 		name,
 		meta: {
-			status: 'scraping',
+			...(releaseDate ? { status: 'released', releaseDate } : { status: 'scraping' }),
 			notes: [
 				'Aerial surveys as cloud-optimised GeoTIFFs in a public S3 bucket with a STAC catalogue: https://nz-imagery.s3-ap-southeast-2.amazonaws.com/catalog.json',
 				'Finished rural surveys only, the newest on top and older ones where nothing newer covers the area. Files finer than 30 cm are read at an overview, enough for zoom 17.',
 				'Without the urban surveys at 5–10 cm, and without the outlying islands such as the Chatham Islands, which only have satellite images.',
 				'The licensors, mostly the councils, are named in each collection.',
 				'No finished rural survey since 2005 covers about 3,900 km² of the West Coast region (December 2026).',
+				...notes,
 			],
 			entries: ['result'],
 			license: {

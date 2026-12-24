@@ -16,7 +16,16 @@ export const NZ_REGIONS: NzRegion[] = [
 	{ name: 'nz/nelson', date: '2026', resolution: 20, minFiles: 55 }, // 57 files
 	{ name: 'nz/northland', date: '2014-2024', resolution: 30, minFiles: 2096 }, // 2139 files
 	{ name: 'nz/otago', date: '2017-2025', resolution: 20, minFiles: 3899 }, // 3979 files
-	{ name: 'nz/southland', date: '2005-2023', resolution: 25, minFiles: 2660 }, // 2715 files
+	{
+		name: 'nz/southland',
+		date: '2005-2023',
+		resolution: 25,
+		minFiles: 2660, // 2715 files
+		releaseDate: '2026-12-24',
+		notes: [
+			'`npm run check:fill` finds black in 78 areas and white in 58: the black is the water of deep lakes in shadow (Te Anau, Manapouri, Monowai, North Mavora; about RGB 0,0,4), the white is snow in Fiordland. Both are imagery (December 2026).',
+		],
+	},
 	{ name: 'nz/taranaki', date: '2021-2022', resolution: 25, minFiles: 909 }, // 928 files
 	{ name: 'nz/tasman', date: '2020-2025', resolution: 25, minFiles: 1216 }, // 1241 files
 	{ name: 'nz/waikato', date: '2021-2024', resolution: 20, minFiles: 4242 }, // 4329 files

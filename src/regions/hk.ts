@@ -59,7 +59,7 @@ export async function convertSheet(input: string, maskedPath: string, dest: stri
 export default defineTileRegion({
 	name: 'hk',
 	meta: {
-		status: 'scraping',
+		status: 'released',
 		notes: [
 			'GeoTIFF sheets, unnecessarily packed into ZIP files.',
 			'Mixes flights of several years: the newest photos of a sheet are from 2014 to 2021.',
@@ -67,6 +67,7 @@ export default defineTileRegion({
 			'National license instead of an international standard.',
 			'Area beyond the border is white, and some sheets lack their coordinate system.',
 			'Server is slow: 2 MB/s per download, 9 MB/s for four in parallel (December 2026).',
+			'`npm run check:fill` finds white in one area of 2,501 m² at 22.29069 N, 114.27174 E: the white roof of a warehouse in Tseung Kwan O, which is imagery (December 2026).',
 		],
 		entries: ['result'],
 		license: {
@@ -81,6 +82,7 @@ export default defineTileRegion({
 		date: '2014-2021',
 		resolution: 20,
 		checked: '2026-12-23',
+		releaseDate: '2026-12-24',
 		// 20 cm source pixels: zoom 18 is 0.28 m on the ground at 22° N, zoom 19 would be 0.14 m.
 		maxZoom: 18,
 	},

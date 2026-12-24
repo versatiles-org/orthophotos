@@ -78,7 +78,7 @@ export default defineTileRegion<AlItem, AlDownload>({
 		date: '2015-2018',
 		resolution: 8,
 		checked: '2026-11-12',
-		releaseDate: '2026-05-01',
+		releaseDate: '2026-12-24',
 	},
 	init: async (ctx) => {
 		const capsPath = join(ctx.tempDir, 'caps.xml');

@@ -16,6 +16,22 @@ export function groupOf(id: string): string {
 	return match[1];
 }
 
+/**
+ * Each image lies in the folder of its map sheet. The index also lists a few images a second time under another
+ * sheet's folder (`5412/5411-51_2.tif`, December 2026), where they answer 403.
+ */
+export function inOwnFolder(url: string): boolean {
+	const [folder, file] = url.split('/').slice(-2);
+	return folder === groupOf(basename(file, '.tif'));
+}
+
+export function imageUrls(index: string): string[] {
+	return index
+		.trim()
+		.split('\n')
+		.filter((url) => url.endsWith('.tif') && inOwnFolder(url));
+}
+
 export default defineTileRegion({
 	name: 'lv',
 	meta: {
@@ -49,11 +65,7 @@ export default defineTileRegion({
 			rmSync(tmpPath, { force: true });
 		}
 		const content = await readFile(indexPath, 'utf-8');
-		const urls = content
-			.trim()
-			.split('\n')
-			.filter((u) => u.endsWith('.tif'));
-		return urls.map((url) => ({
+		return imageUrls(content).map((url) => ({
 			id: basename(url, '.tif'),
 			url,
 			tfwUrl: url.replace(/\.tif$/, '.tfw'),
@@ -61,6 +73,9 @@ export default defineTileRegion({
 	},
 	group: ({ id }) => groupOf(id),
 	download: async ({ url, tfwUrl, id }, ctx) => {
+		// An item list cached before `imageUrls` left out the copies in another folder still has them. Their image comes
+		// with the item from its own folder, and 'empty' lets the group be assembled.
+		if (!inOwnFolder(url)) return 'empty';
 		const src = ctx.tempFile(join(ctx.tempDir, `${id}.tif`));
 		const tfwPath = ctx.tempFile(join(ctx.tempDir, `${id}.tfw`));
 		const result = await downloadRaster(url, src, ctx.errors, `${id}.tif`);

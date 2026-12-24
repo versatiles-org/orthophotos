@@ -333,7 +333,7 @@ describe('describeQueue', () => {
 		expect(describeQueue(state({}), new Set(), new Map(), new Set())).toEqual([]);
 	});
 
-	it('shows the fill checks of the last three days', () => {
+	it('shows the fill checks of the last three days, of the files that are still there', () => {
 		const day = 24 * 3600 * 1000;
 		const queue = state({
 			checks: new Map([
@@ -341,10 +341,12 @@ describe('describeQueue', () => {
 				['hr', { black: 0, white: 0, time: 9 * day }],
 				['fi', { black: 0, white: 1, time: 10 * day + 1 }],
 				['cy', { black: 5, white: 0, time: 6 * day }],
+				['lv', { black: 9, white: 0, time: 10 * day }],
 			]),
 		});
 		const format = (time: number) => `d${time / day}`;
-		expect(describeQueue(queue, new Set(), new Map(), new Set(), format, 11 * day)).toEqual([
+		const finished = new Set(['ee', 'hr', 'fi', 'cy']);
+		expect(describeQueue(queue, finished, new Map(), new Set(), format, 11 * day)).toEqual([
 			'hr has no fill (checked d9)',
 			'! ee has black fill in 3 areas (checked d10). To see where: npm run check:fill -- ee',
 			`fi has no black fill, but white in 1 area to look at (checked d${10 + 1 / day}): npm run check:fill -- fi`,

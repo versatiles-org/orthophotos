@@ -136,7 +136,7 @@ Instead of giving each server its own regions, put them into a queue that all se
 ./workers.sh work worker-1                    # let an idle server build the queue
 ```
 
-`work` starts `./work.sh` on the server. It takes the first region that isn't finished, that no other server is building and that fits on the disk, builds it with the tasks 1-3, looks for fill in the uploaded file as `npm run check:fill` does, and goes on until nothing is left for this server. Before each region it checks the server, and after each it updates the checkout. `./workers.sh` shows the result of each check for three days below the queue, black fill as a problem; the full report is in `.queue/checked/` on the storage box. New regions can be added at any time; a server that has finished needs another `work`.
+`work` starts `./work.sh` on the server. It takes the first region that isn't finished, that no other server is building and that fits on the disk, builds it with the tasks 1-3, looks for fill in the uploaded file as `npm run check:fill` does, and goes on until nothing is left for this server. Before each region it checks the server, and after each it updates the checkout. `./workers.sh` shows the result of each check for three days below the queue, black fill as a problem, unless the file was deleted or renamed since; the full report is in `.queue/checked/` on the storage box. New regions can be added at any time; a server that has finished needs another `work`.
 
 `./workers.sh` shows what is waiting, and what needs attention:
 

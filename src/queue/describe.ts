@@ -44,8 +44,9 @@ export function describeQueue(
 		if (worker !== undefined && !asked.has(worker)) lines.push(`${region} is reserved by ${worker}`);
 		else lines.push(`! ${region} is reserved by ${worker ?? 'a worker'}, which isn't building it. ${hint(region)}`);
 	}
+	// A region whose file was deleted or renamed for a new build has nothing left to look at.
 	const recent = [...checks]
-		.filter(([, { time }]) => now - time < CHECK_SHOWN_MS)
+		.filter(([region, { time }]) => finished.has(region) && now - time < CHECK_SHOWN_MS)
 		.sort(([, a], [, b]) => a.time - b.time);
 	for (const [region, { black, white, time }] of recent) {
 		const when = `checked ${formatTime(time)}`;

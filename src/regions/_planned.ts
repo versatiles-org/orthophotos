@@ -55,11 +55,14 @@ export default [
 		metadata: {
 			status: 'blocked',
 			notes: [
-				'No open-licensed orthophoto source available — neither download nor WMS.',
-				'Tailte Éireann (formerly OSi) holds the national 25 cm RGBN ortho dataset (2 km × 2 km tiles in ITM, GeoTIFF). It is sold commercially via corporatesales@tailte.ie. Source: https://tailte.ie/map-shop/professional-map-products/aerial-imagery-maps-and-data/',
+				'No openly licensed orthophoto for the whole country or a county, neither as download nor as WMS (checked December 2026).',
+				'Tailte Éireann (formerly OSi) sells its national 25 cm orthophoto (over 20,000 tiles of 2 km, TIFF in ITM), and 15 cm imagery of Greater Dublin. The national data catalogue lists it with "Open Data: No" and "API Available: No". Sources: https://tailte.ie/en/surveying/products/professional-mapping/aerial-imagery-maps-and-data/ and https://datacatalogue.gov.ie/dataset/aerial-imagery',
+				'The open data portal of Tailte Éireann has no imagery. Its High Value Datasets of 2026 are vector layers only, although Regulation (EU) 2023/138 counts orthoimagery among the INSPIRE themes in scope.',
 				'MapGenie (WMS / WMTS / ArcGIS REST) carries the same imagery but is restricted to public-sector members under the National Mapping Agreement — not redistributable.',
-				'The INSPIRE Geoportal record declares "public access limited" per INSPIRE Article 13(1)(e), and the listed WMTS endpoint (inspireservices.geohive.ie) does not resolve. Source: https://inspire-geoportal.ec.europa.eu/srv/api/records/%7B5F03018E-BCA3-4173-A4F4-DCC784F19DFA%7D',
-				'Re-evaluate if Tailte Éireann publishes orthos under an open licence, or if MapGenie opens beyond public-sector members.',
+				'The INSPIRE Geoportal record declares "public access limited" per INSPIRE Article 13(1)(e). Source: https://inspire-geoportal.ec.europa.eu/srv/api/records/%7B5F03018E-BCA3-4173-A4F4-DCC784F19DFA%7D',
+				'Geological Survey Ireland and the OPW publish lidar elevation under CC BY 4.0, but no orthophotos. data.gov.ie and the councils (Smart Dublin, Cork, Waterford) offer no open aerial imagery either.',
+				'The only open imagery found covers about 2 km² of central Dublin: 5 cm GeoTIFF from 2015 by NYU, CC BY 4.0. Source: https://ultraviolet.library.nyu.edu/records/aqjnq-6c976',
+				'Re-evaluate in late 2027, or when Tailte Éireann releases orthoimagery as a High Value Dataset or MapGenie opens beyond public-sector members.',
 			],
 		},
 	},

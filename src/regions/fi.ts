@@ -1,4 +1,5 @@
 import { writeFileSync } from 'node:fs';
+import { stat } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { MultiPolygon, Polygon } from 'geojson';
@@ -8,6 +9,7 @@ import {
 	defineTileRegion,
 	downloadFile,
 	type FillMaskOptions,
+	isRasterAllZero,
 	isValidRaster,
 	loadKnownRegions,
 	maskFillFile,
@@ -201,38 +203,87 @@ async function fileExists(url: string): Promise<boolean> {
  */
 export async function findExistingFile(
 	sheet: string,
-	find: (sheet: string, year?: number) => Promise<SheetFile | undefined>,
+	find: FindFile,
 	exists: (url: string) => Promise<boolean>,
 ): Promise<SheetFile | undefined> {
 	const newest = await find(sheet);
 	if (!newest || (await exists(newest.url))) return newest;
-	for (let year = Number(newest.year) - 1; year >= OLDEST_YEAR; year--) {
-		const file = await find(sheet, year);
-		if (file && (await exists(file.url))) {
-			console.warn(`fi: the file of ${sheet} from ${newest.year} is missing, using the one from ${file.year}`);
-			return file;
-		}
-	}
-	throw new Error(`fi: the file of ${sheet} from ${newest.year} is missing, and there is no older one`);
+	const file = await findOlderFile(sheet, Number(newest.year), find, exists);
+	if (!file) throw new Error(`fi: the file of ${sheet} from ${newest.year} is missing, and there is no older one`);
+	console.warn(`fi: the file of ${sheet} from ${newest.year} is missing, using the one from ${file.year}`);
+	return file;
 }
 
-/** Downloads the newest orthophoto of one sheet that is there. */
+type FindFile = (sheet: string, year?: number) => Promise<SheetFile | undefined>;
+
+/** The newest file of a sheet from before `year` that is there, asking year by year. */
+async function findOlderFile(
+	sheet: string,
+	year: number,
+	find: FindFile,
+	exists: (url: string) => Promise<boolean>,
+): Promise<SheetFile | undefined> {
+	for (let older = year - 1; older >= OLDEST_YEAR; older--) {
+		const file = await find(sheet, older);
+		if (file && (await exists(file.url))) return file;
+	}
+	return undefined;
+}
+
+/**
+ * Downloads the newest file of a sheet that is there and not all black, and returns it, or `undefined` for a sheet
+ * without any file. The newest file of N4343G, from 2026, was 46 KB and black everywhere, while the ones from 2023
+ * and 2020 had imagery (December 2026): then the years before it are tried as for a missing file.
+ */
+export async function downloadUsableFile(
+	sheet: string,
+	find: FindFile,
+	exists: (url: string) => Promise<boolean>,
+	download: (file: SheetFile) => Promise<void>,
+	isBlack: () => Promise<boolean>,
+): Promise<SheetFile | undefined> {
+	let file = await findExistingFile(sheet, find, exists);
+	while (file) {
+		await download(file);
+		if (!(await isBlack())) return file;
+		const older = await findOlderFile(sheet, Number(file.year), find, exists);
+		if (!older) throw new Error(`fi: the file of ${sheet} from ${file.year} is all black, and there is no older one`);
+		console.warn(`fi: the file of ${sheet} from ${file.year} is all black, using the one from ${older.year}`);
+		file = older;
+	}
+	return undefined;
+}
+
+/**
+ * Only files smaller than this are checked for being all black, as scanning every pixel takes long: a sheet's file
+ * has about 100 MB, the black one of N4343G had 46 KB.
+ */
+const BLACK_CHECK_BYTES = 1_000_000;
+
+/** Whether a downloaded file is small and black everywhere. A file GDAL can't read counts as not black. */
+async function isBlackFile(path: string): Promise<boolean> {
+	if ((await stat(path)).size >= BLACK_CHECK_BYTES) return false;
+	return isRasterAllZero(path).catch(() => false);
+}
+
+/** Downloads the newest orthophoto of one sheet that is there and not all black. */
 export async function downloadSheet(
 	item: FiItem,
 	ctx: Pick<TileContext, 'tempDir' | 'tempFile' | 'errors' | 'skipDest'>,
 ): Promise<FiDownload | 'empty' | 'invalid'> {
-	const file = await findExistingFile(
+	const jp2Path = ctx.tempFile(join(ctx.tempDir, `${item.id}.jp2`));
+	const file = await downloadUsableFile(
 		item.id,
 		(sheet, year) => withRetry(() => findSheetFile(sheet, year), { maxAttempts: 3 }),
 		(url) => withRetry(() => fileExists(url), { maxAttempts: 3 }),
+		({ url }) => withRetry(() => downloadFile(url, jp2Path, { headers: { Authorization: AUTH } }), { maxAttempts: 3 }),
+		() => isBlackFile(jp2Path),
 	);
 	if (!file) {
 		// The sheets without an orthophoto lie on the open sea or abroad, and stay so.
 		writeFileSync(ctx.skipDest, '');
 		return 'empty';
 	}
-	const jp2Path = ctx.tempFile(join(ctx.tempDir, `${item.id}.jp2`));
-	await withRetry(() => downloadFile(file.url, jp2Path, { headers: { Authorization: AUTH } }), { maxAttempts: 3 });
 	if (!(await isValidRaster(jp2Path))) {
 		ctx.errors.add(`${item.id}.jp2`);
 		return 'invalid';

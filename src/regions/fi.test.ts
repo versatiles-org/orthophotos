@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { checkFileUrl, findExistingFile, sheetName, sheetsInOutline } from './fi.ts';
+import { checkFileUrl, downloadUsableFile, findExistingFile, sheetName, sheetsInOutline } from './fi.ts';
 
 describe('sheetName', () => {
 	test('names 1:10,000 sheets as NLS does', () => {
@@ -82,5 +82,56 @@ describe('findExistingFile', () => {
 				async () => true,
 			),
 		).toBeUndefined();
+	});
+});
+
+describe('downloadUsableFile', () => {
+	// N4343G in December 2026: the newest file, from 2026, is black everywhere; 2023 and 2020 have imagery.
+	const files: Record<number, string> = { 9999: '2026', 2026: '2026', 2023: '2023', 2020: '2020' };
+	const find = async (sheet: string, year = 9999) =>
+		files[year] ? { url: `https://example.org/${files[year]}/${sheet}.jp2`, year: files[year] } : undefined;
+
+	function downloads(black: string[]) {
+		const downloaded: string[] = [];
+		return {
+			downloaded,
+			download: async (file: { year: string }) => void downloaded.push(file.year),
+			isBlack: async () => black.includes(downloaded.at(-1) ?? ''),
+		};
+	}
+
+	test('keeps the newest file if it has imagery', async () => {
+		const { downloaded, download, isBlack } = downloads([]);
+		const file = await downloadUsableFile('N4343G', find, async () => true, download, isBlack);
+		expect(file?.year).toBe('2026');
+		expect(downloaded).toEqual(['2026']);
+	});
+
+	test('takes the newest older file if the newest is all black', async () => {
+		const { downloaded, download, isBlack } = downloads(['2026']);
+		const file = await downloadUsableFile('N4343G', find, async () => true, download, isBlack);
+		expect(file?.url).toBe('https://example.org/2023/N4343G.jp2');
+		expect(downloaded).toEqual(['2026', '2023']);
+	});
+
+	test('goes on while the older files are all black too', async () => {
+		const { downloaded, download, isBlack } = downloads(['2026', '2023']);
+		const file = await downloadUsableFile('N4343G', find, async () => true, download, isBlack);
+		expect(file?.year).toBe('2020');
+		expect(downloaded).toEqual(['2026', '2023', '2020']);
+	});
+
+	test('fails if every file is all black', async () => {
+		const { download, isBlack } = downloads(['2026', '2023', '2020']);
+		await expect(downloadUsableFile('N4343G', find, async () => true, download, isBlack)).rejects.toThrow(
+			'all black, and there is no older one',
+		);
+	});
+
+	test('downloads nothing for a sheet without any file', async () => {
+		const { downloaded, download, isBlack } = downloads([]);
+		const none = async () => undefined;
+		expect(await downloadUsableFile('X0000A', none, async () => true, download, isBlack)).toBeUndefined();
+		expect(downloaded).toEqual([]);
 	});
 });

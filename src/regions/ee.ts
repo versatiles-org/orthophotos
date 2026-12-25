@@ -105,6 +105,7 @@ export default defineTileRegion<EeItem, EeDownload>({
 			'Direct GeoTIFF download per map sheet.',
 			'License requires attribution.',
 			'Mostly flights of 2024 and 2025. Sheets that the newest flight covers only in part are filled up with older ones (#57).',
+			'npm run check:fill finds 1.5 km² of black at 59.71° N 25.82° E: real but underexposed open sea in the flight of 2020 on sheet 74201 (checked December 2026).',
 		],
 		entries: ['result'],
 		license: {
@@ -119,7 +120,7 @@ export default defineTileRegion<EeItem, EeDownload>({
 		date: '2020-2025',
 		resolution: 20,
 		checked: '2026-11-12',
-		releaseDate: '2026-05-04',
+		releaseDate: '2026-12-25',
 		mask: true,
 	},
 	init: async (ctx) => {

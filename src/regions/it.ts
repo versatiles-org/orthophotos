@@ -72,13 +72,14 @@ export function getOrigin({ row, col }: { row: number; col: number }): [number, 
 export default defineTileRegion<ItItem, { shardPath: string; item: ItItem }>({
 	name: 'it',
 	meta: {
-		status: 'scraping',
+		status: 'released',
 		notes: [
 			'Orthophotos of the agency AGEA from 2022 to 2024, as a mosaic by MindEarth on Source Cooperative.',
 			"The mosaic is made from AGEA's tile service, so it's coarser than the 20 cm originals.",
 			'Basilicata is blurry: it is only available at about 1.8 m.',
 			'San Marino is not covered.',
 			'At sea, the mosaic fills some areas with opaque (1, 1, 1), which is made transparent.',
+			'npm run check:fill finds 3 white areas of 0.2 km²: glaciers, at 46.76° N 10.89° E on the border with Austria and at 46.37° N 9.90° E in the Bernina group (checked December 2026).',
 			'License requires attribution to AGEA. MindEarth publishes the mosaic under the same licence: https://source.coop/mindearth/italy-aerial',
 		],
 		entries: ['result'],
@@ -95,6 +96,7 @@ export default defineTileRegion<ItItem, { shardPath: string; item: ItItem }>({
 		// 0.6 m in Web Mercator, so 0.40 m on the ground in the north and 0.48 m in the south.
 		resolution: 40,
 		checked: '2026-12-20',
+		releaseDate: '2026-12-25',
 		mask: true,
 	},
 	init: async (ctx) => {

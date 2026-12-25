@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { getOrigin, parseListing } from './it.ts';
+import { maskFill } from '../lib/index.ts';
+import { BLACK_FILL, getOrigin, parseListing } from './it.ts';
 
 const entry = (key: string, size: number) =>
 	`<Contents><Key>italy-aerial/italy-aerial.zarr/0/rgba/${key}</Key><Size>${size}</Size></Contents>`;
@@ -32,4 +33,33 @@ test('getOrigin places the last shard at the lower right corner of the mosaic', 
 	const [x, y] = getOrigin({ row: 177, col: 137 });
 	expect(x).toBeCloseTo(2072513.588, 3);
 	expect(y).toBeCloseTo(4227273.41, 3);
+});
+
+describe('BLACK_FILL', () => {
+	const G = [40, 70, 90, 255]; // imagery
+	const D = [1, 1, 1, 255]; // the fill of the mosaic
+	const T = [0, 0, 0, 0]; // transparent
+
+	/** Alpha of a 5 × 5 image after masking: imagery around, the fill in the middle, and `center` at its centre. */
+	function maskedAlpha(center: number[]): number[] {
+		const pixels = Array.from({ length: 25 }, (_, i) => {
+			const [x, y] = [i % 5, Math.floor(i / 5)];
+			if (x === 2 && y === 2) return center;
+			return x > 0 && x < 4 && y > 0 && y < 4 ? D : G;
+		});
+		const rgba = new Uint8Array(100);
+		pixels.forEach((p, i) => p.forEach((v, band) => (rgba[band * 25 + i] = v)));
+		maskFill(rgba, 5, 5, { ...BLACK_FILL, erode: 0 });
+		return [...rgba.subarray(75)];
+	}
+
+	test('makes the (1, 1, 1) next to transparent sea transparent', () => {
+		const alpha = maskedAlpha(T);
+		expect(alpha.filter((a) => a === 0)).toHaveLength(9);
+		expect(alpha[0]).toBe(255);
+	});
+
+	test('keeps dark pixels inside the imagery', () => {
+		expect(maskedAlpha(G).every((a) => a === 255)).toBe(true);
+	});
 });

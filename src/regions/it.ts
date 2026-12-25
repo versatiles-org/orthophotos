@@ -2,11 +2,14 @@ import { statSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
+	BORDER_FILL_OPTIONS,
 	blockId,
 	convertToTiledTiff,
 	createXmlParser,
 	defineTileRegion,
 	downloadFile,
+	type FillMaskOptions,
+	maskFillFile,
 	PATIENT_RETRY,
 	runMosaicTile,
 	safeRm,
@@ -28,6 +31,13 @@ const SHARD_SIZE = 16384;
 const CHUNK_SIZE = 1024;
 const PIXEL_SIZE = 0.597164283559817;
 const ORIGIN = [732113.8597653955, 5959030.723179791];
+
+/**
+ * At sea, the mosaic fills some areas next to its transparent ones with opaque (1, 1, 1): 13.5 million pixels in shard
+ * 101_89 off Castellammare, and 17 shards along the coasts of Campania, Calabria and Sicily (December 2026). Only black
+ * that touches the edge of a shard or a transparent pixel counts, so shadows and dark water inside the imagery stay.
+ */
+export const BLACK_FILL: FillMaskOptions = { ...BORDER_FILL_OPTIONS, fills: ['black'], pureBlack: 1 };
 
 /** Side of a group in shards: at most 64 images, as they are much larger than those of other regions. */
 const GROUP_SIZE = 8;
@@ -68,6 +78,7 @@ export default defineTileRegion<ItItem, { shardPath: string; item: ItItem }>({
 			"The mosaic is made from AGEA's tile service, so it's coarser than the 20 cm originals.",
 			'Basilicata is blurry: it is only available at about 1.8 m.',
 			'San Marino is not covered.',
+			'At sea, the mosaic fills some areas with opaque (1, 1, 1), which is made transparent.',
 			'License requires attribution to AGEA. MindEarth publishes the mosaic under the same licence: https://source.coop/mindearth/italy-aerial',
 		],
 		entries: ['result'],
@@ -129,7 +140,10 @@ export default defineTileRegion<ItItem, { shardPath: string; item: ItItem }>({
 		const tifPath = ctx.tempFile(join(ctx.tempDir, `${item.id}.tif`));
 		await convertToTiledTiff(vrtPath, tifPath, { compress: 'none', alpha: true });
 		safeRm(rawPath);
-		await runMosaicTile(tifPath, ctx.dest, { maxZoom: ctx.maxZoom });
+		const maskedPath = ctx.tempFile(join(ctx.tempDir, `${item.id}_masked.tif`));
+		await maskFillFile(tifPath, maskedPath, BLACK_FILL);
+		safeRm(tifPath);
+		await runMosaicTile(maskedPath, ctx.dest, { maxZoom: ctx.maxZoom, border: 'mask-none' });
 	},
 	group: ({ row, col }) => blockId(col, row, GROUP_SIZE),
 	// 6,718 shards in December 2026.

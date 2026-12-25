@@ -17,6 +17,7 @@ import de from './de/index.ts';
 import dk from './dk.ts';
 import ee from './ee.ts';
 import es from './es.ts';
+import esRegions from './es/index.ts';
 import fi from './fi.ts';
 import fr from './fr/index.ts';
 import hk from './hk.ts';
@@ -54,6 +55,7 @@ const pipelines: RegionPipeline[] = [
 	dk,
 	ee,
 	es,
+	...esRegions,
 	fi,
 	...fr,
 	hk,

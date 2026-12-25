@@ -167,18 +167,22 @@ export interface RemoteCogOptions {
 	overview?: number;
 	/** HTTP Basic login as `user:password`. It goes to GDAL in the environment, so it doesn't show in error messages. */
 	userPwd?: string;
+	/** Copy only this area, in the raster's coordinates: `[ulx, uly, lrx, lry]` (`-projwin`). Default: all. */
+	window?: [number, number, number, number];
 }
 
 /**
  * Copies a cloud-optimized GeoTIFF from an HTTP URL to a local tiled GeoTIFF, reading only the
- * bands and the overview it needs through range requests (`/vsicurl/`). GDAL retries failed
- * ranges itself, and doesn't look for sidecar files next to the URL. The copy is ZSTD level 1,
- * fast to write and read again by `versatiles mosaic tile`.
+ * bands, the overview and the area it needs through range requests (`/vsicurl/`). It works for
+ * other rasters with an internal tiling too, such as a GeoPackage (`es/cataluna`). GDAL retries
+ * failed ranges itself, and doesn't look for sidecar files next to the URL. The copy is ZSTD
+ * level 1, fast to write and read again by `versatiles mosaic tile`.
  */
 export async function copyRemoteCog(url: string, output: string, options?: RemoteCogOptions): Promise<void> {
 	const args = ['-q'];
 	if (options?.overview !== undefined) args.push('-ovr', String(Math.trunc(options.overview)));
 	for (const band of options?.bands ?? []) args.push('-b', String(Math.trunc(band)));
+	if (options?.window) args.push('-projwin', ...options.window.map((v) => String(Number(v))));
 	args.push('-of', 'GTiff', '-co', 'TILED=YES', '-co', 'COMPRESS=ZSTD', '-co', 'ZSTD_LEVEL=1');
 	args.push('-co', 'BIGTIFF=IF_SAFER', `/vsicurl/${url}`, output);
 	await runCommand('gdal_translate', args, {

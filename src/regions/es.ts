@@ -46,6 +46,7 @@ export default defineTileRegion<EsItem, { srcPath: string }>({
 			'Bulk downloads are offered through the cart of the CNIG download centre (registration required; "Añadir todos" adds a whole series), which is downloaded with a Java desktop application (Open Web Start), or on SATA disks for a fee (CNIG, November 2026). Neither fits a fully automated pipeline, and CNIG asks that all downloads follow its download procedure.',
 			'Melilla coverage is from Pléiades Neo © Airbus DS (2022) under the same redistribution terms.',
 			'Re-evaluate if IGN or CNIG offer a bulk download that can be automated, such as an Atom feed, an HTTP listing or S3.',
+			'Aragón, Canarias, Cataluña, the Comunitat Valenciana and the País Vasco offer their own downloads, and are built as regions of their own (es/*, December 2026).',
 		],
 		entries: ['result'],
 		license: {

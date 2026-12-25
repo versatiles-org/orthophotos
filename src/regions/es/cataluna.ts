@@ -5,15 +5,18 @@ import {
 	blockId,
 	copyRemoteCog,
 	defineTileRegion,
+	type Extent,
+	extentOf,
 	isRasterTransparent,
 	isValidRaster,
 	PATIENT_RETRY,
+	type RasterWindow,
 	runCommand,
 	runMosaicTile,
 	safeRm,
+	windowsOf,
 	withRetry,
 } from '../../lib/index.ts';
-import { type Extent, extentOf, type RasterWindow, windowsOf } from './windows.ts';
 
 /**
  * ICGC's territorial orthophoto of 2025 (25 cm, EPSG:25831), one GeoPackage of 211 GB with an alpha band, which GDAL

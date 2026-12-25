@@ -28,8 +28,8 @@ export type KnownRegion = Feature<Polygon | MultiPolygon, { id: string; name: st
  * (e.g. `uk` post-Brexit) fall back to a slimmed Natural Earth 1:10m countries
  * dataset — country-level only, ISO codes mapped to NUTS conventions (GB→uk, GR→el).
  * The US states (`us/new_york`) come from Natural Earth's 1:50m states and provinces.
- * The regions of New Zealand (`nz/waikato`) and Japan (`jp/hokkaido`) come from its 1:10m
- * states and provinces.
+ * The regions of New Zealand (`nz/waikato`) and Japan (`jp/hokkaido`), and the islands of
+ * Zanzibar (`tz/zanzibar`) and Mohéli (`km/moheli`), come from its 1:10m states and provinces.
  *
  * @param folder - Path to the folder containing the region data files
  * @returns Array of known regions with normalized IDs and geometry
@@ -65,6 +65,11 @@ export function loadKnownRegions(folder: string): KnownRegion[] {
 	// Source: the same file. The 47 prefectures of `iso_a2` "JP", merged by `region` with ogr2ogr (`ST_Union`), with
 	// Saga and Nagasaki, which have none, in Kyūshū. Okinawa is a region of its own: id = "jp/okinawa".
 	regions.push(...loadRegionFile(resolve(folder, 'jp-regions.geojson.gz')));
+
+	// Source: the same file. Islands built from OpenAerialMap: "tz/zanzibar" is the union (`ST_Union`) of the five
+	// regions of Unguja and Pemba with `iso_a2` "TZ" (Kaskazini-Unguja, Zanzibar South and Central, Zanzibar West,
+	// Kaskazini-Pemba, Kusini-Pemba), "km/moheli" the region Moûhîlî of "KM". Rounded and gzipped like the US states.
+	regions.push(...loadRegionFile(resolve(folder, 'africa-regions.geojson.gz')));
 
 	return regions;
 }

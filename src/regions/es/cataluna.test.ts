@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { windowsWithImagery } from './cataluna.ts';
-import { windowsOf } from './windows.ts';
+import { windowsOf } from '../../lib/index.ts';
 
 describe('windowsWithImagery', () => {
 	// 3 × 2 windows of 4 km over an overview of 1 km per pixel: 12 × 8 pixels.

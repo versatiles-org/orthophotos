@@ -1,6 +1,6 @@
 /**
  * Windows of a large raster that is read in pieces over HTTP (`copyRemoteCog` with `window`), for sources that publish
- * one huge file instead of sheets (`es/canarias`, `es/cataluna`).
+ * one huge file instead of sheets (`es/canarias`, `es/cataluna`, `km/moheli`).
  */
 
 /** An area in a raster's coordinates, with y growing to the north. */

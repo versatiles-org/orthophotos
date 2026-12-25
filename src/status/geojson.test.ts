@@ -17,6 +17,15 @@ test('loadKnownRegions - has an outline for every US state and region of New Zea
 	expect(ids.has('jp')).toBe(true);
 });
 
+test('loadKnownRegions - has the islands of Zanzibar and Mohéli', () => {
+	const areas = new Map(loadKnownRegions(DATA_DIR).map((r) => [r.properties.id, getAreaKm2(r.geometry)]));
+	// Unguja and Pemba have about 2,650 km², Mohéli 211 km²; Natural Earth's outlines are a little smaller.
+	expect(areas.get('tz/zanzibar')).toBeGreaterThan(2300);
+	expect(areas.get('tz/zanzibar')).toBeLessThan(2800);
+	expect(areas.get('km/moheli')).toBeGreaterThan(180);
+	expect(areas.get('km/moheli')).toBeLessThan(230);
+});
+
 test('reducePrecision - rounds Point coordinates to 6 decimals', () => {
 	const point: Point = {
 		type: 'Point',

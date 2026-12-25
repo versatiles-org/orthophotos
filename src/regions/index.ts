@@ -27,6 +27,7 @@ import is from './is.ts';
 import it from './it.ts';
 import itRegions from './it/index.ts';
 import jp from './jp/index.ts';
+import kmMoheli from './km/moheli.ts';
 import li from './li.ts';
 import lt from './lt.ts';
 import lu from './lu.ts';
@@ -41,6 +42,7 @@ import ro from './ro.ts';
 import se from './se.ts';
 import si from './si.ts';
 import sk from './sk.ts';
+import tzZanzibar from './tz/zanzibar.ts';
 import us from './us/index.ts';
 
 const pipelines: RegionPipeline[] = [
@@ -65,6 +67,7 @@ const pipelines: RegionPipeline[] = [
 	it,
 	...itRegions,
 	...jp,
+	kmMoheli,
 	li,
 	lt,
 	lu,
@@ -79,6 +82,7 @@ const pipelines: RegionPipeline[] = [
 	se,
 	si,
 	sk,
+	tzZanzibar,
 	...us,
 	..._planned,
 ].sort((a, b) => a.id.localeCompare(b.id));

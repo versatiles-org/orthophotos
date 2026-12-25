@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { extentOf, windowsOf } from './windows.ts';
+import { extentOf, windowsOf } from './raster-windows.ts';
 
 describe('windowsOf', () => {
 	test('covers the extent from the north-west corner and cuts the last row and column at its edge', () => {

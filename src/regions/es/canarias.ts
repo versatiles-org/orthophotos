@@ -4,14 +4,15 @@ import { join } from 'node:path';
 import {
 	copyRemoteCog,
 	defineTileRegion,
+	extentOf,
 	isRasterAllZero,
 	isValidRaster,
 	PATIENT_RETRY,
 	runCommand,
 	runMosaicTile,
+	windowsOf,
 	withRetry,
 } from '../../lib/index.ts';
-import { extentOf, windowsOf } from './windows.ts';
 
 /**
  * GRAFCAN's orthophoto of 2024 (20 cm) on the open data portal of the Canary Islands, one cloud-optimized GeoTIFF

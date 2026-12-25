@@ -43,7 +43,7 @@ export const FR_REGIONS: FrSubRegionOptions[] = [
 		name: 'fr/corse',
 		// Corse-du-Sud, Haute-Corse
 		departmentCodes: ['D02A', 'D02B'],
-		releaseDate: '2026-05-05',
+		releaseDate: '2026-12-25',
 	},
 	{
 		name: 'fr/grand_est',

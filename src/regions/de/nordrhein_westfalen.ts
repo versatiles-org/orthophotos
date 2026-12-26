@@ -36,7 +36,7 @@ export const DISTRICTS: { name: string; minFiles: number; releaseDate?: string }
 	{ name: 'de/detmold', minFiles: 6800 },
 	{ name: 'de/duesseldorf', minFiles: 5300 },
 	{ name: 'de/koeln', minFiles: 7800, releaseDate: '2026-12-26' },
-	{ name: 'de/muenster', minFiles: 7100 },
+	{ name: 'de/muenster', minFiles: 7100, releaseDate: '2026-12-26' },
 ];
 
 /** Longitude and latitude of the centre of an image of 1 km, such as `dop10rgbi_32_280_5652_1_nw_2025.jp2`. */

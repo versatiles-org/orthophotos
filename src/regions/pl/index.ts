@@ -15,7 +15,7 @@ export const VOIVODESHIPS: Voivodeship[] = [
 	{ name: 'pl/lodzkie', minFiles: 3450 },
 	{ name: 'pl/lubelskie', minFiles: 4850 },
 	{ name: 'pl/lubuskie', minFiles: 2700, releaseDate: '2026-12-25' },
-	{ name: 'pl/malopolskie', minFiles: 2800 },
+	{ name: 'pl/malopolskie', minFiles: 2800, releaseDate: '2026-12-26' },
 	{ name: 'pl/mazowieckie', minFiles: 6800 },
 	{ name: 'pl/opolskie', minFiles: 1750 },
 	{ name: 'pl/podkarpackie', minFiles: 3350 },

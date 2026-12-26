@@ -124,7 +124,7 @@ describe('formatTable', () => {
 	});
 
 	it('groups the builds by worker, and sorts them and the workers by when they finish', () => {
-		const paint = (text: string, tone: Tone) => (typeof tone === 'number' ? text : `<${tone[0]}>${text}</>`);
+		const paint = (text: string, tone: Tone) => (typeof tone === 'number' ? text : `<${tone}>${text}</>`);
 		const reports = [
 			{
 				name: 'a',
@@ -149,9 +149,9 @@ describe('formatTable', () => {
 		expect(formatTable(reports, NOW, { cpu, paint }).split('\n')).toEqual([
 			'WORKER  CPU      FREE     REGION  TASK  DONE  LEFT  ENDS',
 			'b       ▄  50 %  50 GB  ┬ ee      –     –     1.0h  12-20 13:00',
-			'                        ├ lv      –     –     2.0h  12-20 14:00',
-			'                        ├ li      –     –     –     ?',
-			'                        └ <p>si</>      –     –     –     <p>failed 12-20 12:00</>',
+			'<dim>                        ├ lv      –     –     2.0h  12-20 14:00</>',
+			'<dim>                        ├ li      –     –     –     ?</>',
+			'<dim>                        └ <problem>si</>      –     –     –     <problem>failed 12-20 12:00</></>',
 			'a       ▇ 100 %  60 GB    lt      –     –     1.5h  12-20 13:30',
 		]);
 	});

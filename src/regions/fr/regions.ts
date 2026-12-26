@@ -113,7 +113,14 @@ export const FR_REGIONS: FrSubRegionOptions[] = [
 		releaseDate: '2026-05-18',
 	},
 	// DROM (overseas NUTS-1 régions)
-	{ name: 'fr/guadeloupe', departmentCodes: ['D971'], releaseDate: '2026-04-24' },
+	{
+		name: 'fr/guadeloupe',
+		departmentCodes: ['D971'],
+		releaseDate: '2026-12-26',
+		notes: [
+			'The fill check finds three small white areas off the east coast of Grande-Terre (16.33° N, -61.31° to -61.35° E): breaking surf on the reef, real (checked December 2026).',
+		],
+	},
 	{ name: 'fr/martinique', departmentCodes: ['D972'], releaseDate: '2026-04-26' },
 	{ name: 'fr/guyane', departmentCodes: ['D973'], releaseDate: '2026-04-27' },
 	{ name: 'fr/la_reunion', departmentCodes: ['D974'], releaseDate: '2026-04-27' },

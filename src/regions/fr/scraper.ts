@@ -75,6 +75,8 @@ export interface FrSubRegionOptions {
 	 * entry on the status page takes the latest of these.
 	 */
 	releaseDate: string;
+	/** Notes on this sub-région only, such as real white or black that the fill check finds; after the shared ones. */
+	notes?: string[];
 }
 
 /** Shared metadata for all French sub-régions — license, creator, notes, mask. */
@@ -87,6 +89,7 @@ function buildMeta(opts: FrSubRegionOptions): RegionMetadata {
 			'Images are packed into 7z archives containing JPEG2000 tiles.',
 			'Coastal tiles are opaque white over the sea, which is made transparent before tiling.',
 			'National license (Licence Ouverte 2.0) — attribution required.',
+			...(opts.notes ?? []),
 		],
 		entries: ['result'],
 		license: {

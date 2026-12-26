@@ -404,5 +404,9 @@ export function defineFrSubRegion(opts: FrSubRegionOptions): RegionPipeline {
 			safeRm(extractDir);
 		},
 		minFiles: opts.departmentCodes.length,
+		// An item is a whole département: fetching it again costs an archive of up to 35 GB and about 10 hours of
+		// conversion (Morbihan, December 2026), and the same archive gives the same images, unlike a WMS that
+		// answers one request with a blank image.
+		fillRetries: 0,
 	});
 }

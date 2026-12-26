@@ -9,7 +9,7 @@
  * The assembly point that wires both together is `index.ts`.
  */
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import {
@@ -55,6 +55,13 @@ const REQUEST_INTERVAL_MS = 1200;
 // the check fails with a new range, update this constant. The index is cached in
 // `<dir_temp>/fr/index/` and never refetched, so delete that folder to see a new feed.
 const FR_DATE_RANGE = '2004-2026';
+
+/**
+ * Parts of an archive downloaded at the same time. Géoplateforme limits each connection, not each client: a second
+ * one got 643 KB/s next to one at 176 KB/s, which didn't slow down, and a connection gets slower the longer it runs
+ * (fr/guyane, December 2026).
+ */
+const PART_CONCURRENCY = 3;
 
 /** An item produced by init — one per selected département. */
 interface BdorthoItem {
@@ -222,6 +229,71 @@ function detailUrlWithLimit(detailUrl: string): string {
 }
 
 // ---------------------------------------------------------------------------
+// Archive download
+// ---------------------------------------------------------------------------
+
+/** One part of a 7z archive: where it goes, and its bytes (0 if the feed didn't say). */
+export interface ArchivePart {
+	url: string;
+	dest: string;
+	size: number;
+}
+
+/** Bytes of a part on the disk: finished, or downloaded so far in its `.tmp`. */
+function partBytes({ dest }: ArchivePart): number {
+	for (const path of [dest, `${dest}.tmp`]) {
+		try {
+			return statSync(path).size;
+		} catch {
+			// Not there (yet).
+		}
+	}
+	return 0;
+}
+
+/** The bytes of all parts on the disk, polled for the progress bar, as the parts arrive side by side. */
+function sumPartBytes(parts: ArchivePart[]): number {
+	return parts.reduce((sum, part) => sum + partBytes(part), 0);
+}
+
+/**
+ * Downloads the parts of an archive, `PART_CONCURRENCY` at a time. A part that an earlier run finished is kept: a
+ * part is only renamed from its `.tmp` once complete, and `downloadFiles` would fetch it again from the start.
+ */
+export async function downloadParts(parts: ArchivePart[], title: string): Promise<void> {
+	const missing = parts.filter(({ dest }) => !existsSync(dest));
+	if (missing.length === 0) return;
+	const total = parts.reduce((sum, { size }) => sum + size, 0);
+	let shown = sumPartBytes(parts);
+	const progress = createProgress(total, { labels: ['bytes'], title, initial: { bytes: shown } });
+	const timer = setInterval(() => {
+		const now = sumPartBytes(parts);
+		if (now > shown) progress.tick('bytes', now - shown);
+		shown = Math.max(shown, now);
+	}, 5000);
+	try {
+		await pipeline(missing).forEach(PART_CONCURRENCY, async (part) => {
+			// Spreads the first requests, as Géoplateforme allows about one per second.
+			await sleep(REQUEST_INTERVAL_MS * Math.min(missing.indexOf(part), PART_CONCURRENCY));
+			await downloadFiles([{ url: part.url, dest: part.dest }], {
+				// BD ORTHO 7z parts are multi-GB and Géoplateforme drops the connection partway through often enough that
+				// retry-from-zero can't catch up. `continue: true` makes each retry resume from the `.tmp` partial via a
+				// `Range:` request, so attempts chain forward progress instead of repeatedly restarting at 0%.
+				download: { continue: true },
+				// Géoplateforme rate-limits to ~1 req/s and serves 429s otherwise. Throttle proactively, and back off
+				// generously on 429/5xx. With resume enabled we can afford many more attempts because each one makes
+				// forward progress.
+				intervalMs: REQUEST_INTERVAL_MS,
+				retry: { maxAttempts: 50, initialDelayMs: 5000, maxDelayMs: 60000, backoffMultiplier: 2 },
+			});
+		});
+	} finally {
+		clearInterval(timer);
+		progress.done();
+	}
+}
+
+// ---------------------------------------------------------------------------
 // Region factory
 // ---------------------------------------------------------------------------
 
@@ -312,25 +384,9 @@ export function defineFrSubRegion(opts: FrSubRegionOptions): RegionPipeline {
 			const tmpExtractDir = `${extractDir}.tmp`;
 			safeRm(tmpExtractDir);
 
-			await downloadFiles(
-				// `size` from the feed lets `downloadFiles({progress: 'size'})` skip its HEAD probes.
-				parts.map(({ url, length }) => ({ url, dest: join(tempDir, url.split('/').pop()!), size: length })),
-				{
-					progress: 'size',
-					title: `Downloading ${item.id} (${parts.length} part${parts.length === 1 ? '' : 's'})`,
-					// BD ORTHO 7z parts are multi-GB and Géoplateforme drops the
-					// connection partway through often enough that retry-from-zero
-					// can't catch up. `continue: true` makes each retry resume from
-					// the `.tmp` partial via a `Range:` request, so attempts chain
-					// forward progress instead of repeatedly restarting at 0%.
-					download: { continue: true },
-					// Géoplateforme rate-limits to ~1 req/s and serves 429s otherwise.
-					// Throttle proactively, and back off generously on 429/5xx. With
-					// resume enabled we can afford many more attempts because each
-					// one makes forward progress.
-					intervalMs: REQUEST_INTERVAL_MS,
-					retry: { maxAttempts: 50, initialDelayMs: 5000, maxDelayMs: 60000, backoffMultiplier: 2 },
-				},
+			await downloadParts(
+				parts.map(({ url, length }) => ({ dest: join(tempDir, url.split('/').pop()!), size: length, url })),
+				`Downloading ${item.id} (${parts.length} part${parts.length === 1 ? '' : 's'})`,
 			);
 
 			// Pick the entry point: the single .7z or the .7z.001 part.

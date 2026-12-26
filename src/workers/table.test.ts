@@ -23,12 +23,6 @@ describe('formatDuration', () => {
 	});
 });
 
-/** Marks a bold row as `*…*`, and a coloured text with its percentage or the first letter of its tone. */
-const paint = (text: string, tone: Tone) => {
-	if (tone === 'bold') return `*${text}*`;
-	return `<${typeof tone === 'number' ? Math.round(tone) : tone[0]}>${text}</>`;
-};
-
 describe('formatTable', () => {
 	it('shows running, ended, idle and unreachable workers', () => {
 		const table = formatTable(
@@ -87,6 +81,7 @@ describe('formatTable', () => {
 	});
 
 	it('marks problems, colours the CPU usage and the free space on the scale, and keeps the columns aligned', () => {
+		const paint = (text: string, tone: Tone) => `<${typeof tone === 'number' ? Math.round(tone) : tone[0]}>${text}</>`;
 		const reports = [
 			{ name: 'a', builds: [build({ region: 'ee', finishesAt: NOW + HOUR })], disk: { free: 5e9, warnings: ['full'] } },
 			{ name: 'b', builds: [build({ state: 'failed', region: 'si', endedAt: NOW })] },
@@ -101,15 +96,16 @@ describe('formatTable', () => {
 		]);
 		expect(formatTable(reports, NOW, { cpu, paint, queueWaiting: true }).split('\n')).toEqual([
 			'WORKER  CPU       FREE            REGION  TASK  DONE  LEFT  ENDS',
-			'*a       <90>▇</><20>▂</> <20> 20 %</>  <p>5 GB !</>          ee      –     –     1.0h  12-20 13:00*',
-			'*c       <90>▇</><80>▆</> <80> 80 %</>  –               hr      –     30 %  –     <n>nothing done for 2.0h</>*',
-			'*b       –         –               <p>si</>      –     –     –     <p>failed 12-20 12:00</>*',
-			'*d       <10>▁</><10>▁</> <10> 10 %</>  <85>247 GB  85 %</>    <n>idle</>*',
-			'*e       –         –               <p>not reachable</>*',
+			'a       <90>▇</><20>▂</> <20> 20 %</>  <p>5 GB !</>          ee      –     –     1.0h  12-20 13:00',
+			'c       <90>▇</><80>▆</> <80> 80 %</>  –               hr      –     30 %  –     <n>nothing done for 2.0h</>',
+			'b       –         –               <p>si</>      –     –     –     <p>failed 12-20 12:00</>',
+			'd       <10>▁</><10>▁</> <10> 10 %</>  <85>247 GB  85 %</>    <n>idle</>',
+			'e       –         –               <p>not reachable</>',
 		]);
 	});
 
 	it('marks a failed build only as a notice if its region is in the queue again', () => {
+		const paint = (text: string, tone: Tone) => `<${typeof tone === 'number' ? Math.round(tone) : tone[0]}>${text}</>`;
 		const reports = [
 			{ name: 'a', builds: [build({ state: 'failed', region: 'is', endedAt: NOW })] },
 			{ name: 'b', builds: [build({ state: 'failed', region: 'si', endedAt: NOW })] },
@@ -121,13 +117,14 @@ describe('formatTable', () => {
 		]);
 		expect(formatTable(reports, NOW, { paint, requeued }).split('\n')).toEqual([
 			'WORKER  FREE    REGION  TASK  DONE  LEFT  ENDS',
-			'*a       –       <n>is</>      –     –     –     <n>failed 12-20 12:00, again 12-20 13:00</>*',
-			'*b       –       <n>si</>      –     –     –     <n>failed 12-20 12:00, queued again</>*',
-			'*c       –       <p>hr</>      –     –     –     <p>crashed 12-20 12:00</>*',
+			'a       –       <n>is</>      –     –     –     <n>failed 12-20 12:00, again 12-20 13:00</>',
+			'b       –       <n>si</>      –     –     –     <n>failed 12-20 12:00, queued again</>',
+			'c       –       <p>hr</>      –     –     –     <p>crashed 12-20 12:00</>',
 		]);
 	});
 
 	it('groups the builds by worker, and sorts them and the workers by when they finish', () => {
+		const paint = (text: string, tone: Tone) => (typeof tone === 'number' ? text : `<${tone[0]}>${text}</>`);
 		const reports = [
 			{
 				name: 'a',
@@ -151,11 +148,11 @@ describe('formatTable', () => {
 		]);
 		expect(formatTable(reports, NOW, { cpu, paint }).split('\n')).toEqual([
 			'WORKER  CPU      FREE     REGION  TASK  DONE  LEFT  ENDS',
-			'*b       <50>▄</> <50> 50 %</>  50 GB  ┬ ee      –     –     1.0h  12-20 13:00*',
+			'b       ▄  50 %  50 GB  ┬ ee      –     –     1.0h  12-20 13:00',
 			'                        ├ lv      –     –     2.0h  12-20 14:00',
 			'                        ├ li      –     –     –     ?',
 			'                        └ <p>si</>      –     –     –     <p>failed 12-20 12:00</>',
-			'*a       <100>▇</> <100>100 %</>  60 GB    lt      –     –     1.5h  12-20 13:30*',
+			'a       ▇ 100 %  60 GB    lt      –     –     1.5h  12-20 13:30',
 		]);
 	});
 

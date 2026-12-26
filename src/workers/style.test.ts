@@ -7,7 +7,6 @@ it('colours only in a terminal, and not with NO_COLOR', () => {
 	const paint = getPaint({ isTTY: true }, {});
 	expect(paint('failed', 'problem')).toBe('\x1b[31mfailed\x1b[39m');
 	expect(paint('idle', 'notice')).toBe('\x1b[33midle\x1b[39m');
-	expect(paint(`a ${paint('failed', 'problem')} b`, 'bold')).toBe('\x1b[1ma \x1b[31mfailed\x1b[39m b\x1b[22m');
 	expect(paint('85 %', 100)).toBe('\x1b[38;2;76;196;106m85 %\x1b[39m');
 });
 

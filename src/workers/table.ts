@@ -218,11 +218,5 @@ export function formatTable(
 	};
 	const formatRow = (row: Cell[]) =>
 		row.map((cell, column) => format(cell, isMessage(row, column) ? undefined : widths[column]));
-	return rows
-		.map((row, i) => {
-			const line = formatRow(row).join('  ').trimEnd();
-			// The first row of a worker is the one with its name.
-			return i > 0 && row[0].text !== '' ? paint(line, 'bold') : line;
-		})
-		.join('\n');
+	return rows.map((row) => formatRow(row).join('  ').trimEnd()).join('\n');
 }

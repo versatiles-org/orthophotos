@@ -52,7 +52,7 @@ export default defineTileRegion({
 		checked: '2026-11-12',
 		// Clips the imagery at the national border; `border: 'mask-both'` removes the fill outside the imagery.
 		mask: true,
-		releaseDate: '2025-10-04',
+		releaseDate: '2026-12-26',
 	},
 	init: async (ctx) => {
 		const indexPath = join(ctx.tempDir, 'index.txt');

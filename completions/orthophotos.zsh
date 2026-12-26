@@ -34,7 +34,7 @@ _orthophotos() {
 	fi
 
 	_arguments -C '(- *)--help[show the usage]' \
-		'1:command:((update\:"update idle workers" run\:"start a build on an idle worker" queue\:"edit the queue that all workers share" work\:"let an idle worker build the queue" check\:"look for missing tools and settings" setup\:"configure a new worker"))' \
+		'1:command:((update\:"update idle workers" run\:"start a build on an idle worker" queue\:"show or edit the queue that all workers share" work\:"let an idle worker build the queue" check\:"look for missing tools and settings" setup\:"configure a new worker"))' \
 		'*::argument:->arguments'
 	[[ $state == arguments ]] || return
 	case $words[1] in

@@ -16,6 +16,7 @@ import {
 	pinEntries,
 	QueueStorage,
 	sshShell,
+	type QueueOverview,
 	type QueueState,
 } from './queue/index.ts';
 import { getAllRegionMetadata } from './regions/index.ts';
@@ -26,10 +27,12 @@ import {
 	findStartProblem,
 	findWorker,
 	formatCheck,
+	formatSections,
 	formatTable,
 	getCpuReport,
 	formatTime,
 	getPaint,
+	getWidth,
 	getWorkerName,
 	getWorkerReports,
 	parseCommand,
@@ -38,8 +41,8 @@ import {
 	setUpWorker,
 	updateWorker,
 	type UpdateResult,
-	paintLine,
 	USAGE,
+	type Notice,
 	type WorkerReport,
 } from './workers/index.ts';
 
@@ -69,12 +72,14 @@ async function showStatus(): Promise<void> {
 	const queueWaiting = open?.some(({ region }) => (getRetry(region) ?? 0) <= now) ?? false;
 	const requeued = new Map(open?.map(({ region }) => [region, getRetry(region)]));
 	console.log(formatTable(reports, now, { cpu: cpu.usage, paint, queueWaiting, requeued }));
-	const warnings = reports.flatMap(({ name, disk }) => (disk?.warnings ?? []).map((text) => `! ${name}: ${text}`));
-	if (warnings.length > 0) console.log(`\n${warnings.map((line) => paintLine(line, paint)).join('\n')}`);
+	const disks = reports.flatMap(({ name, disk }) => (disk?.warnings ?? []).map((text) => ({ cells: [name, text] })));
+	const problems: Notice[] = disks.length > 0 ? [{ label: 'disk', rows: disks }] : [];
+	if (queue?.error !== undefined)
+		problems.push({ label: 'queue', rows: [{ cells: [`not readable: ${queue.error}`] }] });
 	// Only the column is missing then.
-	if (cpu.error !== undefined) console.log(`\n${paint(`Could not get the CPU usage: ${cpu.error}`, 'notice')}`);
-	if (queue?.state) showQueue(queue.state, queue.finished, reports, paint);
-	else if (queue?.error) console.log(`\n${paint(`! Could not read the queue: ${queue.error}`, 'problem')}`);
+	const remarks: Notice[] =
+		cpu.error === undefined ? [] : [{ label: 'CPU usage', rows: [{ cells: [`not available: ${cpu.error}`] }] }];
+	showSections(reports, queue?.state && { state: queue.state, finished: queue.finished }, { problems, remarks });
 	if (reports.some(({ builds }) => builds.some((build) => build.isRough))) {
 		console.log(
 			'\n~ Estimated from the files on the server, because the build started before it could report its progress.',
@@ -163,6 +168,11 @@ function expandQueuePatterns(patterns: string[]): string[] {
 	);
 }
 
+async function showWholeQueue(): Promise<void> {
+	const [reports, finished] = await Promise.all([getWorkerReports(workers, regionIds), listFinishedRegions()]);
+	showQueue(getQueue().read(), finished, reports);
+}
+
 async function addToQueue(patterns: string[], on: string | undefined, first: boolean): Promise<void> {
 	const queue = getQueue();
 	const worker = on && getWorkerName(findWorker(workers, on).address);
@@ -223,26 +233,59 @@ async function changeQueue(action: 'remove' | 'retry', patterns: string[], anywh
 	showQueue(queue.read(), finished, reports);
 }
 
-function showQueue(state: QueueState, finished: Set<string>, reports: WorkerReport[], paint = getPaint()): void {
+/** Shows the whole queue, and what needs attention in it. */
+function showQueue(state: QueueState, finished: Set<string>, reports: WorkerReport[]): void {
+	showSections(reports, { state, finished }, { isWhole: true });
+}
+
+/**
+ * Shows what has to be done, what is worth a look, and the queue.
+ *
+ * @param options.problems - Problems outside of the queue, shown before its own.
+ * @param options.isWhole - Show all regions that are waiting, not only an overview.
+ */
+function showSections(
+	reports: WorkerReport[],
+	queue: { state: QueueState; finished: Set<string> } | undefined,
+	{ problems = [], remarks = [], isWhole = false }: { problems?: Notice[]; remarks?: Notice[]; isWhole?: boolean },
+): void {
+	const paint = getPaint();
+	const overview = queue && getQueueOverview(queue.state, queue.finished, reports);
+	const waiting = (overview?.queue ?? []).map((notice) => (isWhole ? { ...notice, shortenedBy: undefined } : notice));
+	const text = formatSections(
+		[
+			{ title: 'TO DO', tone: 'problem', notices: [...problems, ...(overview?.problems ?? [])] },
+			{ title: 'TO LOOK AT', tone: 'notice', notices: [...remarks, ...(overview?.remarks ?? [])] },
+			{ title: 'QUEUE', count: overview?.waiting, notices: waiting },
+		],
+		{ width: getWidth(), paint },
+	);
+	if (text) console.log(`\n${text}`);
+	const clean = overview?.clean ?? 0;
+	if (clean > 0) {
+		const regions = clean === 1 ? 'region' : 'regions';
+		console.log(`\n${paint(`No fill in ${clean} ${regions} checked in the last 3 days.`, 'dim')}`);
+	}
+}
+
+function getQueueOverview(state: QueueState, finished: Set<string>, reports: WorkerReport[]): QueueOverview {
 	const asked = reports.filter(({ error }) => error === undefined);
 	const building = new Map(
 		asked.flatMap(({ name, builds }) =>
 			builds.filter(({ state, region }) => state === 'running' && region).map(({ region }) => [region!, name]),
 		),
 	);
-	const lines = [
-		...describeQueue(state, finished, building, new Set(asked.map(({ name }) => name)), formatTime),
-		...describeQueueWorkers(
-			state,
-			finished,
-			asked.map(({ name, loop, builds }) => ({
-				name,
-				loop: loop ?? true,
-				builds: builds.filter(({ state }) => state === 'running'),
-			})),
-		),
-	];
-	if (lines.length > 0) console.log(`\n${lines.map((line) => paintLine(line, paint)).join('\n')}`);
+	const overview = describeQueue(state, finished, building, new Set(asked.map(({ name }) => name)), formatTime);
+	const workerProblems = describeQueueWorkers(
+		state,
+		finished,
+		asked.map(({ name, loop, builds }) => ({
+			name,
+			loop: loop ?? true,
+			builds: builds.filter(({ state }) => state === 'running'),
+		})),
+	);
+	return { ...overview, problems: [...workerProblems, ...overview.problems] };
 }
 
 async function main(): Promise<void> {
@@ -256,6 +299,7 @@ async function main(): Promise<void> {
 	else if (command.name === 'check') await check(command.workers);
 	else if (command.name === 'setup') await setUp(command.worker, command);
 	else if (command.name === 'work') await startBuild(command.worker, '', [], false);
+	else if (command.name === 'queue') await showWholeQueue();
 	else if (command.name === 'queue add') await addToQueue(command.patterns, command.on, command.first);
 	else if (command.name === 'queue remove') await changeQueue('remove', command.patterns);
 	else if (command.name === 'queue retry') await changeQueue('retry', command.patterns, command.anywhere);

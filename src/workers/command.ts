@@ -26,6 +26,8 @@ export type WorkerCommand =
 	  }
 	/** Builds the regions of the queue, one after another. */
 	| { name: 'work'; worker: string }
+	/** Shows the whole queue. */
+	| { name: 'queue' }
 	| { name: 'queue add'; patterns: string[]; on?: string; first: boolean }
 	| { name: 'queue remove'; patterns: string[] }
 	/**
@@ -41,6 +43,7 @@ export const USAGE = `Usage: ./workers.sh [command]
                                     Busy workers are skipped.
   run <worker> <region> <tasks>     update an idle worker and start a build on it
       --force                       even if another worker can't be reached
+  queue                             show the whole queue, which the overview shortens
   queue add <region> …              add regions or patterns to the queue that all workers share
       --on <worker>                 only this one may build them
       --first                       before the others; also moves regions that are in the queue
@@ -101,6 +104,7 @@ function parseQueue(args: string[]): WorkerCommand {
 	const options = { on: { type: 'string' }, first: { type: 'boolean' }, anywhere: { type: 'boolean' } } as const;
 	const { values, positionals } = withUsage(() => parseOptions({ args, options, allowPositionals: true }));
 	const [action, ...patterns] = positionals;
+	if (args.length === 0) return { name: 'queue' };
 	if (patterns.length > 0) {
 		const { on, first, anywhere } = values;
 		if (action === 'add' && anywhere === undefined) return { name: 'queue add', patterns, on, first: first ?? false };

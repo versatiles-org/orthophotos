@@ -289,7 +289,11 @@ describe('describeQueueWorkers', () => {
 			{ name: 'b', loop: true, builds: [] },
 		];
 		expect(describeQueueWorkers(queue, new Set(), workers)).toEqual([
-			'! a runs no ./work.sh, so it, de/x wait for it in vain. Start ./work.sh in a tmux window there.',
+			{
+				label: 'no work.sh',
+				rows: [{ cells: ['a'], list: ['it', 'de/x'] }],
+				hint: 'these regions wait for the worker in vain. Start ./work.sh in a tmux window there.',
+			},
 		]);
 		expect(describeQueueWorkers(queue, new Set(['it', 'de/x']), workers)).toEqual([]);
 	});
@@ -307,8 +311,13 @@ describe('describeQueueWorkers', () => {
 			},
 		];
 		expect(describeQueueWorkers(queue, new Set(), workers)).toEqual([
-			"! hr is built on a with ./run.sh, so the queue won't note a failure or look for fill. To change that, stop " +
-				'it and start it again there with: node --env-file=config.env --import tsx/esm src/work.ts --region hr',
+			{
+				label: 'by run.sh',
+				rows: [{ cells: ['hr', 'on a'] }],
+				hint:
+					"the queue won't note a failure or look for fill. To change that, stop it and start it again there with:\n" +
+					'node --env-file=config.env --import tsx/esm src/work.ts --region hr',
+			},
 		]);
 	});
 });
@@ -324,13 +333,46 @@ describe('describeQueue', () => {
 			]),
 			failed: new Map([['de/x', 'a']]),
 		});
-		expect(describeQueue(queue, new Set(['li']), new Map([['ch', 'a']]), new Set(['a', 'b']))).toEqual([
-			'Queue: hr, pl (only c)',
-			'! de/x failed on a. To build it again there, where its tiles are: ./workers.sh queue retry de/x',
-			"! nl is reserved by b, which isn't building it. To build it again: ./workers.sh queue retry nl",
-			'se is reserved by laptop',
+		expect(describeQueue(queue, new Set(['li']), new Map([['ch', 'a']]), new Set(['a', 'b']))).toEqual({
+			problems: [
+				{
+					label: 'failed',
+					rows: [{ cells: ['de/x', 'on a'] }],
+					hint: 'to build it again there, where its tiles are: ./workers.sh queue retry de/x',
+				},
+				{
+					label: 'stuck',
+					rows: [{ cells: ['nl', "reserved by b, which isn't building it"] }],
+					hint: 'to build it again: ./workers.sh queue retry nl',
+				},
+			],
+			remarks: [],
+			queue: [
+				{ label: 'reserved', rows: [{ cells: ['c'], list: ['pl'] }] },
+				{ label: 'next', rows: [{ cells: [], list: ['hr'] }], shortenedBy: './workers.sh queue' },
+				{ label: 'elsewhere', rows: [{ cells: ['se', 'reserved by laptop'] }] },
+			],
+			waiting: 2,
+			clean: 0,
+		});
+		const empty = { problems: [], remarks: [], queue: [], waiting: 0, clean: 0 };
+		expect(describeQueue(state({}), new Set(), new Map(), new Set())).toEqual(empty);
+	});
+
+	it('groups neighbours of a country, and keeps the order', () => {
+		const queue = state({ entries: parseEntries('fr/a\nfr/b\nat\npt\npl/c\nfr/d') });
+		expect(describeQueue(queue, new Set(), new Map(), new Set()).queue[0].rows).toEqual([
+			{ cells: ['fr/'], list: ['a', 'b'] },
+			{ cells: [], list: ['at', 'pt'] },
+			{ cells: ['pl/'], list: ['c'] },
+			{ cells: ['fr/'], list: ['d'] },
 		]);
-		expect(describeQueue(state({}), new Set(), new Map(), new Set())).toEqual([]);
+	});
+
+	it('says if all regions of the queue are being built', () => {
+		const queue = state({ entries: parseEntries('hr'), taken: new Map([['hr', 'a']]) });
+		const overview = describeQueue(queue, new Set(), new Map([['hr', 'a']]), new Set(['a']));
+		expect(overview.queue).toEqual([{ label: 'next', rows: [{ cells: ['nothing left to start'] }] }]);
 	});
 
 	it('shows the fill checks of the last three days, of the files that are still there', () => {
@@ -346,11 +388,13 @@ describe('describeQueue', () => {
 		});
 		const format = (time: number) => `d${time / day}`;
 		const finished = new Set(['ee', 'hr', 'fi', 'cy']);
-		expect(describeQueue(queue, finished, new Map(), new Set(), format, 11 * day)).toEqual([
-			'hr has no fill (checked d9)',
-			'! ee has black fill in 3 areas (checked d10). To see where: npm run check:fill -- ee',
-			`fi has no black fill, but white in 1 area to look at (checked d${10 + 1 / day}): npm run check:fill -- fi`,
-		]);
+		expect(describeQueue(queue, finished, new Map(), new Set(), format, 11 * day)).toMatchObject({
+			problems: [
+				{ label: 'black fill', rows: [{ cells: ['ee', '3 areas', 'd10'] }], hint: 'npm run check:fill -- ee' },
+			],
+			remarks: [{ label: 'white fill', rows: [{ cells: ['fi', '1 area', `d${10 + 1 / day}`] }] }],
+			clean: 1,
+		});
 	});
 
 	it('says when a failed region is built again', () => {
@@ -362,8 +406,14 @@ describe('describeQueue', () => {
 			]),
 		});
 		const format = (time: number) => `t${time}`;
-		expect(describeQueue(queue, new Set(), new Map(), new Set(), format, 1000)).toEqual([
-			'Queue: is (waits until t2000, then built again on c), si (built again on d)',
+		expect(describeQueue(queue, new Set(), new Map(), new Set(), format, 1000).queue).toEqual([
+			{
+				label: 'reserved',
+				rows: [
+					{ cells: ['c'], list: ['is (again from t2000)'] },
+					{ cells: ['d'], list: ['si (again)'] },
+				],
+			},
 		]);
 	});
 });

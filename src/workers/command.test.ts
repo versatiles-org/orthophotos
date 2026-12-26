@@ -47,6 +47,7 @@ describe('parseCommand', () => {
 	});
 
 	it('reads the commands of the queue', () => {
+		expect(parse('queue')).toEqual({ name: 'queue' });
 		expect(parse('queue add hr fr/* --on a')).toEqual({
 			name: 'queue add',
 			patterns: ['hr', 'fr/*'],
@@ -65,7 +66,6 @@ describe('parseCommand', () => {
 	});
 
 	it.each([
-		'queue',
 		'queue add',
 		'queue foo hr',
 		'queue remove hr --first',

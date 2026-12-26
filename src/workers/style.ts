@@ -1,6 +1,6 @@
 /**
  * Colours for the output of `./workers.sh`. Problems and notices are marked in the colours of the terminal, and the
- * text says the same without them (`!`, `failed`, `nothing done for …`). The CPU usage and the free disk space are
+ * text says the same without them (`!`, `failed`, `nothing done for …`, `TO DO`). The CPU usage and the free disk space are
  * coloured on a scale from red through yellow to green, and show their percentage as text.
  */
 
@@ -42,9 +42,4 @@ export function getPaint(stream: { isTTY?: boolean } = process.stdout, env = pro
 		const format = tone === 'dim' ? 'dim' : tone === 'problem' ? 'red' : 'yellow';
 		return styleText(format, text, { validateStream: false });
 	};
-}
-
-/** Marks a line below the table that starts with `!` as a problem. */
-export function paintLine(line: string, paint: Paint): string {
-	return line.startsWith('!') ? paint(line, 'problem') : line;
 }

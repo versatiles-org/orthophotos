@@ -105,12 +105,23 @@ worker-1  ▆▇▇▆▇▇▇▇▇▆▇▇  94 %  171 GB  59 % !  ┬ fr/bre
                                               └ ee              fetch  8 %   –     failed 12-20 16:10
 worker-2  ▇▇▇▆▇▇▂▁▁▁▁▁  12 %  2.9 TB  85 %      hr              fetch  31 %  –     crashed 12-20 18:02
 
-! worker-1: fr/bretagne needs about 240.3 GB more, but only 171.0 GB are free.
+TO DO (2)
+  disk        worker-1  fr/bretagne needs about 240.3 GB more, but only 171.0 GB are free.
+  black fill  ee  3 areas  12-20 07:53
+              → npm run check:fill -- ee
+
+QUEUE (9)
+  reserved    worker-2  de/bayern, be (again from 12-20 19:00)
+  next        fr/  corse, normandie, occitanie
+              at, pt, sk
+              pl/  wielkopolskie
+
+No fill in 11 regions checked in the last 3 days.
 ```
 
 `LEFT` and `ENDS` (month, day and local time) are about the current task; merging and the waiting regions can't be estimated. The regions of a server are joined by a line and sorted by when they end; the server whose first region ends next comes first. A `~` marks a rough estimate for a build that was started before it could report its progress. `+5` after a region counts the regions after it in the same build, for builds started with a pattern such as `'fr/*'`. A build that failed or crashed in the last 24 hours keeps a row of its own until its region is built again, also while the server builds other regions.
 
-In a terminal, the lines of a server after its first are dimmed. Red marks what has to be done now: a failed or crashed build whose region isn't in the queue again, a worker that can't be reached, a disk that gets too full, and the lines below the table that start with `!`. Yellow marks what is worth a look: a build that has done nothing for an hour, an idle worker while the queue still has regions, and a failed build that will be built again (`failed 12-21 17:11, again 12-21 18:11`). The bars and numbers of `CPU`, and the free space in `FREE`, are coloured by their percentage on a scale from red (0 %) through yellow (50 %) to green (100 %), so a worker with an idle processor or a filling disk stands out. There are no colours in a pipe, or with `NO_COLOR` set.
+In a terminal, the lines of a server after its first are dimmed. Red marks what has to be done now: a failed or crashed build whose region isn't in the queue again, a worker that can't be reached, a disk that gets too full, and the section `TO DO`. Yellow marks what is worth a look: a build that has done nothing for an hour, an idle worker while the queue still has regions, a failed build that will be built again (`failed 12-21 17:11, again 12-21 18:11`), and the section `TO LOOK AT`. The bars and numbers of `CPU`, and the free space in `FREE`, are coloured by their percentage on a scale from red (0 %) through yellow (50 %) to green (100 %), so a worker with an idle processor or a filling disk stands out. There are no colours in a pipe, or with `NO_COLOR` set.
 
 `CPU` has a bar for every 5 minutes of the last hour, and the newest of them as a number; `▇` means that all cores are busy, `·` that there is no measurement. The values come from the Hetzner Cloud, through its tool `hcloud` on your local machine. Without it, the column is left out, and workers that aren't in the active project of `hcloud` show `–`.
 
@@ -135,14 +146,15 @@ Instead of giving each server its own regions, put them into a queue that all se
 ./workers.sh queue add de/bayern --on worker-2  # only worker-2, e.g. because of its disk
 ./workers.sh queue add lu --first             # before the others
 ./workers.sh queue remove ch
+./workers.sh queue                            # show the whole queue
 ./workers.sh work worker-1                    # let an idle server build the queue
 ```
 
-`work` starts `./work.sh` on the server. It takes the first region that isn't finished, that no other server is building and that fits on the disk, builds it with the tasks 1-3, looks for fill in the uploaded file as `npm run check:fill` does, and goes on until nothing is left for this server. Before each region it checks the server, and after each it updates the checkout. `./workers.sh` shows the result of each check for three days below the queue, black fill as a problem, unless the file was deleted or renamed since; the full report is in `.queue/checked/` on the storage box. New regions can be added at any time; a server that has finished needs another `work`.
+`work` starts `./work.sh` on the server. It takes the first region that isn't finished, that no other server is building and that fits on the disk, builds it with the tasks 1-3, looks for fill in the uploaded file as `npm run check:fill` does, and goes on until nothing is left for this server. Before each region it checks the server, and after each it updates the checkout. `./workers.sh` shows the result of each check for three days, black fill in `TO DO`, white fill in `TO LOOK AT` and the others as a count, unless the file was deleted or renamed since; the full report is in `.queue/checked/` on the storage box. New regions can be added at any time; a server that has finished needs another `work`.
 
-`./workers.sh` shows what is waiting, and what needs attention:
+`./workers.sh` shows what is waiting in the section `QUEUE`: under `reserved` the regions that only one server may build, with `(again)` after those that failed there, and under `next` those that any server takes, in this order. Neighbours of the same country share a line. Long lists are shortened; `./workers.sh queue` shows all of them. What needs attention is in `TO DO`:
 
-- **A region failed.** The servers go on with the others. Most failures are servers of the sources that are down for a while, so a region that failed on a server is built there again after 1 hour, and after 4 hours if it fails again (`src/queue/retry.ts`). The server builds other regions meanwhile, and the retry comes when its current one is done, or next to it if there is room. Only after the third failure is the region marked as failed (`! … failed on …` below the table). `queue retry` starts a waiting retry at once. After a fix, `./workers.sh queue retry <region>` gives it back to the server it failed on (`<region> @<server>` in the queue): its tiles are there, so it only repeats what failed. It builds the region when its current one is done, or at once with `./run.sh <region> all` in a tmux window of its own. `--anywhere` gives it to every server instead, e.g. if that server is gone.
+- **A region failed.** The servers go on with the others. Most failures are servers of the sources that are down for a while, so a region that failed on a server is built there again after 1 hour, and after 4 hours if it fails again (`src/queue/retry.ts`). The server builds other regions meanwhile, and the retry comes when its current one is done, or next to it if there is room. Only after the third failure is the region marked as failed (`failed` in `TO DO`). `queue retry` starts a waiting retry at once. After a fix, `./workers.sh queue retry <region>` gives it back to the server it failed on (`<region> @<server>` in the queue): its tiles are there, so it only repeats what failed. It builds the region when its current one is done, or at once with `./run.sh <region> all` in a tmux window of its own. `--anywhere` gives it to every server instead, e.g. if that server is gone.
 - **A build was stopped** with Ctrl+C. The server stops working on the queue. Its tiles stay there, so its region stays in the queue for that server only (`<region> @<server>`), and `work` on the same server goes on where it was stopped. To let any server build it, from the beginning, add it again without `--on`.
 - **A server crashed.** Its region stays reserved. `work` on the same server goes on with it first; `queue retry` gives it to the others.
 - **The disk is nearly full, or a check fails.** The server stops and prints why.

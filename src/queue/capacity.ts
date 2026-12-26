@@ -17,10 +17,15 @@ export const CPU_WINDOW_MS = 30 * 60 * 1000;
 export const MIN_FREE_MEMORY = 0.4;
 /**
  * A region that sizes itself to the memory (`memoryGB`) takes that much whenever it converts an image, and little in
- * between, so the available memory says nothing then. Next to it, only one more build starts, converting this many
- * images at a time instead of the usual 4 (`CONVERT_CONCURRENCY`)…
+ * between, so the available memory says nothing then. Next to it, at most this many more builds start…
  */
-export const CONVERT_CONCURRENCY_NEXT_TO_MEMORY = 2;
+export const MAX_BUILDS_NEXT_TO_MEMORY = 2;
+/**
+ * …each converting this many images at a time instead of the usual 4 (`CONVERT_CONCURRENCY`), so that together they
+ * convert no more than one build with 2 did. Two builds with slow sources (a WMS, a download limited per client) then
+ * share that memory, while a French région spends hours downloading its archives (December 2026)…
+ */
+export const CONVERT_CONCURRENCY_NEXT_TO_MEMORY = 1;
 /** …if the memory that region leaves is at least this much: 11 GB of a worker with 31 GB, next to `memoryGB: 20`. */
 export const MIN_MEMORY_NEXT_TO_MEMORY = 8e9;
 
@@ -96,7 +101,9 @@ export function findCapacityProblem({
 	memory?: { total: number; taken: number };
 }): string | undefined {
 	if (builds >= MAX_BUILDS) return `${builds} builds run here already`;
-	if (memory && builds >= 2) return 'a region that needs much memory runs here next to another build';
+	if (memory && builds > MAX_BUILDS_NEXT_TO_MEMORY) {
+		return `a region that needs much memory runs here next to ${MAX_BUILDS_NEXT_TO_MEMORY} other builds`;
+	}
 	if (cpu === undefined) return 'the processor has not been measured long enough';
 	if (cpu >= MAX_CPU) return `the processor is busy (${Math.round(cpu * 100)} %)`;
 	if (memory) {

@@ -209,22 +209,27 @@ describe.skipIf(!hasGdal)('maskFillFile with a grayscale raster', () => {
 	test.each([
 		['in memory', {}],
 		['in blocks', { maxPixelsInMemory: 100, blockSize: 32 }],
-	])('masks its white fill %s and writes RGBA', async (_, sizes) => {
-		const dir = mkdtempSync(join(tmpdir(), 'fill-mask-gray-'));
-		try {
-			const output = join(dir, 'masked.tif');
-			await maskFillFile(grayTiff(dir), output, { ...BORDER_FILL_OPTIONS, fills: ['white'], ...sizes });
-			const info = spawnSync('gdalinfo', [output], { encoding: 'utf-8' }).stdout;
-			expect(info.match(/ColorInterp=\w+/g)).toEqual([
-				'ColorInterp=Red',
-				'ColorInterp=Green',
-				'ColorInterp=Blue',
-				'ColorInterp=Alpha',
-			]);
-			expect(pixel(output, 10, 10)).toEqual([46, 46, 46, 255]);
-			expect(pixel(output, 50, 10)[3]).toBe(0);
-		} finally {
-			safeRm(dir);
-		}
-	});
+	])(
+		'masks its white fill %s and writes RGBA',
+		async (_, sizes) => {
+			const dir = mkdtempSync(join(tmpdir(), 'fill-mask-gray-'));
+			try {
+				const output = join(dir, 'masked.tif');
+				await maskFillFile(grayTiff(dir), output, { ...BORDER_FILL_OPTIONS, fills: ['white'], ...sizes });
+				const info = spawnSync('gdalinfo', [output], { encoding: 'utf-8' }).stdout;
+				expect(info.match(/ColorInterp=\w+/g)).toEqual([
+					'ColorInterp=Red',
+					'ColorInterp=Green',
+					'ColorInterp=Blue',
+					'ColorInterp=Alpha',
+				]);
+				expect(pixel(output, 10, 10)).toEqual([46, 46, 46, 255]);
+				expect(pixel(output, 50, 10)[3]).toBe(0);
+			} finally {
+				safeRm(dir);
+			}
+		},
+		// Under 1.5 s alone, but over 5 s while the full check runs on all cores (December 2026).
+		20_000,
+	);
 });

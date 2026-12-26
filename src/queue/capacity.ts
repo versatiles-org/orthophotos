@@ -28,6 +28,11 @@ export const MAX_BUILDS_NEXT_TO_MEMORY = 2;
 export const CONVERT_CONCURRENCY_NEXT_TO_MEMORY = 1;
 /** …if the memory that region leaves is at least this much: 11 GB of a worker with 31 GB, next to `memoryGB: 20`. */
 export const MIN_MEMORY_NEXT_TO_MEMORY = 8e9;
+/**
+ * Next to such a region the processor may be busier than `MAX_CPU`: a French région converting alone keeps it at
+ * about 50 %, which left a worker with one build (December 2026), and a build next to it converts only 1 image.
+ */
+export const MAX_CPU_NEXT_TO_MEMORY = 0.65;
 
 /** The processor's counters since boot, from the first line of `/proc/stat`. */
 export interface CpuTimes {
@@ -105,7 +110,7 @@ export function findCapacityProblem({
 		return `a region that needs much memory runs here next to ${MAX_BUILDS_NEXT_TO_MEMORY} other builds`;
 	}
 	if (cpu === undefined) return 'the processor has not been measured long enough';
-	if (cpu >= MAX_CPU) return `the processor is busy (${Math.round(cpu * 100)} %)`;
+	if (cpu >= (memory ? MAX_CPU_NEXT_TO_MEMORY : MAX_CPU)) return `the processor is busy (${Math.round(cpu * 100)} %)`;
 	if (memory) {
 		if (memory.total - memory.taken < MIN_MEMORY_NEXT_TO_MEMORY) return 'a region here takes most of the memory';
 	} else if (freeMemory === undefined || freeMemory < MIN_FREE_MEMORY) {

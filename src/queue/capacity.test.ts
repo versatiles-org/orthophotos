@@ -78,4 +78,10 @@ describe('findCapacityProblem', () => {
 		expect(findCapacityProblem({ ...room, builds: 3, memory })).toMatch('next to 2 other builds');
 		expect(findCapacityProblem({ ...room, memory: { total: 31.3e9, taken: 30e9 } })).toMatch('most of the memory');
 	});
+
+	it('allows a busier processor next to a region that needs much memory', () => {
+		const memory = { total: 31.3e9, taken: 20e9 };
+		expect(findCapacityProblem({ ...room, cpu: 0.55, memory })).toBeUndefined();
+		expect(findCapacityProblem({ ...room, cpu: 0.7, memory })).toBe('the processor is busy (70 %)');
+	});
 });

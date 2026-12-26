@@ -25,7 +25,7 @@ export const FR_REGIONS: FrSubRegionOptions[] = [
 		// Côte-d'Or, Doubs, Jura, Nièvre, Haute-Saône, Saône-et-Loire, Yonne,
 		// Territoire de Belfort
 		departmentCodes: ['D021', 'D025', 'D039', 'D058', 'D070', 'D071', 'D089', 'D090'],
-		releaseDate: '2026-04-29',
+		releaseDate: '2026-12-26',
 	},
 	{
 		name: 'fr/bretagne',

@@ -8,9 +8,9 @@ import { styleText } from 'node:util';
 
 /**
  * `problem`: something has to be done now, red. `notice`: worth a look, such as an idle worker, yellow. A number:
- * a percentage on the scale, 0 red, 50 yellow, 100 green.
+ * a percentage on the scale, 0 red, 50 yellow, 100 green. `bold`: the first row of a worker; colours can be inside.
  */
-export type Tone = 'problem' | 'notice' | number;
+export type Tone = 'problem' | 'notice' | 'bold' | number;
 
 export type Paint = (text: string, tone: Tone) => string;
 
@@ -39,7 +39,8 @@ export function getPaint(stream: { isTTY?: boolean } = process.stdout, env = pro
 	if (!stream.isTTY || env.NO_COLOR) return noPaint;
 	return (text, tone) => {
 		if (typeof tone === 'number') return `\x1b[38;2;${percentToRgb(tone).join(';')}m${text}\x1b[39m`;
-		return styleText(tone === 'problem' ? 'red' : 'yellow', text, { validateStream: false });
+		const format = tone === 'bold' ? 'bold' : tone === 'problem' ? 'red' : 'yellow';
+		return styleText(format, text, { validateStream: false });
 	};
 }
 

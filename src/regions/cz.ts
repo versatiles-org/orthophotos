@@ -65,7 +65,7 @@ export default defineTileRegion({
 		date: '2024-2025',
 		resolution: 12.5,
 		checked: '2026-11-12',
-		releaseDate: '2026-03-25',
+		releaseDate: '2026-12-26',
 		mask: true,
 	},
 	init: async (ctx) => {

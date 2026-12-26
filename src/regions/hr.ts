@@ -116,7 +116,7 @@ export default defineTileRegion<HrItem, HrDownload>({
 	name: 'hr',
 	meta: {
 		status: 'released',
-		releaseDate: '2026-05-13',
+		releaseDate: '2026-12-27',
 		notes: [
 			'INSPIRE View Service for Orthoimagery from the State Geodetic Administration (DGU).',
 			'Source data: 50 cm RGB orthophoto (DOF5) from 2019 and 2020; only the eastern tip around Ilok is from 2017 and 2018, and has a watermark.',

@@ -123,6 +123,6 @@ export const FR_REGIONS: FrSubRegionOptions[] = [
 	},
 	{ name: 'fr/martinique', departmentCodes: ['D972'], releaseDate: '2026-04-26' },
 	{ name: 'fr/guyane', departmentCodes: ['D973'], releaseDate: '2026-04-27' },
-	{ name: 'fr/la_reunion', departmentCodes: ['D974'], releaseDate: '2026-04-27' },
+	{ name: 'fr/la_reunion', departmentCodes: ['D974'], releaseDate: '2026-12-27' },
 	{ name: 'fr/mayotte', departmentCodes: ['D976'], releaseDate: '2026-04-27' },
 ];

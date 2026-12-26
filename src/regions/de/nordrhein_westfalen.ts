@@ -31,11 +31,11 @@ export function parseFilenames(html: string): string[] {
  * The state is split into its administrative districts (Regierungsbezirke), so that each fits on the disk of
  * a small server. `minFiles` is a little below the count in December 2026, 36,616 images in total.
  */
-export const DISTRICTS = [
+export const DISTRICTS: { name: string; minFiles: number; releaseDate?: string }[] = [
 	{ name: 'de/arnsberg', minFiles: 8600 },
 	{ name: 'de/detmold', minFiles: 6800 },
 	{ name: 'de/duesseldorf', minFiles: 5300 },
-	{ name: 'de/koeln', minFiles: 7800 },
+	{ name: 'de/koeln', minFiles: 7800, releaseDate: '2026-12-26' },
 	{ name: 'de/muenster', minFiles: 7100 },
 ];
 
@@ -46,7 +46,7 @@ export function getImageCenter(filename: string): Position {
 	return utmToLonLat(32, Number(match[1]) * 1000 + 500, Number(match[2]) * 1000 + 500);
 }
 
-function defineDistrict({ name, minFiles }: (typeof DISTRICTS)[number]): RegionPipeline {
+function defineDistrict({ name, minFiles, releaseDate }: (typeof DISTRICTS)[number]): RegionPipeline {
 	return defineTileRegion({
 		name,
 		meta: {
@@ -68,7 +68,8 @@ function defineDistrict({ name, minFiles }: (typeof DISTRICTS)[number]): RegionP
 			date: '2022-2026',
 			resolution: 10,
 			checked: '2026-11-12',
-			releaseDate: '2026-03-22',
+			// The release of the whole state, until a district's new build is checked.
+			releaseDate: releaseDate ?? '2026-03-22',
 			mask: true,
 			aggregateUnder: 'de/nordrhein_westfalen',
 			// 10 cm source pixels, about 0.16 m in Web Mercator at 51° N: zoom 19 (0.15 m) shows the

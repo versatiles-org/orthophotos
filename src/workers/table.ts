@@ -153,9 +153,22 @@ export interface TableOptions {
 
 type Requeued = Map<string, number | undefined>;
 
+/** The line that joins the builds of a worker, in front of their regions. A single one needs none. */
+function getBranch(index: number, count: number): string {
+	if (count === 1) return '  ';
+	if (index === 0) return '┬ ';
+	return index < count - 1 ? '├ ' : '└ ';
+}
+
+/** Puts text in front of a cell, without the colour of the cell. */
+function prefixCell(prefix: string, cell: Cell): Cell {
+	return { ...cell, text: prefix + cell.text, from: prefix.length + (cell.from ?? 0) };
+}
+
 /**
- * One row per build, the next one to finish first, then those without an estimate, then workers without a
- * running build, and builds that failed or crashed.
+ * One row per build, grouped by worker. The builds of a worker are sorted by when they finish, then those without
+ * an estimate, then those that failed or crashed. The workers are sorted by their first build in the same way,
+ * those without a running build last.
  */
 export function formatTable(
 	reports: WorkerReport[],
@@ -164,27 +177,28 @@ export function formatTable(
 ): string {
 	const hasCpu = cpu.size > 0;
 	const server = ['WORKER', ...(hasCpu ? ['CPU'] : []), 'FREE'];
-	const rows: Cell[][] = [[...server, 'REGION', 'TASK', 'DONE', 'LEFT', 'ENDS'].map((text) => ({ text }))];
-	const entries = reports
-		.flatMap((report) => {
-			const builds = report.builds.flatMap((build) => [build, ...getFailedRegions(build)]);
-			return (builds.length > 0 ? builds : [undefined]).map((build) => ({ report, build }));
-		})
-		.sort((a, b) => getSortKey(a.build) - getSortKey(b.build));
-	// CPU and disk belong to the worker, so only its first row shows them.
-	const shown = new Set<string>();
-	for (const { report, build } of entries) {
+	const header = [...server, '  REGION', 'TASK', 'DONE', 'LEFT', 'ENDS'];
+	const rows: Cell[][] = [header.map((text) => ({ text }))];
+	const groups = reports
+		.map((report) => ({
+			report,
+			builds: report.builds
+				.flatMap((build) => [build, ...getFailedRegions(build)])
+				.sort((a, b) => getSortKey(a) - getSortKey(b)),
+		}))
+		.sort((a, b) => getSortKey(a.builds[0]) - getSortKey(b.builds[0]));
+	for (const { report, builds } of groups) {
 		const { name, disk, error } = report;
-		const first = !shown.has(name);
-		shown.add(name);
-		const machine = first
-			? [...(hasCpu ? [describeCpu(cpu.get(name))] : []), describeDisk(disk)]
-			: [...(hasCpu ? [{ text: '' }] : []), { text: '' }];
-		const start = [{ text: name }, ...machine];
+		// Name, CPU and disk belong to the worker, so only its first row shows them.
+		const machine = [{ text: name }, ...(hasCpu ? [describeCpu(cpu.get(name))] : []), describeDisk(disk)];
 		const message: Cell = error
 			? { text: error, tone: 'problem' }
 			: { text: 'idle', tone: queueWaiting ? 'notice' : undefined };
-		rows.push([...start, ...(build ? describeBuild(build, now, requeued) : [message])]);
+		const entries = builds.length > 0 ? builds.map((build) => describeBuild(build, now, requeued)) : [[message]];
+		entries.forEach(([first, ...others], i) => {
+			const start = i === 0 ? machine : server.map(() => ({ text: '' }));
+			rows.push([...start, prefixCell(getBranch(i, entries.length), first), ...others]);
+		});
 	}
 	// A message instead of a build spans the other columns, so it doesn't make the region column wider.
 	const isMessage = (row: Cell[], column: number) => column >= server.length && row.length < rows[0].length;

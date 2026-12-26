@@ -99,14 +99,16 @@ Before rebuilding regions for a release, work through [docs/building-a-release.m
 `./workers.sh` shows what your build servers are doing and when they finish. List their SSH addresses as `workers` in the `config.env` of your local machine, separated by spaces, or one per line between double quotes (without comments between them). If the checkout isn't in `~/orthophotos`, add its folder: `root@worker-1.example.org:/path/to/orthophotos`. Your SSH key must give access to the servers without a password.
 
 ```
-WORKER    CPU                 FREE            REGION          TASK   DONE  LEFT  ENDS
-worker-1  ▆▇▇▆▇▇▇▇▇▆▇▇  94 %  171 GB  59 % !  fr/bretagne +5  fetch  64 %  5.7h  12-20 23:40
-worker-2  ▇▇▇▆▇▇▂▁▁▁▁▁  12 %  2.9 TB  85 %    hr              fetch  31 %  –     crashed 12-20 18:02
+WORKER    CPU                 FREE              REGION          TASK   DONE  LEFT  ENDS
+worker-1  ▆▇▇▆▇▇▇▇▇▆▇▇  94 %  171 GB  59 % !  ┬ fr/bretagne +5  fetch  64 %  5.7h  12-20 23:40
+                                              ├ pl/opolskie     fetch  22 %  18h   12-21 12:00
+                                              └ ee              fetch  8 %   –     failed 12-20 16:10
+worker-2  ▇▇▇▆▇▇▂▁▁▁▁▁  12 %  2.9 TB  85 %      hr              fetch  31 %  –     crashed 12-20 18:02
 
 ! worker-1: fr/bretagne needs about 240.3 GB more, but only 171.0 GB are free.
 ```
 
-`LEFT` and `ENDS` (month, day and local time) are about the current task; merging and the waiting regions can't be estimated. The server that finishes next comes first. A `~` marks a rough estimate for a build that was started before it could report its progress. `+5` after a region counts the regions after it in the same build, for builds started with a pattern such as `'fr/*'`. A build that failed or crashed in the last 24 hours keeps a row of its own until its region is built again, also while the server builds other regions.
+`LEFT` and `ENDS` (month, day and local time) are about the current task; merging and the waiting regions can't be estimated. The regions of a server are joined by a line and sorted by when they end; the server whose first region ends next comes first. A `~` marks a rough estimate for a build that was started before it could report its progress. `+5` after a region counts the regions after it in the same build, for builds started with a pattern such as `'fr/*'`. A build that failed or crashed in the last 24 hours keeps a row of its own until its region is built again, also while the server builds other regions.
 
 In a terminal, red marks what has to be done now: a failed or crashed build whose region isn't in the queue again, a worker that can't be reached, a disk that gets too full, and the lines below the table that start with `!`. Yellow marks what is worth a look: a build that has done nothing for an hour, an idle worker while the queue still has regions, and a failed build that will be built again (`failed 12-21 17:11, again 12-21 18:11`). The bars and numbers of `CPU`, and the free space in `FREE`, are coloured by their percentage on a scale from red (0 %) through yellow (50 %) to green (100 %), so a worker with an idle processor or a filling disk stands out. There are no colours in a pipe, or with `NO_COLOR` set.
 

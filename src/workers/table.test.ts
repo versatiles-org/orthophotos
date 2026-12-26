@@ -56,15 +56,15 @@ describe('formatTable', () => {
 			NOW,
 		);
 		expect(table.split('\n')).toEqual([
-			'WORKER  FREE      REGION          TASK   DONE  LEFT  ENDS',
-			'b       3.0 TB    ee              fetch  10 %  ~30m  12-20 12:30',
-			'a       171 GB !  fr/bretagne +5  fetch  64 %  1.0h  12-20 13:00',
-			'c       –         hr              fetch  30 %  –     nothing done for 2.0h',
-			'd       –         li +1           merge  –     –     ?',
-			'a                 fr/corse        –      –     –     failed',
-			'e       –         ro              fetch  –     –     crashed 12-20 12:00',
-			'f       50 GB     idle',
-			'g       –         not reachable: a long message that must not widen the columns',
+			'WORKER  FREE        REGION          TASK   DONE  LEFT  ENDS',
+			'b       3.0 TB      ee              fetch  10 %  ~30m  12-20 12:30',
+			'a       171 GB !  ┬ fr/bretagne +5  fetch  64 %  1.0h  12-20 13:00',
+			'                  └ fr/corse        –      –     –     failed',
+			'c       –           hr              fetch  30 %  –     nothing done for 2.0h',
+			'd       –           li +1           merge  –     –     ?',
+			'e       –           ro              fetch  –     –     crashed 12-20 12:00',
+			'f       50 GB       idle',
+			'g       –           not reachable: a long message that must not widen the columns',
 		]);
 	});
 
@@ -74,9 +74,9 @@ describe('formatTable', () => {
 			{ name: 'b', builds: [] },
 		];
 		expect(formatTable(reports, NOW, { cpu: new Map([['a', [0, 0.5, 1]]]) }).split('\n')).toEqual([
-			'WORKER  CPU        FREE  REGION  TASK  DONE  LEFT  ENDS',
-			'a       ▁▄▇ 100 %  –     ee      –     –     –     ?',
-			'b       –          –     idle',
+			'WORKER  CPU        FREE    REGION  TASK  DONE  LEFT  ENDS',
+			'a       ▁▄▇ 100 %  –       ee      –     –     –     ?',
+			'b       –          –       idle',
 		]);
 	});
 
@@ -95,12 +95,12 @@ describe('formatTable', () => {
 			['d', [0.1, 0.1]],
 		]);
 		expect(formatTable(reports, NOW, { cpu, paint, queueWaiting: true }).split('\n')).toEqual([
-			'WORKER  CPU       FREE          REGION  TASK  DONE  LEFT  ENDS',
-			'a       <90>▇</><20>▂</> <20> 20 %</>  <p>5 GB !</>        ee      –     –     1.0h  12-20 13:00',
-			'c       <90>▇</><80>▆</> <80> 80 %</>  –             hr      –     30 %  –     <n>nothing done for 2.0h</>',
-			'b       –         –             <p>si</>      –     –     –     <p>failed 12-20 12:00</>',
-			'd       <10>▁</><10>▁</> <10> 10 %</>  <85>247 GB  85 %</>  <n>idle</>',
-			'e       –         –             <p>not reachable</>',
+			'WORKER  CPU       FREE            REGION  TASK  DONE  LEFT  ENDS',
+			'a       <90>▇</><20>▂</> <20> 20 %</>  <p>5 GB !</>          ee      –     –     1.0h  12-20 13:00',
+			'c       <90>▇</><80>▆</> <80> 80 %</>  –               hr      –     30 %  –     <n>nothing done for 2.0h</>',
+			'b       –         –               <p>si</>      –     –     –     <p>failed 12-20 12:00</>',
+			'd       <10>▁</><10>▁</> <10> 10 %</>  <85>247 GB  85 %</>    <n>idle</>',
+			'e       –         –               <p>not reachable</>',
 		]);
 	});
 
@@ -116,35 +116,43 @@ describe('formatTable', () => {
 			['si', undefined],
 		]);
 		expect(formatTable(reports, NOW, { paint, requeued }).split('\n')).toEqual([
-			'WORKER  FREE  REGION  TASK  DONE  LEFT  ENDS',
-			'a       –     <n>is</>      –     –     –     <n>failed 12-20 12:00, again 12-20 13:00</>',
-			'b       –     <n>si</>      –     –     –     <n>failed 12-20 12:00, queued again</>',
-			'c       –     <p>hr</>      –     –     –     <p>crashed 12-20 12:00</>',
+			'WORKER  FREE    REGION  TASK  DONE  LEFT  ENDS',
+			'a       –       <n>is</>      –     –     –     <n>failed 12-20 12:00, again 12-20 13:00</>',
+			'b       –       <n>si</>      –     –     –     <n>failed 12-20 12:00, queued again</>',
+			'c       –       <p>hr</>      –     –     –     <p>crashed 12-20 12:00</>',
 		]);
 	});
 
-	it('shows the CPU usage and the free space only in the first row of a worker', () => {
+	it('groups the builds by worker, and sorts them and the workers by when they finish', () => {
+		const paint = (text: string, tone: Tone) => (typeof tone === 'number' ? text : `<${tone[0]}>${text}</>`);
 		const reports = [
 			{
 				name: 'a',
-				disk: { free: 50e9, warnings: [] },
-				builds: [build({ region: 'ee', finishesAt: NOW + HOUR }), build({ region: 'lv', finishesAt: NOW + 2 * HOUR })],
-			},
-			{
-				name: 'b',
 				disk: { free: 60e9, warnings: [] },
 				builds: [build({ region: 'lt', finishesAt: NOW + 1.5 * HOUR })],
 			},
+			{
+				name: 'b',
+				disk: { free: 50e9, warnings: [] },
+				builds: [
+					build({ state: 'failed', region: 'si', endedAt: NOW }),
+					build({ region: 'li' }),
+					build({ region: 'lv', finishesAt: NOW + 2 * HOUR }),
+					build({ region: 'ee', finishesAt: NOW + HOUR }),
+				],
+			},
 		];
 		const cpu = new Map([
-			['a', [0.5]],
-			['b', [1]],
+			['a', [1]],
+			['b', [0.5]],
 		]);
-		expect(formatTable(reports, NOW, { cpu }).split('\n')).toEqual([
-			'WORKER  CPU      FREE   REGION  TASK  DONE  LEFT  ENDS',
-			'a       ▄  50 %  50 GB  ee      –     –     1.0h  12-20 13:00',
-			'b       ▇ 100 %  60 GB  lt      –     –     1.5h  12-20 13:30',
-			'a                       lv      –     –     2.0h  12-20 14:00',
+		expect(formatTable(reports, NOW, { cpu, paint }).split('\n')).toEqual([
+			'WORKER  CPU      FREE     REGION  TASK  DONE  LEFT  ENDS',
+			'b       ▄  50 %  50 GB  ┬ ee      –     –     1.0h  12-20 13:00',
+			'                        ├ lv      –     –     2.0h  12-20 14:00',
+			'                        ├ li      –     –     –     ?',
+			'                        └ <p>si</>      –     –     –     <p>failed 12-20 12:00</>',
+			'a       ▇ 100 %  60 GB    lt      –     –     1.5h  12-20 13:30',
 		]);
 	});
 
@@ -154,8 +162,8 @@ describe('formatTable', () => {
 			{ name: 'long-name', builds: [], error: 'not reachable' },
 		];
 		expect(formatTable(reports, NOW).split('\n').slice(1)).toEqual([
-			'a          –     ee      –     –     –     ?',
-			'long-name  –     not reachable',
+			'a          –       ee      –     –     –     ?',
+			'long-name  –       not reachable',
 		]);
 	});
 });

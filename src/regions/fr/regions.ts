@@ -37,7 +37,7 @@ export const FR_REGIONS: FrSubRegionOptions[] = [
 		name: 'fr/centre_val_de_loire',
 		// Cher, Eure-et-Loir, Indre, Indre-et-Loire, Loir-et-Cher, Loiret
 		departmentCodes: ['D018', 'D028', 'D036', 'D037', 'D041', 'D045'],
-		releaseDate: '2026-05-04',
+		releaseDate: '2026-12-26',
 	},
 	{
 		name: 'fr/corse',

@@ -53,7 +53,8 @@ export function moheliItems(url: string, info: { geoTransform: number[]; size: n
 export default defineTileRegion<MoheliItem, { tifPath: string }>({
 	name: 'km/moheli',
 	meta: {
-		status: 'scraping',
+		status: 'released',
+		releaseDate: '2026-12-27',
 		notes: [
 			'Orthophoto of the whole island from the AMCC project (EU-funded), on OpenAerialMap: one cloud-optimized GeoTIFF, read in windows of 2.5 km.',
 			'The island is surrounded by black fill.',

@@ -54,7 +54,7 @@ export const US_STATES: UsStateOptions[] = [
 	{ name: 'us/tennessee', code: 'tn', year: 2025, resolution: 30, minFiles: 2937 }, // 2997 files, 5.28 TB
 	{ name: 'us/texas', code: 'tx', year: 2024, resolution: 60, minFiles: 16922 }, // 17268 files, 7.87 TB
 	{ name: 'us/utah', code: 'ut', year: 2024, resolution: 60, minFiles: 5909 }, // 6030 files, 2.46 TB
-	{ name: 'us/vermont', code: 'vt', year: 2025, resolution: 30, minFiles: 795 }, // 812 files, 1.35 TB
+	{ name: 'us/vermont', code: 'vt', year: 2025, resolution: 30, minFiles: 795, releaseDate: '2026-12-27' }, // 812 files, 1.35 TB
 	{ name: 'us/virginia', code: 'va', year: 2025, resolution: 30, minFiles: 2970 }, // 3031 files, 3.97 TB
 	{ name: 'us/washington', code: 'wa', year: 2023, resolution: 60, minFiles: 5605 }, // 5720 files, 2.25 TB
 	{ name: 'us/west_virginia', code: 'wv', year: 2022, resolution: 60, minFiles: 1794 }, // 1831 files, 0.88 TB

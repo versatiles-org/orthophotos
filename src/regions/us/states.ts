@@ -17,7 +17,7 @@ export const US_STATES: UsStateOptions[] = [
 	{ name: 'us/arkansas', code: 'ar', year: 2025, resolution: 60, minFiles: 3513 }, // 3585 files, 1.71 TB
 	{ name: 'us/california', code: 'ca', year: 2024, resolution: 60, minFiles: 10847 }, // 11069 files, 4.92 TB
 	{ name: 'us/colorado', code: 'co', year: 2023, resolution: 30, minFiles: 7274 }, // 7423 files, 14.92 TB
-	{ name: 'us/connecticut', code: 'ct', year: 2025, resolution: 60, minFiles: 404 }, // 413 files, 0.19 TB
+	{ name: 'us/connecticut', code: 'ct', year: 2025, resolution: 60, minFiles: 404, releaseDate: '2026-12-27' }, // 413 files, 0.19 TB
 	{ name: 'us/delaware', code: 'de', year: 2023, resolution: 30, minFiles: 172 }, // 176 files, 0.24 TB
 	{ name: 'us/florida', code: 'fl', year: 2025, resolution: 30, minFiles: 3726 }, // 3803 files, 6.92 TB
 	{ name: 'us/georgia', code: 'ga', year: 2025, resolution: 30, minFiles: 3834 }, // 3913 files, 7.27 TB
@@ -30,7 +30,7 @@ export const US_STATES: UsStateOptions[] = [
 	{ name: 'us/louisiana', code: 'la', year: 2025, resolution: 60, minFiles: 3224 }, // 3290 files, 1.60 TB
 	{ name: 'us/maine', code: 'me', year: 2021, resolution: 60, minFiles: 2698 }, // 2754 files, 1.25 TB
 	{ name: 'us/maryland', code: 'md', year: 2023, resolution: 30, minFiles: 882 }, // 901 files, 1.21 TB
-	{ name: 'us/massachusetts', code: 'ma', year: 2025, resolution: 60, minFiles: 729 }, // 744 files, 0.32 TB
+	{ name: 'us/massachusetts', code: 'ma', year: 2025, resolution: 60, minFiles: 729, releaseDate: '2026-12-27' }, // 744 files, 0.32 TB
 	{ name: 'us/michigan', code: 'mi', year: 2024, resolution: 60, minFiles: 4749 }, // 4846 files, 1.95 TB
 	{ name: 'us/minnesota', code: 'mn', year: 2025, resolution: 60, minFiles: 6654 }, // 6790 files, 2.41 TB
 	{ name: 'us/mississippi', code: 'ms', year: 2025, resolution: 30, minFiles: 3167 }, // 3232 files, 5.91 TB
@@ -38,8 +38,8 @@ export const US_STATES: UsStateOptions[] = [
 	{ name: 'us/montana', code: 'mt', year: 2025, resolution: 30, minFiles: 11535 }, // 11771 files, 15.23 TB
 	{ name: 'us/nebraska', code: 'ne', year: 2025, resolution: 30, minFiles: 5522 }, // 5635 files, 7.60 TB
 	{ name: 'us/nevada', code: 'nv', year: 2024, resolution: 60, minFiles: 7252 }, // 7400 files, 3.13 TB
-	{ name: 'us/new_hampshire', code: 'nh', year: 2025, resolution: 60, minFiles: 755 }, // 771 files, 0.35 TB
-	{ name: 'us/new_jersey', code: 'nj', year: 2025, resolution: 60, minFiles: 621 }, // 634 files, 0.27 TB
+	{ name: 'us/new_hampshire', code: 'nh', year: 2025, resolution: 60, minFiles: 755, releaseDate: '2026-12-27' }, // 771 files, 0.35 TB
+	{ name: 'us/new_jersey', code: 'nj', year: 2025, resolution: 60, minFiles: 621, releaseDate: '2026-12-27' }, // 634 files, 0.27 TB
 	{ name: 'us/new_mexico', code: 'nm', year: 2024, resolution: 30, minFiles: 7854 }, // 8015 files, 12.17 TB
 	{ name: 'us/new_york', code: 'ny', year: 2024, resolution: 60, minFiles: 3796 }, // 3874 files, 1.63 TB
 	{ name: 'us/north_carolina', code: 'nc', year: 2025, resolution: 30, minFiles: 3510 }, // 3582 files, 6.33 TB

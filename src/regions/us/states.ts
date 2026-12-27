@@ -18,7 +18,17 @@ export const US_STATES: UsStateOptions[] = [
 	{ name: 'us/california', code: 'ca', year: 2024, resolution: 60, minFiles: 10847 }, // 11069 files, 4.92 TB
 	{ name: 'us/colorado', code: 'co', year: 2023, resolution: 30, minFiles: 7274 }, // 7423 files, 14.92 TB
 	{ name: 'us/connecticut', code: 'ct', year: 2025, resolution: 60, minFiles: 404, releaseDate: '2026-12-27' }, // 413 files, 0.19 TB
-	{ name: 'us/delaware', code: 'de', year: 2023, resolution: 30, minFiles: 172 }, // 176 files, 0.24 TB
+	{
+		name: 'us/delaware',
+		code: 'de',
+		year: 2023,
+		resolution: 30,
+		minFiles: 172, // 176 files, 0.24 TB
+		releaseDate: '2026-12-28',
+		notes: [
+			'`npm run check:fill` finds black in 3 areas of up to 17,849 m² at 38.586° N, -75.00° to -75.01° E: open sea about 4 km off Bethany Beach, underexposed between flight lines (RGB 0,0,0 between waves and sun glint). It is imagery (December 2026).',
+		],
+	},
 	{ name: 'us/florida', code: 'fl', year: 2025, resolution: 30, minFiles: 3726 }, // 3803 files, 6.92 TB
 	{ name: 'us/georgia', code: 'ga', year: 2025, resolution: 30, minFiles: 3834 }, // 3913 files, 7.27 TB
 	{ name: 'us/idaho', code: 'id', year: 2025, resolution: 30, minFiles: 6420 }, // 6552 files, 9.43 TB

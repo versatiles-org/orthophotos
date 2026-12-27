@@ -34,6 +34,8 @@ export interface UsStateOptions {
 	minFiles: number;
 	/** Day the state's file passed `npm run check:fill`. Without it, the state isn't released yet. */
 	releaseDate?: string;
+	/** Notes on this state only, such as fill that `npm run check:fill` finds and that is imagery. */
+	notes?: string[];
 }
 
 export interface NaipFile {
@@ -93,6 +95,7 @@ function buildMeta(opts: UsStateOptions): RegionMetadata {
 			'Read from the copy on Microsoft Planetary Computer, an Azure container that allows anonymous listing and reads.',
 			'Cloud-optimized GeoTIFFs with a near-infrared band, which is left out; 30 cm files are read at their 60 cm overview, enough for zoom 17.',
 			'Public domain; the files ask for the credit "NAIP imagery provided by USDA Farm Service Agency".',
+			...(opts.notes ?? []),
 		],
 		entries: ['result'],
 		license: {

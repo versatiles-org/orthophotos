@@ -39,7 +39,7 @@ async function probe({ id }: ListedFile): Promise<PyramidLevel[]> {
 
 console.log('Listing remote .versatiles files...');
 const listing = await listRemoteVersatilesFiles();
-// Otherwise a wrong folder would show every region as outdated.
+// Otherwise a wrong folder would show every region as not rebuilt yet.
 if (listing.length === 0) throw new Error(`No .versatiles file in ${dir} on the remote. Is ssh_dir correct?`);
 
 const regionIds = new Set(getAllRegionMetadata().keys());

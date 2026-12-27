@@ -34,7 +34,7 @@ function link(text, url) {
 	return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(text)}</a>`;
 }
 
-const STATUS_ORDER = ['Released', 'Built', 'Outdated', 'Scraping', 'Planned', 'Blocked'];
+const STATUS_ORDER = ['Updated', 'Built', 'Released', 'Scraping', 'Planned', 'Blocked'];
 
 // --- Columns ---
 
@@ -52,7 +52,7 @@ const COLUMNS = [
 		text: (r) => r.status,
 		html: (r) => statusHtml(r.status, r.statusColor),
 		title:
-			'Built: rebuilt for the coming release, but not checked yet. Outdated: released before, but not rebuilt yet for the coming release',
+			'Updated: rebuilt and checked for the coming release. Built: rebuilt for the coming release, but not checked yet. Released: released before, but not rebuilt yet for the coming release',
 		options: STATUS_ORDER.filter((s) => rowData.some((r) => r.status === s)),
 	},
 	{ key: 'id', label: 'ID', value: (r) => r.id, html: (r) => `<code>${escapeHtml(r.id)}</code>` },
@@ -273,9 +273,9 @@ function detailHtml(row) {
 /** The regions a row stands for, each with its status and file. */
 function partsHtml(parts) {
 	if (!parts.length) return '';
-	const done = parts.filter((p) => p.status === 'Released').length;
+	const done = parts.filter((p) => p.status === 'Updated').length;
 	const heading = filesListedOn
-		? `${parts.length} parts, ${done} released <span class="muted">(files as of ${escapeHtml(filesListedOn)})</span>`
+		? `${parts.length} parts, ${done} updated <span class="muted">(files as of ${escapeHtml(filesListedOn)})</span>`
 		: `${parts.length} parts`;
 	const rows = parts
 		.map(

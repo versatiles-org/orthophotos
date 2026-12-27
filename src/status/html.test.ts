@@ -76,7 +76,7 @@ describe('generateStatusPage', () => {
 		expect(html).toContain('<script src="index.js"></script>');
 		expect(html).toContain('<link rel="stylesheet" href="index.css"');
 		expect(extractRowData(html)).toEqual([]);
-		expect(extractSummary(html)).toBe('0 Released · 0 Built · 0 Outdated | 0 Scraping · 0 Planned · 0 Blocked');
+		expect(extractSummary(html)).toBe('0 Updated · 0 Built · 0 Released | 0 Scraping · 0 Planned · 0 Blocked');
 	});
 
 	test('groups the summary into regions built at least once and the others, and shows every status', () => {
@@ -85,7 +85,7 @@ describe('generateStatusPage', () => {
 			['at', makeMetadata({ status: 'planned' })],
 		]);
 		const html = generateStatusPage(metadata, new Map());
-		expect(extractSummary(html)).toBe('1 Released · 0 Built · 0 Outdated | 0 Scraping · 1 Planned · 0 Blocked');
+		expect(extractSummary(html)).toBe('0 Updated · 0 Built · 1 Released | 0 Scraping · 1 Planned · 0 Blocked');
 	});
 
 	test('summary counts statuses correctly', () => {
@@ -198,7 +198,7 @@ describe('generateStatusPage', () => {
 		expect(html).toContain('const filesListedOn = null;');
 	});
 
-	test('marks a released region without a file as outdated, one with an unchecked file as built, and a checked one as released', () => {
+	test('keeps a released region without a file as released, and marks one with an unchecked file as built, and a checked one as updated', () => {
 		const metadata = new Map<string, RegionMetadata>([
 			['de/berlin', makeMetadata({ status: 'released', releaseDate: '2026-03-24' })],
 			['de/hessen', makeMetadata({ status: 'released', releaseDate: '2026-03-21' })],
@@ -214,9 +214,9 @@ describe('generateStatusPage', () => {
 		});
 		const rows = extractRowData(html);
 		expect(rows[0]).toMatchObject({ status: 'Built', file: { date: '2026-11-20', size: 1000 } });
-		expect(rows[1]).toMatchObject({ status: 'Outdated', releaseDate: '2026-03-21', file: null });
-		expect(rows[2]).toMatchObject({ status: 'Released', releaseDate: '2026-11-22' });
-		expect(html).toContain('1 Outdated');
+		expect(rows[1]).toMatchObject({ status: 'Released', releaseDate: '2026-03-21', file: null });
+		expect(rows[2]).toMatchObject({ status: 'Updated', releaseDate: '2026-11-22' });
+		expect(html).toContain('1 Released');
 		expect(html).toContain('1 Built');
 		expect(html).toContain('const filesListedOn = "2026-11-18";');
 	});
@@ -266,16 +266,16 @@ describe('generateStatusPage', () => {
 		test('lists its parts with their own status and file', () => {
 			const rows = extractRowData(generateStatusPage(rowMetadata, new Map(), { regions, listing: files }));
 			expect(rows).toHaveLength(1);
-			expect(rows[0]).toMatchObject({ id: 'fr', status: 'Outdated', releaseDate: '2026-05-04', file: null });
+			expect(rows[0]).toMatchObject({ id: 'fr', status: 'Released', releaseDate: '2026-05-04', file: null });
 			expect(rows[0].parts).toEqual([
-				expect.objectContaining({ id: 'fr/a', name: 'A', status: 'Outdated', releaseDate: '2026-04-29', file: null }),
+				expect.objectContaining({ id: 'fr/a', name: 'A', status: 'Released', releaseDate: '2026-04-29', file: null }),
 				expect.objectContaining({ id: 'fr/b', status: 'Built', file: { date: '2026-11-21', size: 1000 } }),
 			]);
 		});
 
 		test('counts as its parts in the summary, not as one region', () => {
 			const html = generateStatusPage(rowMetadata, new Map(), { regions, listing: files });
-			expect(extractSummary(html)).toBe('0 Released · 1 Built · 1 Outdated | 0 Scraping · 0 Planned · 0 Blocked');
+			expect(extractSummary(html)).toBe('0 Updated · 1 Built · 1 Released | 0 Scraping · 0 Planned · 0 Blocked');
 		});
 
 		test('draws each part on the map when all parts have an outline', () => {
@@ -286,7 +286,7 @@ describe('generateStatusPage', () => {
 			]);
 			const features = extractFeatures(generateStatusPage(rowMetadata, known, { regions, listing: files }));
 			expect(features.map((f) => f.properties)).toEqual([
-				expect.objectContaining({ id: 'fr', part: 'fr/a', name: 'France - A', status: 'Outdated' }),
+				expect.objectContaining({ id: 'fr', part: 'fr/a', name: 'France - A', status: 'Released' }),
 				expect.objectContaining({ id: 'fr', part: 'fr/b', name: 'France - B', status: 'Built' }),
 			]);
 			expect(features.map((f) => f.id)).toEqual([0, 1]);
@@ -331,7 +331,7 @@ describe('generateStatusPage', () => {
 			]);
 			const features = extractFeatures(generateStatusPage(rowMetadata, known, { regions, listing: files }));
 			expect(features.map((f) => f.properties)).toEqual([
-				expect.objectContaining({ id: 'fr', name: 'France', status: 'Outdated' }),
+				expect.objectContaining({ id: 'fr', name: 'France', status: 'Released' }),
 			]);
 		});
 	});

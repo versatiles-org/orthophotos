@@ -36,12 +36,16 @@ const MIN_PIXEL_SIZE = 0.2;
 const MAX_PIXEL_SIZE = 0.3;
 
 /**
- * Files the server sends whole, but whose GeoTIFF is cut short: GDAL opens them, and fails on a missing
+ * Files the server sends whole, but whose GeoTIFF is damaged: GDAL opens them, and fails on a missing or broken
  * tile while converting, so the region fails every time. Their sheet falls back to its older flight.
  */
 export const BROKEN_FILES = new Set([
 	// 39,059,456 bytes, an exact multiple of 64 KiB, against 47 MB for the neighbouring sheets (December 2026).
 	'81421_1362133_M-34-44-C-c-2-2.tif',
+	// Exactly 10 MiB, against 32 MB and more for the other 294 sheets of its flight in Świętokrzyskie (December 2026).
+	'81421_1362135_M-34-44-C-c-2-4.tif',
+	// Whole, but with a tile that isn't JPEG ("starts with 0x2b 0x2b"), the same in two downloads (December 2026).
+	'81419_1345952_N-34-88-D-c-2-4.tif',
 ]);
 
 export interface IndexEntry {

@@ -63,7 +63,7 @@ export const FR_REGIONS: FrSubRegionOptions[] = [
 		// Paris, Seine-et-Marne, Yvelines, Essonne, Hauts-de-Seine,
 		// Seine-Saint-Denis, Val-de-Marne, Val-d'Oise
 		departmentCodes: ['D075', 'D077', 'D078', 'D091', 'D092', 'D093', 'D094', 'D095'],
-		releaseDate: '2026-05-07',
+		releaseDate: '2026-12-27',
 	},
 	{
 		name: 'fr/normandie',

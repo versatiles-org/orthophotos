@@ -129,8 +129,9 @@ export function defineUsState(opts: UsStateOptions): RegionPipeline {
 			return { tifPath };
 		},
 		convert: async ({ tifPath }, { dest, maxZoom }) => {
-			// Quarter quads at the state border and the coast can have black fill.
-			await runMosaicTile(tifPath, dest, { maxZoom, border: 'mask-black' });
+			// Quarter quads at the state border and the coast can have black fill. Some have white fill where NAIP has
+			// no imagery: Washington, D.C. in m_3807708_ne of us/maryland 2023, pure white along its western edge.
+			await runMosaicTile(tifPath, dest, { maxZoom, border: 'mask-both' });
 		},
 		minFiles: opts.minFiles,
 		// Without groups, a state would take 6 times its result on the disk, 2 TB for Texas.

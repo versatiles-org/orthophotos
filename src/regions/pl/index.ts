@@ -20,7 +20,7 @@ export const VOIVODESHIPS: Voivodeship[] = [
 	{ name: 'pl/opolskie', minFiles: 1750, releaseDate: '2026-12-27' },
 	{ name: 'pl/podkarpackie', minFiles: 3350 },
 	{ name: 'pl/podlaskie', minFiles: 4000 },
-	{ name: 'pl/pomorskie', minFiles: 3750 },
+	{ name: 'pl/pomorskie', minFiles: 3750, releaseDate: '2026-12-27' },
 	{ name: 'pl/slaskie', minFiles: 2300, releaseDate: '2026-12-27' },
 	{ name: 'pl/swietokrzyskie', minFiles: 2150 },
 	{ name: 'pl/warminsko_mazurskie', minFiles: 4850 },

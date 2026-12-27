@@ -138,5 +138,9 @@ export function defineUsState(opts: UsStateOptions): RegionPipeline {
 		// us/rhode_island: 3.1 GB on 2,602 km² in December 2026, at zoom 17. Its quarter quads cover the bays,
 		// too, so 2.4 times the rate of Europe.
 		resultBytesPerKm2: 1.2e6,
+		// us/maryland: 14 GB of tiles at most for a result of 11 GB, against 75 GB that the factor of Europe gave
+		// (December 2026). Its groups of one cell each are nearly the result already. A state twice as large as
+		// Virginia would otherwise never fit on a build server.
+		spacePerResult: 1.3,
 	});
 }

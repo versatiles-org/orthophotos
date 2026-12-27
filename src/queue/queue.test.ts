@@ -197,6 +197,10 @@ describe('estimateSpace', () => {
 		expect(estimateSpace(base)).toBeUndefined();
 		// A rate measured on the source counts more than the one from Europe.
 		expect(estimateSpace({ ...base, areaKm2: 1000, bytesPerKm2: 1e6 })).toBe(6e9);
+		// So does a factor measured on the source.
+		expect(estimateSpace({ ...base, isGrouped: true, areaKm2: 1000, bytesPerKm2: 1e6, spacePerResult: 1.2 })).toBe(
+			1.2e9,
+		);
 	});
 });
 

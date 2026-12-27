@@ -82,6 +82,8 @@ export interface TileRegionOptions<T extends TileItem, D> {
 	memoryGB?: number;
 	/** See `RegionPipeline.resultBytesPerKm2`. */
 	resultBytesPerKm2?: number;
+	/** See `RegionPipeline.spacePerResult`. */
+	spacePerResult?: number;
 	/** Convert callback — receives non-empty download result, produces the final .versatiles file */
 	convert: (data: Exclude<D, 'empty' | 'invalid' | void>, ctx: TileContext) => Promise<void>;
 	/** Minimum number of *.versatiles output files required */
@@ -129,6 +131,7 @@ export function defineTileRegion<T extends TileItem, D>(options: TileRegionOptio
 				? options.convertLimit.memoryGB
 				: undefined),
 		resultBytesPerKm2: options.resultBytesPerKm2,
+		spacePerResult: options.spacePerResult,
 		run: async (ctx) => {
 			const itemsPath = join(ctx.dataDir, 'items.ndjson');
 			let items: T[] = [];

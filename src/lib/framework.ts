@@ -110,4 +110,9 @@ export interface RegionPipeline {
 	 * space a region needs from rates that were measured in Europe, see `estimateSpace`.
 	 */
 	resultBytesPerKm2?: number;
+	/**
+	 * Bytes on the local disk at the end of the fetch per byte of the result, measured on a region of the same
+	 * source. Without it, the queue uses the factors that were measured in Europe, see `estimateSpace`.
+	 */
+	spacePerResult?: number;
 }

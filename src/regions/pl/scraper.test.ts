@@ -89,6 +89,14 @@ describe('selectSheets', () => {
 	});
 });
 
+describe('selectSheets with broken files', () => {
+	test('takes the older flight of a sheet whose newest file is broken', () => {
+		const broken = new Set(['1_2025_N-33-81-D-d-4-1.tif']);
+		const items = selectSheets([entry(1, '2025-06-14'), entry(1, '2023-05-01')], broken);
+		expect(items.map((i) => i.id)).toEqual(['20230501_1_2023_N-33-81-D-d-4-1']);
+	});
+});
+
 describe('flightDatePriority', () => {
 	test('ranks newer flights higher', () => {
 		expect(flightDatePriority('20250614_83839_1529267_N-33-81-D-d-4-4')).toBeGreaterThan(

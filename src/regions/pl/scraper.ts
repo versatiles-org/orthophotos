@@ -35,6 +35,15 @@ const MIN_PIXEL_SIZE = 0.2;
 /** Coarser images are left out too. */
 const MAX_PIXEL_SIZE = 0.3;
 
+/**
+ * Files the server sends whole, but whose GeoTIFF is cut short: GDAL opens them, and fails on a missing
+ * tile while converting, so the region fails every time. Their sheet falls back to its older flight.
+ */
+export const BROKEN_FILES = new Set([
+	// 39,059,456 bytes, an exact multiple of 64 KiB, against 47 MB for the neighbouring sheets (December 2026).
+	'81421_1362133_M-34-44-C-c-2-2.tif',
+]);
+
 export interface IndexEntry {
 	/** Map sheet, e.g. `N-33-58-A-c-1-3`. */
 	sheet: string;
@@ -77,11 +86,12 @@ export function parseIndexPage(xml: string): IndexEntry[] {
  * underneath until one covers the whole sheet. The item ID starts with the flight date, so
  * `priority` can draw newer images on top.
  */
-export function selectSheets(entries: IndexEntry[]): { id: string; url: string }[] {
+export function selectSheets(entries: IndexEntry[], broken = BROKEN_FILES): { id: string; url: string }[] {
 	const bySheet = new Map<string, IndexEntry[]>();
 	for (const entry of entries) {
 		if (
 			entry.color !== 'RGB' ||
+			broken.has(basename(entry.url)) ||
 			!(entry.pixelSize >= MIN_PIXEL_SIZE && entry.pixelSize <= MAX_PIXEL_SIZE) ||
 			!SHEET.test(entry.sheet) ||
 			!entry.url ||

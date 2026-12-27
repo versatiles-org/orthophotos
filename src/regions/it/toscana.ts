@@ -169,7 +169,8 @@ export async function downloadBlock(
 export default defineTileRegion<ToscanaItem, { tifPath: string }>({
 	name: 'it/toscana',
 	meta: {
-		status: 'scraping',
+		status: 'released',
+		releaseDate: '2026-12-27',
 		notes: [
 			'WMS of Regione Toscana: https://www502.regione.toscana.it/ows_ofc/com.rt.wms.RTmap/wms?map=owsofc_rt. The GeoTIFFs are only sent on request by e-mail.',
 			'The summer flight of 2023 (layer rt_ofc.5k23.32bit), with the one of 2026 on top where it exists, in the east so far. Both 20 cm, at zoom 18 like the German states of 20 cm. It lies over `it`, which shows Tuscany at 0.6 m.',

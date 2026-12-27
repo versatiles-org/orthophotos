@@ -304,7 +304,8 @@ export async function convertSheet(
 export default defineTileRegion<FiItem, FiDownload>({
 	name: 'fi',
 	meta: {
-		status: 'scraping',
+		status: 'released',
+		releaseDate: '2026-12-27',
 		notes: [
 			'File download service of the National Land Survey (OGC API Processes, process `ortoilmakuva_karttalehti`): the newest orthophoto of each 1:10,000 map sheet (6 × 6 km), as JPEG 2000 of 12,000 × 12,000 pixels at 50 cm in EPSG:3067, about 100 MB each.',
 			'Files come only through jobs: one job per sheet, which finishes within seconds (December 2026).',

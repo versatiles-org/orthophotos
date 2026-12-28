@@ -124,7 +124,14 @@ export const FR_REGIONS: FrSubRegionOptions[] = [
 			'The fill check finds three small white areas off the east coast of Grande-Terre (16.33° N, -61.31° to -61.35° E): breaking surf on the reef, real (checked December 2026).',
 		],
 	},
-	{ name: 'fr/martinique', departmentCodes: ['D972'], releaseDate: '2026-04-26' },
+	{
+		name: 'fr/martinique',
+		departmentCodes: ['D972'],
+		releaseDate: '2026-12-28',
+		notes: [
+			'`npm run check:fill` finds white in 6 areas, the largest 13,677 m² at 14.61° N, -60.82° E: surf breaking on the reefs off Le François, overexposed to white. It is imagery (December 2026).',
+		],
+	},
 	{ name: 'fr/guyane', departmentCodes: ['D973'], releaseDate: '2026-04-27' },
 	{ name: 'fr/la_reunion', departmentCodes: ['D974'], releaseDate: '2026-12-27' },
 	{ name: 'fr/mayotte', departmentCodes: ['D976'], releaseDate: '2026-04-27' },

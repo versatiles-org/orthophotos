@@ -31,7 +31,10 @@ export const FR_REGIONS: FrSubRegionOptions[] = [
 		name: 'fr/bretagne',
 		// Côtes-d'Armor, Finistère, Ille-et-Vilaine, Morbihan
 		departmentCodes: ['D022', 'D029', 'D035', 'D056'],
-		releaseDate: '2026-04-30',
+		releaseDate: '2026-12-28',
+		notes: [
+			'`npm run check:fill` finds black in 5 areas, the largest 5.4 km² at 47.45° N, -2.92° E: open sea in Quiberon Bay and off Quiberon, underexposed in some flight lines (about RGB 2,2,4). It is imagery (December 2026).',
+		],
 	},
 	{
 		name: 'fr/centre_val_de_loire',

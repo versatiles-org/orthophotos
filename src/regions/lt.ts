@@ -38,6 +38,7 @@ export default defineTileRegion({
 			'Server is very, very slow.',
 			'License requires attribution. The WMS names no licence, but the dataset is CC BY 4.0: https://data.gov.lt/datasets/2564/',
 			'The national mosaic ORT10LT is patched every year: aerial imagery from 2022 to 2026, partly satellite imagery from 2024 to 2026 (per the flight-date layers of the same service).',
+			'`npm run check:fill` finds black in 1 area of 0.2 km² at 55.29° N, 26.52° E: a lake that is underexposed in one flight line (about RGB 1,1,1, next to RGB 4,6,21 in the neighbouring one). It is imagery (December 2026).',
 		],
 		entries: ['result'],
 		license: {
@@ -51,7 +52,7 @@ export default defineTileRegion({
 		},
 		date: '2022-2026',
 		checked: '2026-11-12',
-		releaseDate: '2025-10-06',
+		releaseDate: '2026-12-28',
 	},
 	init: async (ctx) => {
 		const capsPath = join(ctx.tempDir, 'caps.xml');

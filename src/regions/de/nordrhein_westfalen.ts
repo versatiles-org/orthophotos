@@ -32,7 +32,7 @@ export function parseFilenames(html: string): string[] {
  * a small server. `minFiles` is a little below the count in December 2026, 36,616 images in total.
  */
 export const DISTRICTS: { name: string; minFiles: number; releaseDate?: string }[] = [
-	{ name: 'de/arnsberg', minFiles: 8600 },
+	{ name: 'de/arnsberg', minFiles: 8600, releaseDate: '2026-12-28' },
 	{ name: 'de/detmold', minFiles: 6800 },
 	{ name: 'de/duesseldorf', minFiles: 5300, releaseDate: '2026-12-27' },
 	{ name: 'de/koeln', minFiles: 7800, releaseDate: '2026-12-26' },

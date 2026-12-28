@@ -142,16 +142,6 @@ export default [
 		},
 	},
 	{
-		id: 'md',
-		metadata: {
-			status: 'planned',
-			notes: [
-				'Only as WMS, no download: AGCC / INGEOCAD, https://geodata.gov.md/geoserver/orthophoto/wms (layer `orthophoto:Ortofoto_2016_RM`, 20 cm, April 2016, the whole country without Transnistria). https://maps2.ingeocad.md/geoserver/orthophoto/wms has newer flights of 2020 (centre) and 2021 (south) at 20 cm, and a composite of 2016–2021 (December 2026).',
-				'No named licence. The capabilities state `Fees: NONE` and `AccessConstraints: NONE`, and the INSPIRE metadata "no conditions to access and use" (`noConditionsApply`): https://geoportalinds.gov.md/geonetwork/srv/api/records/409360c7-49fb-46ed-83a5-96a8bd0db77b, the same basis as `me`.',
-			],
-		},
-	},
-	{
 		id: 'mk',
 		metadata: {
 			status: 'blocked',

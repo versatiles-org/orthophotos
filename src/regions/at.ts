@@ -151,8 +151,9 @@ export default defineTileRegion({
 		if (result === 'invalid') return 'invalid';
 		return { src };
 	},
-	// runMosaicTile builds a large random-access cache; one per ~8 GB of host RAM is safe.
-	convertLimit: { memoryGB: 8 },
+	// runMosaicTile builds a large random-access cache: up to 12.1 GB of memory for a 27 GB operat
+	// (2023360_Mosaik_RGB, December 2026), so three at a time ran out of 31 GB.
+	convertLimit: { memoryGB: 13 },
 	convert: async ({ src }, ctx) => {
 		await runMosaicTile(src, ctx.dest, { maxZoom: ctx.maxZoom });
 	},

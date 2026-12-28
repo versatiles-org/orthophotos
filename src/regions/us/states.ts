@@ -39,7 +39,7 @@ export const US_STATES: UsStateOptions[] = [
 	{ name: 'us/kentucky', code: 'ky', year: 2024, resolution: 60, minFiles: 2855 }, // 2914 files, 1.32 TB
 	{ name: 'us/louisiana', code: 'la', year: 2025, resolution: 60, minFiles: 3224 }, // 3290 files, 1.60 TB
 	{ name: 'us/maine', code: 'me', year: 2021, resolution: 60, minFiles: 2698 }, // 2754 files, 1.25 TB
-	{ name: 'us/maryland', code: 'md', year: 2023, resolution: 30, minFiles: 882 }, // 901 files, 1.21 TB
+	{ name: 'us/maryland', code: 'md', year: 2023, resolution: 30, minFiles: 882, releaseDate: '2026-12-28' }, // 901 files, 1.21 TB
 	{ name: 'us/massachusetts', code: 'ma', year: 2025, resolution: 60, minFiles: 729, releaseDate: '2026-12-27' }, // 744 files, 0.32 TB
 	{ name: 'us/michigan', code: 'mi', year: 2024, resolution: 60, minFiles: 4749 }, // 4846 files, 1.95 TB
 	{ name: 'us/minnesota', code: 'mn', year: 2025, resolution: 60, minFiles: 6654 }, // 6790 files, 2.41 TB
@@ -67,7 +67,7 @@ export const US_STATES: UsStateOptions[] = [
 	{ name: 'us/vermont', code: 'vt', year: 2025, resolution: 30, minFiles: 795, releaseDate: '2026-12-27' }, // 812 files, 1.35 TB
 	{ name: 'us/virginia', code: 'va', year: 2025, resolution: 30, minFiles: 2970 }, // 3031 files, 3.97 TB
 	{ name: 'us/washington', code: 'wa', year: 2023, resolution: 60, minFiles: 5605 }, // 5720 files, 2.25 TB
-	{ name: 'us/west_virginia', code: 'wv', year: 2022, resolution: 60, minFiles: 1794 }, // 1831 files, 0.88 TB
+	{ name: 'us/west_virginia', code: 'wv', year: 2022, resolution: 60, minFiles: 1794, releaseDate: '2026-12-28' }, // 1831 files, 0.88 TB
 	{ name: 'us/wisconsin', code: 'wi', year: 2024, resolution: 60, minFiles: 4394 }, // 4484 files, 1.79 TB
 	{ name: 'us/wyoming', code: 'wy', year: 2024, resolution: 60, minFiles: 7209 }, // 7357 files, 2.65 TB
 ];

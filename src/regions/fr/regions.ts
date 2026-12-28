@@ -134,5 +134,12 @@ export const FR_REGIONS: FrSubRegionOptions[] = [
 	},
 	{ name: 'fr/guyane', departmentCodes: ['D973'], releaseDate: '2026-04-27' },
 	{ name: 'fr/la_reunion', departmentCodes: ['D974'], releaseDate: '2026-12-27' },
-	{ name: 'fr/mayotte', departmentCodes: ['D976'], releaseDate: '2026-04-27' },
+	{
+		name: 'fr/mayotte',
+		departmentCodes: ['D976'],
+		releaseDate: '2026-12-28',
+		notes: [
+			'`npm run check:fill` finds white in 3 areas, the largest 2,780 m² at -12.71° N, 45.26° E: surf breaking on the barrier reef north-east of Mayotte, overexposed to white. It is imagery (December 2026).',
+		],
+	},
 ];

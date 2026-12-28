@@ -1,12 +1,15 @@
 import { existsSync, writeFileSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import {
+	BORDER_FILL_OPTIONS,
 	copyRemoteCog,
 	defineTileRegion,
 	extentOf,
+	type FillMaskOptions,
 	isRasterAllZero,
 	isValidRaster,
+	maskFillFile,
 	PATIENT_RETRY,
 	runCommand,
 	runMosaicTile,
@@ -29,6 +32,14 @@ export const ISLANDS: { code: string; url: string }[] = [
 	{ code: 'lz', url: `${COG_URL}/OTARM20/tif/251_OTARM20_LZ.tif` },
 	{ code: 'tf', url: `${COG_URL}/OEM20/tif/251_OEM20_TF.tif` },
 ];
+
+/**
+ * Each island is surrounded by black (0, 0, 0), in steps along the flight blocks. Where the sea next to it is nearly
+ * black too (about RGB 8, 12, 20), the default tolerance of 15 joins the sea to the fill, which is then mostly not pure
+ * and stays: a black block of 2 × 1 km off Morro Jable (fv_3_16) and one of 4 × 1 km north of Las Palmas (gc_8_0),
+ * December 2026. The fill's edges follow the JPEG blocks, so they need almost no tolerance.
+ */
+export const BLACK_FILL: FillMaskOptions = { ...BORDER_FILL_OPTIONS, fills: ['black'], tolerance: 2 };
 
 /** Side of a window in metres: 25,000 × 25,000 pixels, about 1 GB as a local copy. */
 const WINDOW_M = 5000;
@@ -112,11 +123,11 @@ export default defineTileRegion<CanariasItem, { tifPath: string }>({
 		}
 		return { tifPath };
 	},
-	convert: async ({ tifPath }, { dest, maxZoom }) => {
-		// Each island is surrounded by black (0, 0, 0) with a lossy fringe, in steps along the flight blocks. The sea
-		// next to it is imaged and much brighter (overview of Gran Canaria, December 2026). The local copy has no
-		// overviews, so the masking sees the pure black, not the lossy overviews of the source.
-		await runMosaicTile(tifPath, dest, { maxZoom, border: 'mask-black' });
+	convert: async ({ tifPath }, ctx) => {
+		// The local copy has no overviews, so the masking sees the pure black, not the lossy overviews of the source.
+		const maskedPath = ctx.tempFile(join(ctx.tempDir, `${basename(tifPath, '.tif')}_masked.tif`));
+		await maskFillFile(tifPath, maskedPath, BLACK_FILL);
+		await runMosaicTile(maskedPath, ctx.dest, { maxZoom: ctx.maxZoom, border: 'mask-none' });
 	},
 	// 7,447 km² of land in windows of 25 km², plus those along the coast.
 	minFiles: 300,

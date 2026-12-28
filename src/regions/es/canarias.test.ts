@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { ISLANDS, islandItems } from './canarias.ts';
+import { BORDER_FILL_OPTIONS, findFill } from '../../lib/fill-mask.ts';
+import { BLACK_FILL, ISLANDS, islandItems } from './canarias.ts';
 
 describe('islandItems', () => {
 	test('cuts an island into windows of 5 km, named after the island', () => {
@@ -18,5 +19,22 @@ describe('islandItems', () => {
 
 	test('has one image for each of the seven islands', () => {
 		expect(new Set(ISLANDS.map((i) => i.code)).size).toBe(7);
+	});
+});
+
+describe('BLACK_FILL', () => {
+	test('counts the black fill next to sea that is nearly black', () => {
+		// One row, band-sequential RGBA: fill at the left edge, then dark sea, then brighter sea.
+		const pixels = [
+			[0, 0, 0, 255],
+			[0, 0, 0, 255],
+			[8, 12, 14, 255],
+			[8, 12, 14, 255],
+			[8, 12, 14, 255],
+			[30, 60, 90, 255],
+		];
+		const rgba = new Uint8Array(pixels[0].flatMap((_, band) => pixels.map((p) => p[band])));
+		expect([...findFill(rgba, 6, 1, { ...BORDER_FILL_OPTIONS, fills: ['black'] })]).toEqual([0, 0, 0, 0, 0, 0]);
+		expect([...findFill(rgba, 6, 1, BLACK_FILL)]).toEqual([1, 1, 0, 0, 0, 0]);
 	});
 });

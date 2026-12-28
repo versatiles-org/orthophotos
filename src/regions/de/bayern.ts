@@ -54,6 +54,7 @@ export default defineTileRegion({
 			'The Metalink files list each image on download1.bayernwolke.de and download2.bayernwolke.de. download1 is very slow: 3–10 MiB/s in November 2026, 1.5 MB/s in December 2026. download2 sends the same files at 45 MB/s (December 2026), so it is tried first.',
 			'License requires attribution.',
 			'Rather than a national mosaic, inconsistent regional mosaics with different access and formats are available instead.',
+			'`npm run check:fill` finds white in 6 areas, the largest 0.3 km² at 47.41° N, 10.98° E: snowfields on the Zugspitzplatt and in the east of the Wetterstein mountains, overexposed to white. It is imagery (December 2026).',
 		],
 		entries: ['result'],
 		license: {
@@ -68,7 +69,7 @@ export default defineTileRegion({
 		date: '2025-06',
 		resolution: 20,
 		checked: '2026-11-12',
-		releaseDate: '2026-03-21',
+		releaseDate: '2026-12-28',
 		mask: true,
 		// 20 cm source pixels: zoom 18 (0.18–0.20 m on the ground in Germany) shows their full detail.
 		maxZoom: 18,

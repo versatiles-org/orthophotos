@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { chooseRegion, estimateSpace } from './choose.ts';
-import { describeQueue, describeQueueWorkers } from './describe.ts';
+import { describeQueue, describeQueueWorkers, withoutAcceptedChecks } from './describe.ts';
 import { addEntries, formatEntries, keepForWorker, parseEntries, pinEntries } from './entries.ts';
 import { holdRegion, judgeExit, TakenError } from './hold.ts';
 import { QueueStorage, type QueueState, type Shell } from './storage.ts';
@@ -426,5 +426,26 @@ describe('work.sh', () => {
 	it('is read completely before it runs, as git pull may change it', () => {
 		expect(existsSync('work.sh')).toBe(true);
 		expect(spawnSync('bash', ['-n', 'work.sh']).status).toBe(0);
+	});
+});
+
+describe('withoutAcceptedChecks', () => {
+	const time = Date.parse('2026-12-27T10:00:00Z');
+	const checks = new Map([
+		['us/delaware', { black: 3, white: 0, time }],
+		['fr/guyane', { black: 3, white: 0, time }],
+		['pl/lubelskie', { black: 21, white: 0, time }],
+	]);
+
+	it('leaves out regions released on the day of the check or later', () => {
+		const releaseDates = new Map([
+			['us/delaware', '2026-12-28'],
+			['fr/guyane', '2026-04-27'],
+		]);
+		expect([...withoutAcceptedChecks(checks, releaseDates).keys()]).toEqual(['fr/guyane', 'pl/lubelskie']);
+		expect([...withoutAcceptedChecks(checks, new Map([['us/delaware', '2026-12-27']])).keys()]).toEqual([
+			'fr/guyane',
+			'pl/lubelskie',
+		]);
 	});
 });

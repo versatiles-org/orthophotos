@@ -18,6 +18,7 @@ import {
 	sshShell,
 	type QueueOverview,
 	type QueueState,
+	withoutAcceptedChecks,
 } from './queue/index.ts';
 import { getAllRegionMetadata } from './regions/index.ts';
 import { expandRegionPattern, resolveRegionNames } from './run/index.ts';
@@ -275,7 +276,12 @@ function getQueueOverview(state: QueueState, finished: Set<string>, reports: Wor
 			builds.filter(({ state, region }) => state === 'running' && region).map(({ region }) => [region!, name]),
 		),
 	);
-	const overview = describeQueue(state, finished, building, new Set(asked.map(({ name }) => name)), formatTime);
+	const releaseDates = new Map(
+		[...getAllRegionMetadata()].flatMap(([id, meta]) => (meta.releaseDate ? [[id, meta.releaseDate] as const] : [])),
+	);
+	const checks = withoutAcceptedChecks(state.checks, releaseDates);
+	const askedNames = new Set(asked.map(({ name }) => name));
+	const overview = describeQueue({ ...state, checks }, finished, building, askedNames, formatTime);
 	const workerProblems = describeQueueWorkers(
 		state,
 		finished,

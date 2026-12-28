@@ -3,7 +3,7 @@
  */
 
 import type { Notice, NoticeRow } from '../workers/sections.ts';
-import type { QueueState } from './storage.ts';
+import type { FillCheck, QueueState } from './storage.ts';
 
 /** How long the result of a fill check is shown. */
 const CHECK_SHOWN_MS = 3 * 24 * 3600 * 1000;
@@ -19,6 +19,23 @@ export interface QueueOverview {
 	waiting: number;
 	/** How many regions were checked lately and have no fill. */
 	clean: number;
+}
+
+/**
+ * Leaves out the fill checks of regions that were accepted after a look: their `releaseDate` is the day of the
+ * check or later, and their fill is explained in `meta.notes`.
+ * @param releaseDates - The `releaseDate` of each region that has one, as `YYYY-MM-DD`.
+ */
+export function withoutAcceptedChecks(
+	checks: Map<string, FillCheck>,
+	releaseDates: Map<string, string>,
+): Map<string, FillCheck> {
+	return new Map(
+		[...checks].filter(([region, { time }]) => {
+			const releaseDate = releaseDates.get(region);
+			return releaseDate === undefined || releaseDate < new Date(time).toISOString().slice(0, 10);
+		}),
+	);
 }
 
 /**

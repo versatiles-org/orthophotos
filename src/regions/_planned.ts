@@ -12,7 +12,14 @@ import type { RegionPipeline } from '../lib/index.ts';
 export default [
 	{
 		id: 'ad',
-		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
+		metadata: {
+			status: 'planned',
+			notes: [
+				"The Govern d'Andorra offers the 2025 orthophoto (25 cm by its world files, 74 sheets over the whole country) as GeoTIFF in a ZIP per sheet, without login: the sheet index is the field `capa` of https://sig.govern.ad/server/rest/services/IDE/Quadricules/FeatureServer/45, a sheet is `https://sig.govern.ad/IDE/Fulls/?layer=ofc25cm2025rapidacog&grid=<sheet>&format=geotiff`. Also 2018 at 25 cm (whole country) and 2019 at 10 cm (156 km²) (December 2026).",
+				"No licence for the data. The legal notice of cartografia.ad forbids reproduction and distribution without the government's written consent, and any commercial use: https://www.cartografia.ad/avis-legal (December 2026).",
+				'The files are in EPSG:27563, but their GeoTIFF keys put them at 38° N: open them with `GTIFF_SRS_SOURCE=EPSG`. The download server ignores range requests.',
+			],
+		},
 	},
 	{
 		id: 'ba',
@@ -40,11 +47,22 @@ export default [
 	},
 	{
 		id: 'gg',
-		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
+		metadata: {
+			status: 'blocked',
+			notes: [
+				'Imagery of Guernsey is sold by Digimap (https://digimapci.com/products-and-services/mapping-data/aerial-images/); its terms forbid reproduction and distribution without written consent: https://digimapci.com/home/termsofuse/. No open service found (December 2026).',
+			],
+		},
 	},
 	{
 		id: 'gi',
-		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
+		metadata: {
+			status: 'planned',
+			notes: [
+				"No source of Gibraltar's own: www.geoportal.gov.gi refused requests (December 2026).",
+				"Spain's PNOA Máxima Actualidad WMS (https://www.ign.es/wms-inspire/pnoa-ma, CC BY 4.0) covers it with a flight of July 2025 at 15 cm. Using it is the same question as for `es`, whose bulk downloads CNIG wants to go through its download procedure, although Gibraltar needs only a few blocks.",
+			],
+		},
 	},
 	{
 		id: 'ie',
@@ -64,7 +82,12 @@ export default [
 	},
 	{
 		id: 'im',
-		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
+		metadata: {
+			status: 'blocked',
+			notes: [
+				'The Department of Infrastructure sells its aerial photography (whole-island flights 2001–2021). Its public ArcGIS cache (https://ppmaps.gov.im/manngispubserver/rest/services/Basemaps/PPAerialPhotoCacheGeneration/MapServer) states "©Crown Copyright and database right Department of Infrastructure. All rights reserved" (December 2026).',
+			],
+		},
 	},
 	{
 		id: 'it/bologna',
@@ -101,19 +124,41 @@ export default [
 	},
 	{
 		id: 'je',
-		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
+		metadata: {
+			status: 'blocked',
+			notes: [
+				'The Government of Jersey flies the island every year at 10 cm (https://www.gov.je/PlanningBuilding/JerseyMappingService/pages/digital.aspx), but sells the imagery through Digimap; a freedom-of-information answer of May 2026 says a licence is required and may be charged for: https://www.gov.je/Government/FreedomOfInformation/pages/foi.aspx?ReportID=9421. opendata.gov.je has no imagery (December 2026).',
+			],
+		},
 	},
 	{
 		id: 'mc',
-		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
+		metadata: {
+			status: 'planned',
+			notes: [
+				"No source of Monaco's own: data.gouvernement.mc lists no orthophoto (December 2026).",
+				"IGN's WMS (layer ORTHOIMAGERY.ORTHOPHOTOS, Licence Ouverte 2.0) shows full imagery over Monaco. Check whether the BD ORTHO files of D006 contain Monaco's pixels, which `fr` masks to France: then Monaco needs only a mask.",
+			],
+		},
 	},
 	{
 		id: 'md',
-		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Only as WMS, no download: AGCC / INGEOCAD, https://geodata.gov.md/geoserver/orthophoto/wms (layer `orthophoto:Ortofoto_2016_RM`, 20 cm, April 2016, the whole country without Transnistria). https://maps2.ingeocad.md/geoserver/orthophoto/wms has newer flights of 2020 (centre) and 2021 (south) at 20 cm, and a composite of 2016–2021 (December 2026).',
+				'No named licence. The capabilities state `Fees: NONE` and `AccessConstraints: NONE`, and the INSPIRE metadata "no conditions to access and use" (`noConditionsApply`): https://geoportalinds.gov.md/geonetwork/srv/api/records/409360c7-49fb-46ed-83a5-96a8bd0db77b, the same basis as `me`.',
+			],
+		},
 	},
 	{
 		id: 'mk',
-		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
+		metadata: {
+			status: 'blocked',
+			notes: [
+				'AKN sells its orthophotos (https://www.katastar.gov.mk/en/data/cartographic-products/orthophoto-maps/); WMS access needs a login to its distribution system (https://www.katastar.gov.mk/en/data/services/). The 2023 flight is only for viewing on its e-services portal (December 2026).',
+			],
+		},
 	},
 	{
 		id: 'no',
@@ -121,19 +166,39 @@ export default [
 	},
 	{
 		id: 'rs',
-		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
+		metadata: {
+			status: 'blocked',
+			notes: [
+				'RGZ issues its orthophotos (2015–16 and 2020–21, from satellite imagery) for fees, under a licence agreement with the imagery distributor: https://www.rgz.gov.rs/digital-orthophoto. GeoSrbija only shows them (December 2026).',
+			],
+		},
 	},
 	{
 		id: 'sm',
-		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
+		metadata: {
+			status: 'blocked',
+			notes: [
+				'No public source: neither the government nor its cadastre office offers an orthophoto service. The mosaic of `it` has no data over San Marino, and the WMS of `it/emilia_romagna` ends west of it (December 2026).',
+			],
+		},
 	},
 	{
 		id: 'tr',
-		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
+		metadata: {
+			status: 'blocked',
+			notes: [
+				'TKGM sells its orthophotos by price list (https://tkgm.gov.tr/sites/default/files/2024-01/2024_BH%C4%B0KPK_Fiyat_Listesi.pdf); its WMS is for cadastre offices and public bodies, and the national portal TUCBS needs an e-Devlet login (December 2026).',
+			],
+		},
 	},
 	{
 		id: 'ua',
-		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
+		metadata: {
+			status: 'blocked',
+			notes: [
+				'The national orthophotos of 2012 by StateGeoCadastre (map.land.gov.ua) never had a published licence, and Cabinet Resolution 564 of 2022 restricts access to cadastre data under martial law: https://www.kmu.gov.ua/npas/deyaki-pitannya-vedennya-ta-funkcionuvannya-derzhavnogo-zemelnogo-kadastru-v-umovah-voyennogo-s564-070522. Only some cities publish their own (December 2026).',
+			],
+		},
 	},
 	{
 		id: 'uk',
@@ -153,10 +218,20 @@ export default [
 	},
 	{
 		id: 'va',
-		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
+		metadata: {
+			status: 'planned',
+			notes: [
+				"No source of the Vatican's own. The country masks leave it out on purpose, so `it` covers it: its mosaic has AGEA imagery of about 40 cm over St Peter's (December 2026).",
+			],
+		},
 	},
 	{
 		id: 'xk',
-		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
+		metadata: {
+			status: 'blocked',
+			notes: [
+				'The Kosovo Cadastral Agency sells its orthophotos of 2001–2024 by Administrative Instruction GRK 04/2024, and web services only by agreement, for €20–100 per user: https://kryeministri.rks-gov.net/wp-content/uploads/2024/07/ADMINISTRATIVE-INSTRUCTION-GRK-042024-ON.pdf (December 2026).',
+			],
+		},
 	},
 ] satisfies RegionPipeline[];

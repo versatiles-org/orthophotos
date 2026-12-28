@@ -90,6 +90,21 @@ describe('findFill with edgeOnly', () => {
 		expect(findFill(rgba, 5, 3, { edgeOnly: true })[7]).toBe(1);
 	});
 
+	test('counts black fill that touches only white fill at the edge, and the other way round', () => {
+		// fr/guyane: a black triangle between the imagery and the white fill around it.
+		// 5 × 5: white along three edges, a black column inside that touches only the white.
+		const layout = (fill: number[], inner: number[]) => [
+			...[fill, fill, fill, fill, fill],
+			...[fill, inner, G, G, G],
+			...[fill, inner, G, G, G],
+			...[fill, inner, G, G, G],
+			...[fill, fill, fill, fill, fill],
+		];
+		const expected = [1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 1, 1, 1];
+		expect([...findFill(image(layout(W, B)), 5, 5, { edgeOnly: true })]).toEqual(expected);
+		expect([...findFill(image(layout(B, W)), 5, 5, { edgeOnly: true })]).toEqual(expected);
+	});
+
 	test('leaves areas smaller than minArea', () => {
 		// The edge area has 3 of 15 pixels: 20%.
 		expect(findFill(image(pixels), 5, 3, { edgeOnly: true, minArea: 0.25 }).every((v) => v === 0)).toBe(true);
@@ -178,9 +193,9 @@ describe('coreMinArea', () => {
 
 // CI has no GDAL.
 describe.skipIf(!hasGdal)('maskFillFile with a grayscale raster', () => {
-	/** Writes a 64 × 64 px grayscale GeoTIFF: imagery on the left half, white fill on the right half. */
-	function grayTiff(dir: string): string {
-		const pixels = new Uint8Array(64 * 64).map((_, i) => (i % 64 < 32 ? 40 + (i % 7) : 255));
+	/** Writes a 64 × 64 px grayscale GeoTIFF, by default imagery on the left half and white fill on the right half. */
+	function grayTiff(dir: string, value = (x: number, i: number) => (x < 32 ? 40 + (i % 7) : 255)): string {
+		const pixels = new Uint8Array(64 * 64).map((_, i) => value(i % 64, i));
 		writeFileSync(join(dir, 'gray.raw'), pixels);
 		const header = 'ENVI\nsamples = 64\nlines = 64\nbands = 1\nheader offset = 0\ndata type = 1\ninterleave = bsq\n';
 		writeFileSync(join(dir, 'gray.hdr'), header);
@@ -230,6 +245,32 @@ describe.skipIf(!hasGdal)('maskFillFile with a grayscale raster', () => {
 			}
 		},
 		// Under 1.5 s alone, but over 5 s while the full check runs on all cores (December 2026).
+		20_000,
+	);
+
+	test.each([
+		['in memory', {}],
+		['in blocks', { maxPixelsInMemory: 100, blockSize: 32 }],
+	])(
+		'masks black fill %s that touches only the white fill at the edge',
+		async (_, sizes) => {
+			// fr/guyane: white fill along the edges, a black band between it and the imagery.
+			const dir = mkdtempSync(join(tmpdir(), 'fill-mask-gray-'));
+			try {
+				const input = grayTiff(dir, (x, i) => {
+					const y = Math.floor(i / 64);
+					if (x < 8 || y < 8 || y >= 56) return 255;
+					return x < 16 ? 0 : 40 + (i % 7);
+				});
+				const output = join(dir, 'masked.tif');
+				await maskFillFile(input, output, { ...BORDER_FILL_OPTIONS, ...sizes });
+				expect(pixel(output, 12, 30)[3]).toBe(0);
+				expect(pixel(output, 4, 30)[3]).toBe(0);
+				expect(pixel(output, 40, 30)[3]).toBe(255);
+			} finally {
+				safeRm(dir);
+			}
+		},
 		20_000,
 	);
 });

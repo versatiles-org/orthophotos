@@ -222,21 +222,41 @@ function flood(
  * change `rgba`; `nodata` is ignored here, see `applyNodata`.
  */
 export function findFill(rgba: Uint8Array, width: number, height: number, options?: FillMaskOptions): Uint8Array {
+	const result = new Uint8Array(width * height);
+	for (const found of findFillPerColour(rgba, width, height, options)) {
+		for (let i = 0; i < result.length; i++) result[i] |= found[i];
+	}
+	return result;
+}
+
+/** Like `findFill`, but one result per colour of `options.fills`, in that order. */
+function findFillPerColour(rgba: Uint8Array, width: number, height: number, options?: FillMaskOptions): Uint8Array[] {
 	const a = bands(rgba, width, height)[3];
 	const n = width * height;
+	const fills = options?.fills ?? ['white', 'black'];
+	const found = fills.map(() => new Uint8Array(n));
+	const all = new Uint8Array(n);
+	// Fill of the other colour counts as transparent: a black triangle that touches only the white fill around it
+	// is fill too (fr/guyane, December 2026).
+	const isOpen = (j: number): boolean => a[j] === 0 || all[j] === 1;
 	const isEdge = (i: number): boolean => {
 		const x = i % width;
 		if (x === 0 || x === width - 1 || i < width || i >= n - width) return true;
-		return a[i - 1] === 0 || a[i + 1] === 0 || a[i - width] === 0 || a[i + width] === 0;
+		return isOpen(i - 1) || isOpen(i + 1) || isOpen(i - width) || isOpen(i + width);
 	};
-	const result = new Uint8Array(n);
-	for (const fill of options?.fills ?? ['white', 'black']) {
-		const tests = fillTests(rgba, width, height, fill, options?.tolerance ?? 15, options?.pureBlack);
-		const isSeed = (i: number): boolean => tests.pure(i) && (!options?.edgeOnly || isEdge(i));
-		const coreMinPixels = options?.coreMinArea === undefined ? undefined : options.coreMinArea * n;
-		flood(width, height, tests, isSeed, (options?.minArea ?? 0) * n, options?.minPurity ?? 0, result, coreMinPixels);
+	const coreMinPixels = options?.coreMinArea === undefined ? undefined : options.coreMinArea * n;
+	const minPixels = (options?.minArea ?? 0) * n;
+	// Again while a colour finds more, as each can open up areas of the other.
+	for (let before = -1, now = 0; now > before; before = now, now = all.reduce((sum, v) => sum + v, 0)) {
+		fills.forEach((fill, f) => {
+			const tests = fillTests(rgba, width, height, fill, options?.tolerance ?? 15, options?.pureBlack);
+			const isSeed = (i: number): boolean => tests.pure(i) && (!options?.edgeOnly || isEdge(i));
+			flood(width, height, tests, isSeed, minPixels, options?.minPurity ?? 0, found[f], coreMinPixels);
+			for (let i = 0; i < n; i++) all[i] |= found[f][i];
+		});
+		if (!options?.edgeOnly || fills.length < 2) break;
 	}
-	return result;
+	return found;
 }
 
 /**
@@ -513,9 +533,7 @@ async function maskInBlocks(
 	const coarse = await readRgba(input, coarseRaw, gray, ['-outsize', coarseWidth, coarseHeight, '-r', 'nearest']);
 	if (options.nodata) applyNodata(coarse.rgba, coarseWidth, coarseHeight, options.nodata);
 	const fills = options.fills ?? ['white', 'black'];
-	const coarseFills = fills.map((fill) =>
-		findFill(coarse.rgba, coarseWidth, coarseHeight, { ...options, fills: [fill] }),
-	);
+	const coarseFills = findFillPerColour(coarse.rgba, coarseWidth, coarseHeight, { ...options, fills });
 	const coarseIndex = (x: number, y: number): number => {
 		const cx = Math.min(coarseWidth - 1, Math.floor((x * coarseWidth) / width));
 		const cy = Math.min(coarseHeight - 1, Math.floor((y * coarseHeight) / height));

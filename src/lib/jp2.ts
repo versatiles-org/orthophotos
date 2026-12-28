@@ -27,8 +27,29 @@ const BLOCK = 2048;
 /** Strips that are decoded at the same time. With 8, each one took several times as long. */
 const MAX_PROCESSES = 4;
 
-/** Memory of GDAL: its cache, and what OpenJPEG allocates per packet, rounded up (2 GB and 9 GB were measured). */
+/**
+ * Memory of GDAL: its cache, and what OpenJPEG allocates per packet, rounded up (2 GB and 9 GB were measured; 8.7 GB
+ * for a strip of clervaux in lu, 4.8 million packets, estimated 9.8 GB, December 2026).
+ */
 const estimateMemoryGB = (packets: number): number => 2 + packets * 1.6e-6;
+
+/**
+ * Strips to decode at once in an image of `packets` packets: at most `MAX_PROCESSES`, and with `budgetGB`, as many as
+ * fit into it, but at least one.
+ */
+export function stripConcurrency(packets: number, budgetGB?: number): number {
+	if (budgetGB === undefined) return MAX_PROCESSES;
+	return Math.max(1, Math.min(MAX_PROCESSES, Math.floor(budgetGB / estimateMemoryGB(packets))));
+}
+
+export interface UntiledJp2Options {
+	/**
+	 * GB of memory the decoding may take, such as the `memoryGB` of the region's convert step, which the queue
+	 * reserves for it. Without it, the strips fill the memory of the machine, whatever else runs there: three strips
+	 * of 8.7 GB next to two other builds ran out of 31 GB (lu, December 2026).
+	 */
+	memoryGB?: number;
+}
 
 /** The finest resolutions, in which every image has some data. A block without any is plain fill. */
 const DETAIL_LEVELS = 4;
@@ -243,7 +264,7 @@ export async function writeStrip(
  * Decodes an image without tiles into GeoTIFFs in the folder `dir`, and returns a VRT of them with an alpha band. Parts
  * at the left and right that are plain fill are left out, and transparent in the VRT.
  */
-export async function decodeUntiledJp2(input: string, dir: string): Promise<string> {
+export async function decodeUntiledJp2(input: string, dir: string, options?: UntiledJp2Options): Promise<string> {
 	mkdirSync(dir, { recursive: true });
 	const file = await open(input, 'r');
 	try {
@@ -257,7 +278,8 @@ export async function decodeUntiledJp2(input: string, dir: string): Promise<stri
 		if (strips.length === 0) throw new Error(`No imagery in ${input}`);
 
 		const memoryGB = estimateMemoryGB(offsets.length);
-		await pipeline(strips, {}).forEach({ concurrency: MAX_PROCESSES, memoryGB }, async (strip) => {
+		const concurrency = stripConcurrency(offsets.length, options?.memoryGB);
+		await pipeline(strips, {}).forEach({ concurrency, memoryGB }, async (strip) => {
 			const { top, bottom, imagery, path } = strip;
 			const left = imagery![0] * BLOCK;
 			const right = Math.min(width, (imagery![1] + 1) * BLOCK);

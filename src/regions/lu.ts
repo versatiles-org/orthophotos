@@ -20,6 +20,9 @@ import {
 const DATASET_API =
 	'https://data.public.lu/api/1/datasets/orthophoto-officielle-du-grand-duche-de-luxembourg-edition-ete-2025/';
 
+/** GB of memory that converting one municipality may take: two strips of clervaux at once, one of the largest files. */
+const CONVERT_MEMORY_GB = 20;
+
 interface DatasetResource {
 	title?: string;
 	url?: string;
@@ -76,10 +79,12 @@ export default defineTileRegion({
 		return { jp2Path, id };
 	},
 	// Decoding the largest files (up to 2.7 GB of JPEG 2000) needs a lot of memory.
-	convertLimit: { memoryGB: 20 },
+	convertLimit: { memoryGB: CONVERT_MEMORY_GB },
 	convert: async ({ jp2Path, id }, ctx) => {
 		// Each file is one image without tiles of up to 24 billion pixels.
-		const vrtPath = await decodeUntiledJp2(jp2Path, ctx.tempFile(join(ctx.tempDir, `${id}_strips`)));
+		const vrtPath = await decodeUntiledJp2(jp2Path, ctx.tempFile(join(ctx.tempDir, `${id}_strips`)), {
+			memoryGB: CONVERT_MEMORY_GB,
+		});
 		safeRm(jp2Path);
 		await runMosaicTile(vrtPath, ctx.dest, { maxZoom: ctx.maxZoom, border: 'mask-white' });
 	},

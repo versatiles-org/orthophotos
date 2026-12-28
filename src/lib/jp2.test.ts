@@ -3,7 +3,7 @@ import { open } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { findImagery, readJp2Layout, writeStrip } from './jp2.ts';
+import { findImagery, readJp2Layout, stripConcurrency, writeStrip } from './jp2.ts';
 
 const SIZE = 8192;
 const EMPTY = [0, 0xff, 0x92];
@@ -96,5 +96,21 @@ describe('strips of JPEG 2000 images', () => {
 		await expect(read(createImage({ progression: 0 }))).rejects.toThrow('not sorted');
 		await expect(read(createImage({ packets: 19 }))).rejects.toThrow('expected 20 packets, but the table has 19');
 		await expect(read(Buffer.from('no image, but long enough'))).rejects.toThrow('JPEG 2000');
+	});
+});
+
+describe('stripConcurrency', () => {
+	test('decodes as many strips at once as fit into the memory budget', () => {
+		// clervaux in lu: 4.8 million packets, estimated 9.8 GB per strip.
+		expect(stripConcurrency(4_848_481, 20)).toBe(2);
+		expect(stripConcurrency(1_000_000, 20)).toBe(4);
+	});
+
+	test('decodes one strip at a time if even one needs more than the budget', () => {
+		expect(stripConcurrency(12_000_000, 20)).toBe(1);
+	});
+
+	test('decodes four strips at once without a budget', () => {
+		expect(stripConcurrency(4_848_481)).toBe(4);
 	});
 });

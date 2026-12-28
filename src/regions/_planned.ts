@@ -39,10 +39,6 @@ export default [
 		},
 	},
 	{
-		id: 'fo',
-		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
-	},
-	{
 		id: 'gg',
 		metadata: { status: 'planned', notes: ['Data source not yet investigated.'] },
 	},

@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import { flightDatePriority, type IndexEntry, parseIndexPage, parseIndexYears, selectSheets } from './scraper.ts';
+import { BORDER_FILL_OPTIONS, findFill } from '../../lib/fill-mask.ts';
+import {
+	BLACK_FILL,
+	flightDatePriority,
+	type IndexEntry,
+	parseIndexPage,
+	parseIndexYears,
+	selectSheets,
+} from './scraper.ts';
 
 describe('parseIndexYears', () => {
 	test('reads the years of the index layers', () => {
@@ -106,5 +114,19 @@ describe('flightDatePriority', () => {
 
 	test('rejects IDs without a date', () => {
 		expect(() => flightDatePriority('N-33-81-D-d-4-4')).toThrow('Unexpected Polish tile ID');
+	});
+});
+
+describe('BLACK_FILL', () => {
+	test('counts the (1, 1, 1) fill of JPEG-compressed sheets', () => {
+		// One row, band-sequential RGBA: fill at the left edge, then imagery.
+		const pixels = [
+			[1, 1, 1, 255],
+			[1, 1, 1, 255],
+			[60, 90, 50, 255],
+		];
+		const rgba = new Uint8Array(pixels[0].flatMap((_, band) => pixels.map((p) => p[band])));
+		expect([...findFill(rgba, 3, 1, { ...BORDER_FILL_OPTIONS, fills: ['black'] })]).toEqual([0, 0, 0]);
+		expect([...findFill(rgba, 3, 1, BLACK_FILL)]).toEqual([1, 1, 0]);
 	});
 });

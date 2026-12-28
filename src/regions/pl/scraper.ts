@@ -2,11 +2,14 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import {
+	BORDER_FILL_OPTIONS,
 	defineTileRegion,
 	downloadFile,
 	downloadRaster,
+	type FillMaskOptions,
 	getConfig,
 	loadKnownRegions,
+	maskFillFile,
 	type RegionPipeline,
 	runMosaicTile,
 	withRetry,
@@ -21,6 +24,13 @@ import { findVoivodeship, groupOf, SHEET } from './sheets.ts';
 const WFS_URL = 'https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WFS/Skorowidze';
 const FIELDS = 'godlo,akt_data,piksel,kolor,czy_ark_wypelniony,url_do_pobrania';
 const PAGE_SIZE = 10000;
+
+/**
+ * The fill of partly covered sheets: (1, 1, 1) in the JPEG-compressed ones, such as
+ * 76751_1150198_M-34-12-C-a-4-2 of 2022 on the Bug, whose black hid the older flight underneath
+ * in pl/lubelskie (December 2026).
+ */
+export const BLACK_FILL: FillMaskOptions = { ...BORDER_FILL_OPTIONS, fills: ['black'], pureBlack: 1 };
 
 /** Oldest year to read. Older sheets are only used where nothing newer covers them. */
 const MIN_YEAR = 2020;
@@ -223,9 +233,11 @@ export function defineVoivodeship({ name, minFiles, releaseDate }: Voivodeship, 
 			if (result === 'invalid') return 'invalid';
 			return { tifPath };
 		},
-		convert: async ({ tifPath }, { dest, maxZoom }) => {
+		convert: async ({ tifPath }, ctx) => {
 			// Sheets only partly covered (czy_ark_wypelniony NIE, about 1,500) are filled with opaque black.
-			await runMosaicTile(tifPath, dest, { maxZoom, border: 'mask-black' });
+			const maskedPath = ctx.tempFile(join(ctx.tempDir, `${basename(tifPath, '.tif')}_masked.tif`));
+			await maskFillFile(tifPath, maskedPath, BLACK_FILL);
+			await runMosaicTile(maskedPath, ctx.dest, { maxZoom: ctx.maxZoom, border: 'mask-none' });
 		},
 		// Newer flights are drawn over older ones on sheets that only partly cover their area.
 		priority: flightDatePriority,

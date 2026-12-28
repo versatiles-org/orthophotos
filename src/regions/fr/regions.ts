@@ -50,7 +50,7 @@ export const FR_REGIONS: FrSubRegionOptions[] = [
 		// Ardennes, Aube, Marne, Haute-Marne, Meurthe-et-Moselle, Meuse, Moselle,
 		// Bas-Rhin, Haut-Rhin, Vosges
 		departmentCodes: ['D008', 'D010', 'D051', 'D052', 'D054', 'D055', 'D057', 'D067', 'D068', 'D088'],
-		releaseDate: '2026-05-06',
+		releaseDate: '2026-12-28',
 	},
 	{
 		name: 'fr/hauts_de_france',

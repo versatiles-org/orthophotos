@@ -66,7 +66,8 @@ export function windowsWithImagery(
 export default defineTileRegion<CatalunaItem, { tifPath: string }>({
 	name: 'es/cataluna',
 	meta: {
-		status: 'scraping',
+		status: 'released',
+		releaseDate: '2026-12-29',
 		notes: [
 			'Territorial orthophoto of 2025 by the ICGC, one GeoPackage of 211 GB that is read in windows of 4 km.',
 			'Server is slow for this: about 20 s per km² with one connection (December 2026).',

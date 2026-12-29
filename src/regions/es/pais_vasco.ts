@@ -49,7 +49,8 @@ export function mtn50Sheet(id: string): string {
 export default defineTileRegion<PaisVascoItem, { tifPath: string }>({
 	name: 'es/pais_vasco',
 	meta: {
-		status: 'scraping',
+		status: 'released',
+		releaseDate: '2026-12-29',
 		notes: [
 			'Orthophoto of 2025 by the Basque Government, sheets of 1:5,000 as GeoTIFF on an anonymous FTP server.',
 			'Server is slow: about 150 KB/s per connection, also from a data centre (December 2026).',

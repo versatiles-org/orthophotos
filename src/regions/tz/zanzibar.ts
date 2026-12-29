@@ -47,6 +47,16 @@ export function zanzibarItems(images: OamImage[]): ZanzibarItem[] {
 		.sort((a, b) => a.id.localeCompare(b.id));
 }
 
+interface GdalInfo {
+	bands: { colorInterpretation?: string; mask?: { flags?: string[] } }[];
+}
+
+/** Whether a raster has its own transparency: an alpha band, or a mask that its first band reports in `gdalinfo -json`. */
+export function hasMask(info: GdalInfo): boolean {
+	if (info.bands.some((band) => band.colorInterpretation === 'Alpha')) return true;
+	return (info.bands[0]?.mask?.flags ?? ['ALL_VALID']).some((flag) => flag !== 'ALL_VALID');
+}
+
 /** Converts one tile. `tempBase` is the path of the temporary files without extension. */
 export async function convertTile(tifPath: string, tempBase: string, dest: string, maxZoom: number): Promise<void> {
 	// The area beyond each tile's irregular outline is transparent through the image's mask band. Within it are holes
@@ -59,7 +69,21 @@ export async function convertTile(tifPath: string, tempBase: string, dest: strin
 		quiet: true,
 	});
 	await maskFillFile(vrtPath, maskedPath, { ...BORDER_FILL_OPTIONS, fills: ['black'], edgeOnly: false, minArea: 0 });
-	await runMosaicTile(maskedPath, dest, { maxZoom, border: 'mask-none' });
+	const info = await runCommand('gdalinfo', ['-json', '-nomd', '-norat', '-noct', '-nofl', tifPath], {
+		stdout: 'piped',
+		quiet: true,
+	});
+	if (hasMask(JSON.parse(new TextDecoder().decode(info.stdout)) as GdalInfo)) {
+		await runMosaicTile(maskedPath, dest, { maxZoom, border: 'mask-none' });
+		return;
+	}
+	// The tiles of Unguja (all 231) have no mask band, unlike those of Pemba, and pure white (255, 255, 255) instead:
+	// beyond the outline along the coast and in holes of up to 0.2 km² within it (U_172, U_197, December 2026). Such
+	// holes don't touch the edge, so white areas are masked wherever they are, but only from 0.1 % of the tile (about
+	// 9,000 m²) on, so that white roofs stay.
+	const whitePath = `${tempBase}_white.tif`;
+	await maskFillFile(maskedPath, whitePath, { ...BORDER_FILL_OPTIONS, fills: ['white'], edgeOnly: false });
+	await runMosaicTile(whitePath, dest, { maxZoom, border: 'mask-none' });
 }
 
 export default defineTileRegion<ZanzibarItem, { tifPath: string }>({
@@ -71,6 +95,7 @@ export default defineTileRegion<ZanzibarItem, { tifPath: string }>({
 			'Mostly 7 cm, some tiles 2.4 cm; tiled to zoom 19 (15 cm).',
 			'Each image carries its licence on OpenAerialMap: all of these are CC BY 4.0 (December 2026).',
 			'Holes of pure black within the tiles, where the photogrammetry found no surface, are made transparent.',
+			'The tiles of Unguja have no mask band and are white beyond their outline and in larger holes: this white is made transparent too.',
 		],
 		entries: ['result'],
 		license: {
@@ -104,12 +129,14 @@ export default defineTileRegion<ZanzibarItem, { tifPath: string }>({
 		return { tifPath };
 	},
 	// The masked copy is lossless: 4.8 GB for P_005 (378 MB, 2 gigapixels, 2 minutes), and block mode writes it twice.
-	// The largest tile has 1.1 GB, so two at a time keep the space below about 60 GB (December 2026).
+	// The largest tile has 1.1 GB, so two at a time keep the space below about 60 GB (December 2026). A tile without a
+	// mask band is masked a second time, for white, which adds a third copy.
 	convertLimit: 2,
 	convert: async ({ tifPath }, ctx) => {
 		const tempBase = tifPath.replace(/\.tif$/, '');
 		ctx.tempFile(`${tempBase}.vrt`);
 		ctx.tempFile(`${tempBase}_masked.tif`);
+		ctx.tempFile(`${tempBase}_white.tif`);
 		await convertTile(tifPath, tempBase, ctx.dest, ctx.maxZoom);
 	},
 	// 347 tiles in December 2026.

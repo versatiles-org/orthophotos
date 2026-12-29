@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { OamImage } from '../../lib/index.ts';
-import { zanzibarItems } from './zanzibar.ts';
+import { hasMask, zanzibarItems } from './zanzibar.ts';
 
 function image(id: string, title: string, license = 'CC-BY 4.0'): OamImage {
 	return {
@@ -41,5 +41,28 @@ describe('zanzibarItems', () => {
 
 	test('fails if a tile of the survey has no open licence', () => {
 		expect(() => zanzibarItems([image('a', 'U_001_V1', 'CC BY-NC 4.0')])).toThrow('without an open licence: U_001_V1');
+	});
+});
+
+describe('hasMask', () => {
+	const rgb = (mask?: { flags: string[] }) => [
+		{ colorInterpretation: 'Red', mask },
+		{ colorInterpretation: 'Green', mask },
+		{ colorInterpretation: 'Blue', mask },
+	];
+
+	test('finds the mask band of a tile like P_005', () => {
+		expect(hasMask({ bands: rgb({ flags: ['PER_DATASET'] }) })).toBe(true);
+	});
+
+	test('finds an alpha band', () => {
+		expect(hasMask({ bands: [...rgb({ flags: ['PER_DATASET', 'ALPHA'] }), { colorInterpretation: 'Alpha' }] })).toBe(
+			true,
+		);
+	});
+
+	test('finds none in a tile like U_172, whose gdalinfo has no mask, or one with all pixels valid', () => {
+		expect(hasMask({ bands: rgb() })).toBe(false);
+		expect(hasMask({ bands: rgb({ flags: ['ALL_VALID'] }) })).toBe(false);
 	});
 });

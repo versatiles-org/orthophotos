@@ -54,7 +54,8 @@ export async function findBlocks(ctx: Pick<TileInitContext, 'tempDir' | 'maxZoom
 export default defineTileRegion<IsItem, { srcPath: string }>({
 	name: 'is',
 	meta: {
-		status: 'scraping',
+		status: 'released',
+		releaseDate: '2026-12-29',
 		notes: [
 			'Mapcache WMS of Náttúrufræðistofnun (formerly Landmælingar Íslands / LMÍ), CC BY 4.0 per https://www.natt.is/en/resources/open-data and Iceland Act 45/2018, with transparency outside the imagery.',
 			'Partial coverage: the layer `grunnkort-loftmynd` has orthophotos only over the north-east quarter and a patch in the south, about 9 % of its bounding box (December 2026). The rest of Iceland keeps the satellite layer. The geoserver (`https://gis.lmi.is/geoserver/wms`) has the same extent; its wider-sounding layers `loftmyndir:loftmyndir_natt_stakar_group` and `loftmyndir:loftmyndir_hnitsettar` answer GetMap with a NullPointerException.',

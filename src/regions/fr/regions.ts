@@ -72,7 +72,7 @@ export const FR_REGIONS: FrSubRegionOptions[] = [
 		name: 'fr/normandie',
 		// Calvados, Eure, Manche, Orne, Seine-Maritime
 		departmentCodes: ['D014', 'D027', 'D050', 'D061', 'D076'],
-		releaseDate: '2026-05-08',
+		releaseDate: '2026-12-29',
 	},
 	{
 		name: 'fr/nouvelle_aquitaine',

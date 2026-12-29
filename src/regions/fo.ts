@@ -103,7 +103,8 @@ export async function convertSheet({ tifPath }: { tifPath: string }, ctx: TileCo
 export default defineTileRegion<FoItem, { tifPath: string }>({
 	name: 'fo',
 	meta: {
-		status: 'scraping',
+		status: 'released',
+		releaseDate: '2026-12-29',
 		notes: [
 			'Orthophoto of 2009 by Umhvørvisstovan (Myndakort 2009, flown by COWI), the only flight that covers all islands: 11 GeoTIFFs from a download service (December 2026).',
 			'The attribution the terms ask for: "Data from the Faroese Environment Agency, Umhvørvisstovan: Myndakort 2009", with the month of the download and a link to the terms.',

@@ -16,7 +16,7 @@ import {
 
 /**
  * The PNOA orthophoto of 2024 (25 cm) as IGEAR distributes it: one ZIP per sheet of 1:5,000 with a JPEG and its world
- * file (EPSG:25830). The download portal lists the sheets only per municipality, so the list is put together from all
+ * file, in EPSG:25830, or EPSG:25831 for some sheets east of 0° (sheet 287, December 2026). The download portal lists the sheets only per municipality, so the list is put together from all
  * of them. Each flight is a collection of its own (`Ortofoto_<year>`, every three years), so a new one needs a change
  * here (December 2026).
  */
@@ -24,12 +24,14 @@ const API_URL = 'https://idearagon.aragon.es/BD_GIS';
 const COLLECTION = 'Ortofoto_2024';
 const DOWNLOAD_PREFIX = 'https://icearagon.aragon.es/datosdescarga/descarga.php?file=/Ortofotos/PNOA/2024/';
 
-const SHEET_NAME = /^PNOA_(\d+)_([1-8])_([1-8])_2024_25830$/;
+const SHEET_NAME = /^PNOA_(\d+)_([1-8])_([1-8])_2024_(2583[01])$/;
 
 export interface AragonItem {
 	/** `<MTN50 sheet>_<row>_<column>`, e.g. `117_8_8`. */
 	id: string;
 	url: string;
+	/** The CRS of the world file, from the end of the sheet name. */
+	srs: 'EPSG:25830' | 'EPSG:25831';
 }
 
 interface Product {
@@ -54,7 +56,7 @@ export function parseProducts(text: string): Product[] {
 	return json.productos;
 }
 
-/** The sheets of a list of products, each once, sorted. */
+/** The sheets of a list of products, each once, sorted. A sheet offered in both UTM zones is taken in zone 30, as most of Aragón. */
 export function productsToItems(products: Product[]): AragonItem[] {
 	const items = new Map<string, AragonItem>();
 	for (const { name, path, descargas } of products) {
@@ -63,7 +65,9 @@ export function productsToItems(products: Product[]): AragonItem[] {
 		const url = `${path}${name}${descargas}`;
 		if (!url.startsWith(DOWNLOAD_PREFIX)) throw new Error(`es/aragon: unexpected download link ${url}`);
 		const id = `${match[1]}_${match[2]}_${match[3]}`;
-		items.set(id, { id, url });
+		const srs = match[4] === '25831' ? 'EPSG:25831' : 'EPSG:25830';
+		if (items.get(id)?.srs === 'EPSG:25830') continue;
+		items.set(id, { id, url, srs });
 	}
 	return [...items.values()].sort((a, b) => (a.id < b.id ? -1 : 1));
 }
@@ -134,7 +138,7 @@ export default defineTileRegion<AragonItem, { tifPath: string }>({
 		return items;
 	},
 	group: ({ id }) => mtn50Sheet(id),
-	download: async ({ id, url }, ctx) => {
+	download: async ({ id, url, srs }, ctx) => {
 		const zipPath = ctx.tempFile(join(ctx.tempDir, `${id}.zip`));
 		ctx.tempFile(`${zipPath}.tmp`);
 		const extractDir = ctx.tempFile(join(ctx.tempDir, id));
@@ -159,7 +163,7 @@ export default defineTileRegion<AragonItem, { tifPath: string }>({
 		}
 		// A JPEG can only be read from its start, so it is converted to a tiled GeoTIFF once.
 		const tifPath = ctx.tempFile(join(ctx.tempDir, `${id}.tif`));
-		await convertToTiledTiff(join(extractDir, jpg), tifPath, { compress: 'lzw', predictor: false, srs: 'EPSG:25830' });
+		await convertToTiledTiff(join(extractDir, jpg), tifPath, { compress: 'lzw', predictor: false, srs });
 		safeRm(extractDir);
 		safeRm(zipPath);
 		if (!(await isValidRaster(tifPath))) {

@@ -30,9 +30,27 @@ describe('productsToItems', () => {
 			product('PNOA_117_8_8_2024_25830'),
 		]);
 		expect(items).toEqual([
-			{ id: '117_8_8', url: `${PATH}PNOA_117_8_8_2024_25830.jpg.zip` },
-			{ id: '118_1_5', url: `${PATH.replace('/117/', '/118/')}PNOA_118_1_5_2024_25830.jpg.zip` },
+			{ id: '117_8_8', url: `${PATH}PNOA_117_8_8_2024_25830.jpg.zip`, srs: 'EPSG:25830' },
+			{ id: '118_1_5', url: `${PATH.replace('/117/', '/118/')}PNOA_118_1_5_2024_25830.jpg.zip`, srs: 'EPSG:25830' },
 		]);
+	});
+
+	test('reads sheets in UTM zone 31, and takes a sheet offered in both zones in zone 30', () => {
+		const path287 = PATH.replace('/117/', '/287/');
+		const items = productsToItems([
+			product('PNOA_287_5_1_2024_25831', path287),
+			product('PNOA_287_5_2_2024_25831', path287),
+			product('PNOA_287_5_2_2024_25830', path287),
+			product('PNOA_287_5_2_2024_25831', path287),
+		]);
+		expect(items).toEqual([
+			{ id: '287_5_1', url: `${path287}PNOA_287_5_1_2024_25831.jpg.zip`, srs: 'EPSG:25831' },
+			{ id: '287_5_2', url: `${path287}PNOA_287_5_2_2024_25830.jpg.zip`, srs: 'EPSG:25830' },
+		]);
+	});
+
+	test('refuses a sheet in another UTM zone', () => {
+		expect(() => productsToItems([product('PNOA_117_8_8_2024_25829')])).toThrow(/unexpected sheet name/);
 	});
 
 	test('refuses a sheet of another year', () => {

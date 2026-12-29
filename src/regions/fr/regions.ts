@@ -132,7 +132,7 @@ export const FR_REGIONS: FrSubRegionOptions[] = [
 			'`npm run check:fill` finds white in 6 areas, the largest 13,677 m² at 14.61° N, -60.82° E: surf breaking on the reefs off Le François, overexposed to white. It is imagery (December 2026).',
 		],
 	},
-	{ name: 'fr/guyane', departmentCodes: ['D973'], releaseDate: '2026-04-27' },
+	{ name: 'fr/guyane', departmentCodes: ['D973'], releaseDate: '2026-12-29' },
 	{ name: 'fr/la_reunion', departmentCodes: ['D974'], releaseDate: '2026-12-27' },
 	{
 		name: 'fr/mayotte',

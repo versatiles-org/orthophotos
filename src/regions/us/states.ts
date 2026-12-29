@@ -33,7 +33,17 @@ export const US_STATES: UsStateOptions[] = [
 	{ name: 'us/georgia', code: 'ga', year: 2025, resolution: 30, minFiles: 3834 }, // 3913 files, 7.27 TB
 	{ name: 'us/idaho', code: 'id', year: 2025, resolution: 30, minFiles: 6420 }, // 6552 files, 9.43 TB
 	{ name: 'us/illinois', code: 'il', year: 2025, resolution: 60, minFiles: 4048 }, // 4131 files, 1.51 TB
-	{ name: 'us/indiana', code: 'in', year: 2025, resolution: 60, minFiles: 2634 }, // 2688 files, 1.16 TB
+	{
+		name: 'us/indiana',
+		code: 'in',
+		year: 2025,
+		resolution: 60,
+		minFiles: 2634, // 2688 files, 1.16 TB
+		releaseDate: '2026-12-29',
+		notes: [
+			'`npm run check:fill` finds white in 3 areas of up to 13,846 m² at 39.98° N, -86.40° E (Whitestown) and 39.67° N, -86.30° E (Plainfield): white roofs of large distribution warehouses. It is imagery (December 2026).',
+		],
+	},
 	{ name: 'us/iowa', code: 'ia', year: 2025, resolution: 60, minFiles: 4153 }, // 4238 files, 1.44 TB
 	{ name: 'us/kansas', code: 'ks', year: 2025, resolution: 30, minFiles: 5783 }, // 5902 files, 7.89 TB
 	{ name: 'us/kentucky', code: 'ky', year: 2024, resolution: 60, minFiles: 2855, releaseDate: '2026-12-29' }, // 2914 files, 1.32 TB

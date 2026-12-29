@@ -36,7 +36,7 @@ export const US_STATES: UsStateOptions[] = [
 	{ name: 'us/indiana', code: 'in', year: 2025, resolution: 60, minFiles: 2634 }, // 2688 files, 1.16 TB
 	{ name: 'us/iowa', code: 'ia', year: 2025, resolution: 60, minFiles: 4153 }, // 4238 files, 1.44 TB
 	{ name: 'us/kansas', code: 'ks', year: 2025, resolution: 30, minFiles: 5783 }, // 5902 files, 7.89 TB
-	{ name: 'us/kentucky', code: 'ky', year: 2024, resolution: 60, minFiles: 2855 }, // 2914 files, 1.32 TB
+	{ name: 'us/kentucky', code: 'ky', year: 2024, resolution: 60, minFiles: 2855, releaseDate: '2026-12-29' }, // 2914 files, 1.32 TB
 	{ name: 'us/louisiana', code: 'la', year: 2025, resolution: 60, minFiles: 3224 }, // 3290 files, 1.60 TB
 	{ name: 'us/maine', code: 'me', year: 2021, resolution: 60, minFiles: 2698, releaseDate: '2026-12-28' }, // 2754 files, 1.25 TB
 	{ name: 'us/maryland', code: 'md', year: 2023, resolution: 30, minFiles: 882, releaseDate: '2026-12-28' }, // 901 files, 1.21 TB

@@ -113,7 +113,11 @@ export const FR_REGIONS: FrSubRegionOptions[] = [
 		// Alpes-de-Haute-Provence, Hautes-Alpes, Alpes-Maritimes,
 		// Bouches-du-Rhône, Var, Vaucluse
 		departmentCodes: ['D004', 'D005', 'D006', 'D013', 'D083', 'D084'],
-		releaseDate: '2026-05-18',
+		releaseDate: '2026-12-29',
+		notes: [
+			'`npm run check:fill` finds black in 4 areas, the largest 1.2 km² at 43.07° N, 6.07° E: dark deep sea off Toulon and La Ciotat with scattered pure-black pixels. It is imagery (December 2026).',
+			'`npm run check:fill` finds white in 51 areas in the Écrins, the largest 1.6 km² at 44.94° N, 6.37° E: snow on the Glacier Blanc and other glaciers. It is imagery (December 2026).',
+		],
 	},
 	// DROM (overseas NUTS-1 régions)
 	{

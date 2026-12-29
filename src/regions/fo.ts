@@ -5,12 +5,16 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { ReadableStream } from 'node:stream/web';
 import {
+	BORDER_FILL_OPTIONS,
 	defineTileRegion,
 	downloadFile,
+	type FillMaskOptions,
 	isValidRaster,
+	maskFillFile,
 	PATIENT_RETRY,
 	runCommand,
 	runMosaicTile,
+	safeRm,
 	type TileContext,
 	withRetry,
 } from '../lib/index.ts';
@@ -67,18 +71,33 @@ export async function downloadSheet({ id, url }: FoItem, ctx: TileContext): Prom
 	return { tifPath };
 }
 
-/** Converts one file, with the white beyond the imagery made transparent. */
+/**
+ * The fill of the files. Outside a band of sea around each island they are pure white. D6 also has a black wedge of
+ * 1 to 3 over the east of Svínoy, where the flight has no imagery. A sheet has up to 1.7 billion pixels, so the
+ * border's `minArea` of 0.1 % kept white corners of 0.2 km² between the island bands opaque (C3 and D6, December 2026).
+ */
+export const FO_FILL: FillMaskOptions = {
+	...BORDER_FILL_OPTIONS,
+	fills: ['white', 'black'],
+	pureBlack: 3,
+	minArea: 0.00002,
+};
+
+/** Converts one file, with the fill beyond the imagery made transparent. */
 export async function convertSheet({ tifPath }: { tifPath: string }, ctx: TileContext): Promise<void> {
-	// Outside a band of sea around each island, the files are pure white (255, 255, 255), and they declare 255 as
-	// nodata in every band, which would also cut holes into the surf. The overviews are lossy JPEG, in which the
-	// white isn't pure. So the masking reads the full resolution, without the nodata (D5_2009_40cm, December 2026).
+	// The files declare 255 as nodata in every band, which would also cut holes into the surf. The overviews are lossy
+	// JPEG, in which the white isn't pure. So the masking reads the full resolution, without the nodata
+	// (D5_2009_40cm, December 2026).
 	const vrtPath = ctx.tempFile(tifPath.replace(/\.tif$/, '.vrt'));
 	await runCommand(
 		'gdal_translate',
 		['-q', '-of', 'VRT', '-a_nodata', 'none', '-oo', 'OVERVIEW_LEVEL=NONE', tifPath, vrtPath],
 		{ quiet: true },
 	);
-	await runMosaicTile(vrtPath, ctx.dest, { maxZoom: ctx.maxZoom, border: 'mask-white' });
+	const maskedPath = ctx.tempFile(tifPath.replace(/\.tif$/, '_masked.tif'));
+	await maskFillFile(vrtPath, maskedPath, FO_FILL);
+	await runMosaicTile(maskedPath, ctx.dest, { maxZoom: ctx.maxZoom, border: 'mask-none' });
+	safeRm(maskedPath);
 }
 
 export default defineTileRegion<FoItem, { tifPath: string }>({

@@ -105,8 +105,10 @@ export async function findBlocks(ctx: Pick<TileInitContext, 'tempDir' | 'maxZoom
 export default defineTileRegion<BgItem, { id: string; tifPaths: string[] }>({
 	name: 'bg',
 	meta: {
-		status: 'scraping',
+		status: 'released',
+		releaseDate: '2026-12-28',
 		notes: [
+			'`npm run check:fill` finds white in 2 areas, the largest 0.1 km² at 43.16° N, 27.59° E: white sludge ponds of the soda-ash works west of Varna, overexposed to white. It is imagery (December 2026).',
 			'Only WMS available.',
 			'Server is slow.',
 			'Multiple years (2020-2025) fetched per block and composited locally.',

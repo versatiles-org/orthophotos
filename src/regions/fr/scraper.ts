@@ -423,11 +423,12 @@ export function defineFrSubRegion(opts: FrSubRegionOptions): RegionPipeline {
 				mkdirSync(tilesDir, { recursive: true });
 				console.log(`  Converting ${jp2Files.length} JP2 files...`);
 				const versatilesFiles: string[] = [];
-				// Two-stage pipeline: up to 4 concurrent JP2 → TIFF decodes (GDAL-bound,
-				// parallelizes well) feed a single-slot TIFF → .versatiles tile step
-				// (versatiles mosaic tile already uses all cores internally).
+				// Two-stage pipeline: concurrent JP2 → TIFF decodes (GDAL-bound, parallelizes well) feed a single-slot
+				// TIFF → .versatiles tile step (versatiles mosaic tile already uses all cores internally). A decode peaks
+				// at about 2.2 GB and keeps 1.2 cores busy; with 4 GB, a server of 32 GB runs 8 of them next to the tile
+				// step (5 to 7 GB). With 5 GB it ran 6 and kept only half its cores busy (December 2026).
 				await pipeline(jp2Files, { progress: { labels: ['converted'] } })
-					.map({ memoryGB: 5 }, async (jp2Path) => {
+					.map({ memoryGB: 4 }, async (jp2Path) => {
 						const baseName = basename(jp2Path, '.jp2');
 						const tifPath = join(tilesDir, `${baseName}.tif`);
 						// Decode the JP2 with GDAL, which is more robust than versatiles's decoder, and make

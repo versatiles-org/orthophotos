@@ -60,7 +60,8 @@ export function parseSheets(xml: string): ValencianaItem[] {
 export default defineTileRegion<ValencianaItem, { tifPath: string }>({
 	name: 'es/comunitat_valenciana',
 	meta: {
-		status: 'scraping',
+		status: 'released',
+		releaseDate: '2026-12-29',
 		notes: [
 			'Orthophoto of 2024 by the Institut Cartogràfic Valencià, sheets of 1:5,000 as GeoTIFF, listed by a WFS.',
 			'The GeoTIFFs hold a fourth band (near infrared) that we drop; RGB alone is only offered as ECW.',

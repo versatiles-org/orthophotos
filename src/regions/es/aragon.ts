@@ -173,7 +173,9 @@ export default defineTileRegion<AragonItem, { tifPath: string }>({
 		return { tifPath };
 	},
 	convert: async ({ tifPath }, { dest, maxZoom }) => {
-		await runMosaicTile(tifPath, dest, { maxZoom });
+		// Sheets at the edge of the flight are filled with pure black (RGB 0,0,0): the top 95 rows of 146_1_2 at the
+		// French border, December 2026. Snow along the edges of sheets in the Pyrenees is imagery, so white stays.
+		await runMosaicTile(tifPath, dest, { maxZoom, border: 'mask-black' });
 	},
 	// 6,376 sheets in December 2026.
 	minFiles: 6000,

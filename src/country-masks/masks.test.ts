@@ -68,8 +68,14 @@ describe('data/masks', () => {
 			outside: { Gibraltar: [-5.345, 36.13], Andorra: [1.55, 42.55] },
 		},
 		fr: {
-			inside: { 'Belle-Île': [-3.2, 47.33], Corsica: [9.1, 42.2], 'Gulf of Morbihan': [-2.82, 47.58] },
-			outside: { Llívia: [1.98, 42.465], Monaco: [7.42, 43.735], Jersey: [-2.13, 49.21] },
+			inside: {
+				'Belle-Île': [-3.2, 47.33],
+				Corsica: [9.1, 42.2],
+				'Gulf of Morbihan': [-2.82, 47.58],
+				Monaco: [7.42, 43.735],
+				'Monte-Carlo': [7.427, 43.746],
+			},
+			outside: { Llívia: [1.98, 42.465], Jersey: [-2.13, 49.21] },
 		},
 		hr: { inside: { 'Dugi Otok': [15.0, 44.0] }, outside: { 'Neum (BA)': [17.615, 42.924] } },
 		it: {

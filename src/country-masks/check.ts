@@ -37,6 +37,8 @@ const LAND_LIMITS: Record<string, { overlap?: number; extra?: number }> = {
 	// The rivers between Luxembourg and Germany belong to both countries.
 	de: { overlap: 8 },
 	lu: { overlap: 8 },
+	// Monaco (2 km²) is missing in RELATIONS on purpose: France's imagery shows it, at the same resolution.
+	fr: { extra: 3 },
 };
 
 /** Describes everything that's wrong with a mask, or returns an empty list. */

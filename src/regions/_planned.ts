@@ -137,7 +137,7 @@ export default [
 			status: 'planned',
 			notes: [
 				"No source of Monaco's own: data.gouvernement.mc lists no orthophoto (December 2026).",
-				"IGN's WMS (layer ORTHOIMAGERY.ORTHOPHOTOS, Licence Ouverte 2.0) shows full imagery over Monaco. Check whether the BD ORTHO files of D006 contain Monaco's pixels, which `fr` masks to France: then Monaco needs only a mask.",
+				'The BD ORTHO files of D006 contain Monaco at full resolution (Licence Ouverte 2.0). The country masks leave it out on purpose, so `fr/provence_alpes_cote_d_azur` covers it (December 2026).',
 			],
 		},
 	},

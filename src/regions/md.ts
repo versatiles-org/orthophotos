@@ -9,6 +9,7 @@ import {
 	generateWmsXml,
 	isValidRaster,
 	parseWmsCapabilities,
+	runCommand,
 	runMosaicTile,
 	type TileInitContext,
 	type WmsBlockItem,
@@ -48,7 +49,7 @@ export async function findBlocks(ctx: Pick<TileInitContext, 'tempDir' | 'maxZoom
 
 	const { bbox, maxWidth, maxHeight } = await parseWmsCapabilities(capsPath, LAYER);
 	const { items, blockPx } = computeWmsBlocks(bbox, ctx.maxZoom, maxWidth, maxHeight);
-	// The layer is transparent outside the country, which fills about a third of its bounding box.
+	// The layer is transparent (or nearly, see convert) outside the country, which fills about a third of its bounding box.
 	const covered = await filterBlocksWithImagery(items, wmsXmlPath, join(ctx.tempDir, 'overview.raw'));
 	console.log(`  ${covered.length} of ${items.length} blocks at ${blockPx}x${blockPx}px have imagery`);
 
@@ -94,8 +95,17 @@ export default defineTileRegion<MdItem, { srcPath: string }>({
 		}
 		return { srcPath: tifPath };
 	},
-	convert: async ({ srcPath }, { dest, maxZoom }) => {
-		await runMosaicTile(srcPath, dest, { maxZoom });
+	convert: async ({ srcPath }, ctx) => {
+		// The alpha band isn't a clean mask: the imagery has 250–254, not 255, and a buffer around the country has 1–5
+		// with near white (252–254) behind it, which the border check counts as opaque fill and which is too far from
+		// pure white for `mask-white`. So the alpha is cut at 128: `-scale_4` maps 127 to 0 and 128 to 255, and clamps
+		// the rest. That masks the source, which is what `mask-none` is for (Lipcani and the block 75200_45344,
+		// December 2026).
+		const vrtPath = ctx.tempFile(srcPath.replace(/\.tif$/, '.vrt'));
+		await runCommand('gdal_translate', ['-q', '-of', 'VRT', '-scale_4', '127', '128', '0', '255', srcPath, vrtPath], {
+			quiet: true,
+		});
+		await runMosaicTile(vrtPath, ctx.dest, { maxZoom: ctx.maxZoom, border: 'mask-none' });
 	},
 	// 3,785 of 8,755 blocks at zoom 17 have imagery (December 2026).
 	minFiles: 3700,

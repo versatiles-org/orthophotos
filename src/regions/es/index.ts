@@ -10,8 +10,9 @@ import aragon from './aragon.ts';
 import canarias from './canarias.ts';
 import cataluna from './cataluna.ts';
 import comunitatValenciana from './comunitat_valenciana.ts';
+import illesBalears from './illes_balears.ts';
 import paisVasco from './pais_vasco.ts';
 
-const regions: RegionPipeline[] = [aragon, canarias, cataluna, comunitatValenciana, paisVasco];
+const regions: RegionPipeline[] = [aragon, canarias, cataluna, comunitatValenciana, illesBalears, paisVasco];
 
 export default regions;

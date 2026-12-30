@@ -59,7 +59,7 @@ export const FR_REGIONS: FrSubRegionOptions[] = [
 		name: 'fr/hauts_de_france',
 		// Aisne, Nord, Oise, Pas-de-Calais, Somme
 		departmentCodes: ['D002', 'D059', 'D060', 'D062', 'D080'],
-		releaseDate: '2026-05-07',
+		releaseDate: '2026-12-30',
 	},
 	{
 		name: 'fr/ile_de_france',

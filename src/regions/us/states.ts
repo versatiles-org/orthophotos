@@ -47,7 +47,7 @@ export const US_STATES: UsStateOptions[] = [
 	{ name: 'us/iowa', code: 'ia', year: 2025, resolution: 60, minFiles: 4153 }, // 4238 files, 1.44 TB
 	{ name: 'us/kansas', code: 'ks', year: 2025, resolution: 30, minFiles: 5783 }, // 5902 files, 7.89 TB
 	{ name: 'us/kentucky', code: 'ky', year: 2024, resolution: 60, minFiles: 2855, releaseDate: '2026-12-29' }, // 2914 files, 1.32 TB
-	{ name: 'us/louisiana', code: 'la', year: 2025, resolution: 60, minFiles: 3224 }, // 3290 files, 1.60 TB
+	{ name: 'us/louisiana', code: 'la', year: 2025, resolution: 60, minFiles: 3224, releaseDate: '2026-12-30' }, // 3290 files, 1.60 TB
 	{ name: 'us/maine', code: 'me', year: 2021, resolution: 60, minFiles: 2698, releaseDate: '2026-12-28' }, // 2754 files, 1.25 TB
 	{ name: 'us/maryland', code: 'md', year: 2023, resolution: 30, minFiles: 882, releaseDate: '2026-12-28' }, // 901 files, 1.21 TB
 	{ name: 'us/massachusetts', code: 'ma', year: 2025, resolution: 60, minFiles: 729, releaseDate: '2026-12-27' }, // 744 files, 0.32 TB
@@ -71,7 +71,7 @@ export const US_STATES: UsStateOptions[] = [
 	{ name: 'us/rhode_island', code: 'ri', year: 2025, resolution: 60, minFiles: 113, releaseDate: '2026-12-23' }, // 116 files, 0.05 TB
 	{ name: 'us/south_carolina', code: 'sc', year: 2025, resolution: 30, minFiles: 2026, releaseDate: '2026-12-28' }, // 2068 files, 3.62 TB
 	{ name: 'us/south_dakota', code: 'sd', year: 2025, resolution: 30, minFiles: 5872 }, // 5992 files, 7.73 TB
-	{ name: 'us/tennessee', code: 'tn', year: 2025, resolution: 30, minFiles: 2937 }, // 2997 files, 5.28 TB
+	{ name: 'us/tennessee', code: 'tn', year: 2025, resolution: 30, minFiles: 2937, releaseDate: '2026-12-30' }, // 2997 files, 5.28 TB
 	{ name: 'us/texas', code: 'tx', year: 2024, resolution: 60, minFiles: 16922 }, // 17268 files, 7.87 TB
 	{ name: 'us/utah', code: 'ut', year: 2024, resolution: 60, minFiles: 5909 }, // 6030 files, 2.46 TB
 	{ name: 'us/vermont', code: 'vt', year: 2025, resolution: 30, minFiles: 795, releaseDate: '2026-12-27' }, // 812 files, 1.35 TB

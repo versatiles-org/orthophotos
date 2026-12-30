@@ -17,9 +17,29 @@ const WMS_URL = 'https://wms.ngi.be/inspire/ortho/service';
 const LAYER = 'orthoimage_coverage';
 
 interface BeItem extends WmsBlockItem {
-	wmsXmlPath: string;
-	gapsXmlPath: string;
 	blockPx: number;
+}
+
+const written = new Map<string, Promise<void>>();
+
+/**
+ * The path of a GDAL WMS description in the region's temporary folder, written once if it's missing. Not kept in the
+ * items: a resumed run reads them from its `items.ndjson` without running `init`, so a path added later would be
+ * missing there, and so would its file (December 2026).
+ */
+export function wmsXml(tempDir: string, name: 'wms.xml' | 'wms-gaps.xml'): Promise<string> {
+	const path = join(tempDir, name);
+	let promise = written.get(path);
+	if (!promise) {
+		// For blocks that the server can't render as a whole: what it can't render stays transparent, in requests of
+		// 256 px, so that the hole stays close to the missing area.
+		const options = name === 'wms-gaps.xml' ? { zeroBlockOnServerException: true, blockSize: 256 } : undefined;
+		promise = existsSync(path) ? Promise.resolve() : generateWmsXml(WMS_URL, LAYER, path, options);
+		written.set(path, promise);
+		// A failed write is tried again by the next block.
+		promise.catch(() => written.delete(path));
+	}
+	return promise.then(() => path);
 }
 
 export default defineTileRegion<BeItem, { srcPath: string }>({
@@ -54,30 +74,20 @@ export default defineTileRegion<BeItem, { srcPath: string }>({
 			});
 		}
 
-		const wmsXmlPath = join(ctx.tempDir, 'wms.xml');
-		if (!existsSync(wmsXmlPath)) {
-			await generateWmsXml(WMS_URL, LAYER, wmsXmlPath);
-		}
-		// For blocks that the server can't render as a whole: what it can't render stays transparent, in requests of
-		// 256 px, so that the hole stays close to the missing area.
-		const gapsXmlPath = join(ctx.tempDir, 'wms-gaps.xml');
-		if (!existsSync(gapsXmlPath)) {
-			await generateWmsXml(WMS_URL, LAYER, gapsXmlPath, { zeroBlockOnServerException: true, blockSize: 256 });
-		}
-
 		const { bbox } = await parseWmsCapabilities(capsPath, LAYER);
 		// Server MaxWidth/MaxHeight is 4000 (from WMS 1.3.0 caps) but not advertised in 1.1.1
 		const { items, blockPx } = computeWmsBlocks(bbox, ctx.maxZoom, 4000, 4000);
 		console.log(`  ${items.length} blocks at ${blockPx}x${blockPx}px`);
 
-		return items.map((item) => ({ ...item, wmsXmlPath, gapsXmlPath, blockPx }));
+		return items.map((item) => ({ ...item, blockPx }));
 	},
 	downloadLimit: 2,
 	download: async (item, ctx) => {
 		const tifPath = ctx.tempFile(join(ctx.tempDir, `${item.id}.tif`));
 
-		const extract = (wmsXmlPath: string) =>
-			withRetry(
+		const extract = async (name: 'wms.xml' | 'wms-gaps.xml') => {
+			const wmsXmlPath = await wmsXml(ctx.tempDir, name);
+			await withRetry(
 				() =>
 					extractWmsBlock(
 						{ wmsXmlPath, x0: item.x0, y0: item.y0, x1: item.x1, y1: item.y1, blockPx: item.blockPx },
@@ -85,12 +95,13 @@ export default defineTileRegion<BeItem, { srcPath: string }>({
 					),
 				{ maxAttempts: 3 },
 			);
+		};
 		try {
-			await extract(item.wmsXmlPath);
+			await extract('wms.xml');
 		} catch (error) {
 			if (!String(error).includes('Could not get any sources')) throw error;
 			console.log(`  ${item.id}: the server can't render all of it, so its missing parts stay transparent.`);
-			await extract(item.gapsXmlPath);
+			await extract('wms-gaps.xml');
 		}
 
 		// WMS returns an XML error blob (not a valid raster) for blocks outside coverage.

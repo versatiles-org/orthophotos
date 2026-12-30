@@ -5,6 +5,9 @@ import { tmpdir } from 'node:os';
 import { QUALITY, QUALITY_MAP_ENABLED } from './constants.ts';
 import { createAssembleProgressParser, noteworthyLines, runMosaicAssemble, runMosaicTile } from './versatiles.ts';
 
+// Builds use the binary of versatiles.version; its own tests are in versatiles-bin.test.ts.
+vi.mock('./versatiles-bin.ts', () => ({ getVersatilesBinary: () => 'versatiles' }));
+
 // Mock runCommand from lib/command.ts
 vi.mock('./command.ts', async (importOriginal) => {
 	const original = await importOriginal<typeof import('./command.ts')>();

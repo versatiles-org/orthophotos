@@ -10,6 +10,7 @@ import { QUALITY, QUALITY_MAP_ENABLED } from './constants.ts';
 import { safeRm } from './fs.ts';
 import { BORDER_FILL_OPTIONS, type Fill, maskFillFile, measureBorderFill } from './fill-mask.ts';
 import { requireQualityMap } from './quality-map.ts';
+import { getVersatilesBinary } from './versatiles-bin.ts';
 
 /**
  * `--quality` and `--quality-map` for both commands. `assemble` re-encodes the tiles where inputs
@@ -160,7 +161,7 @@ async function tile(
 	const tmpOutput = join(dirname(output), `.tmp.${basename(output)}`);
 	args.push(input, tmpOutput);
 	try {
-		const result = await runCommand('versatiles', args, { quiet: true });
+		const result = await runCommand(getVersatilesBinary(), args, { quiet: true });
 		assertOutputContains(result, 'finished mosaic tile', `runMosaicTile for "${input}"`);
 		for (const line of noteworthyLines(new TextDecoder().decode(result.stderr))) {
 			console.log(`  ${basename(input)}: versatiles: ${line}`);
@@ -253,7 +254,7 @@ export async function runMosaicAssemble(
 	// `--cache-dir` doesn't move. On Debian 13 that is a tmpfs of half the memory, and the merge of `ch`
 	// filled its 16 GB (December 2026). `./run.sh` deletes what a killed process leaves there.
 	const parseProgress = options?.onProgress && createAssembleProgressParser(options.onProgress);
-	const result = await runCommand('versatiles', args, {
+	const result = await runCommand(getVersatilesBinary(), args, {
 		quiet: options?.quiet,
 		quietOnError: options?.quietOnError,
 		env: { TMPDIR: getConfig().dirTemp },

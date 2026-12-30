@@ -11,6 +11,7 @@
 #            `recent` of the `done` items were finished in the last `seconds`
 #   disk     <setting> <mount point> <free KiB> <size KiB>             for dir_data and dir_temp
 #   tiles    <region> <items> <finished> <KiB>                         every region with local tiles
+#   versatiles <commit>                                                every installed commit of install-versatiles.sh
 
 enter_checkout "$1"
 # Prints the finished items in a folder of tiles. Further arguments are conditions for find.
@@ -104,4 +105,10 @@ for items in "$data"/*/items.ndjson "$data"/*/*/items.ndjson; do
 	fi
 	printf 'tiles\t%s\t%s\t%s\t%s\n' "${dir#"$data"/}" "$(grep -c . "$items")" \
 		"$finished" "$(du -sk "$folder" 2>/dev/null | cut -f 1)"
+done
+
+for binary in "$HOME"/.versatiles/*/bin/versatiles; do
+	[ -x "$binary" ] || continue
+	commit=${binary%/bin/versatiles}
+	printf 'versatiles\t%s\n' "${commit##*/}"
 done

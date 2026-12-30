@@ -7,6 +7,7 @@ import { expandRegionPattern } from '../run/index.ts';
 import { parseDisk } from './disk.ts';
 import { hasQueueLoop, parseProbe } from './report.ts';
 import { BusyError, getWorkerName, runScript } from './ssh.ts';
+import { parseInstalledVersatiles } from './versatiles.ts';
 import type { WorkerReport } from './table.ts';
 
 export { checkThisMachine, checkWorker, formatCheck, type WorkerCheck } from './check.ts';
@@ -24,6 +25,7 @@ export { getWorkerName, runScript } from './ssh.ts';
 export { formatTable, formatTime, type WorkerReport } from './table.ts';
 export { formatSections, getWidth, type Notice } from './sections.ts';
 export { getPaint } from './style.ts';
+export { describeVersatiles } from './versatiles.ts';
 
 /** Finds a worker by its short name or its address. */
 export function findWorker(workers: WorkerConfig[], name: string): WorkerConfig {
@@ -73,7 +75,13 @@ export async function getWorkerReports(workers: WorkerConfig[], regionIds: strin
 			try {
 				const output = await runScript(worker, 'probe', { timeoutSeconds: 30 });
 				const builds = parseProbe(output, (pattern) => expandRegionPattern(pattern, regionIds));
-				return { name, builds, disk: parseDisk(output, builds), loop: hasQueueLoop(output) };
+				return {
+					name,
+					builds,
+					disk: parseDisk(output, builds),
+					loop: hasQueueLoop(output),
+					versatiles: parseInstalledVersatiles(output),
+				};
 			} catch (err) {
 				return { name, builds: [], error: err instanceof Error ? err.message : String(err) };
 			}

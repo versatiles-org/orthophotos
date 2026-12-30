@@ -7,6 +7,7 @@
 
 import { runCommand } from '../lib/index.ts';
 import { getConfig } from '../lib/index.ts';
+import { getVersatilesBinary } from '../lib/versatiles-bin.ts';
 
 /** Required CLI tools */
 export const REQUIRED_COMMANDS = ['7z', 'curl', 'gdal_translate', 'gdalbuildvrt', 'ssh', 'unzip', 'versatiles'];
@@ -36,7 +37,7 @@ async function commandExists(cmd: string): Promise<boolean> {
  * shipped without `mosaic tile`).
  */
 async function listVersatilesMosaicSubcommands(): Promise<string[]> {
-	const result = await runCommand('versatiles', ['mosaic', '--help'], {
+	const result = await runCommand(getVersatilesBinary(), ['mosaic', '--help'], {
 		stdout: 'piped',
 		stderr: 'piped',
 		quietOnError: true,

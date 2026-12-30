@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { formatCheck, parseFindings } from './check.ts';
 import { loadScript } from './ssh.ts';
 
-const PYRAMID = (last: number) => `    7 │ 0 │ 127 │ 30 │ 31 │ 256 │ 100%\n    8 │ 0 │ ${last} │ 60 │ 62 │ 768 │ 100%`;
+const COMMIT = 'e003ef460d79d1d328c16ace56ec6801004a4a88';
 
 // With stand-ins for the tools, so that the result doesn't depend on the machine.
 describe('check.sh', () => {
@@ -17,11 +17,9 @@ describe('check.sh', () => {
 		writeFileSync(join(bin, name), `#!/bin/sh\n${script}\n`);
 		chmodSync(join(bin, name), 0o755);
 	};
-	const versatiles = (lastColumn: number, commands = '  tile  x\n  assemble  x') =>
-		tool(
-			'versatiles',
-			`case "$*" in\n*help*) echo '${commands}' ;;\nprobe*) echo '${PYRAMID(lastColumn)}' >&2 ;;\n--version) echo 'versatiles 5.19.0' ;;\nesac`,
-		);
+	const versatiles = (commands = '  tile  x\n  assemble  x') =>
+		tool('versatiles', `case "$*" in\n*help*) echo '${commands}' ;;\n--version) echo 'versatiles 5.19.0' ;;\nesac`);
+	const pinned = () => join(dir, '.versatiles', COMMIT, 'bin');
 	const config = (text: string) => writeFileSync(join(dir, 'config.env'), text);
 	const check = (commands = 'versatiles', host = 'me@box', folder = '/home/x', name = '') => {
 		const env = { HOME: dir, SHELL: join(bin, 'login-shell'), PATH: `${bin}:/usr/bin:/bin` };
@@ -35,9 +33,12 @@ describe('check.sh', () => {
 		for (const folder of ['bin', 'data', 'temp', 'node_modules']) mkdirSync(join(dir, folder));
 		tool('login-shell', `echo 'Welcome!'; printf '\\n%s' '${bin}:/usr/bin:/bin'`);
 		symlinkSync(process.execPath, join(bin, 'node'));
-		tool('gdal_create', 'exit 0');
 		tool('ssh', 'exit 0');
-		versatiles(255);
+		versatiles();
+		writeFileSync(join(dir, 'versatiles.version'), `${COMMIT}\n`);
+		mkdirSync(pinned(), { recursive: true });
+		writeFileSync(join(pinned(), 'versatiles'), '');
+		chmodSync(join(pinned(), 'versatiles'), 0o755);
 		config(`dir_data=${dir}/data\ndir_temp=${dir}/temp\nssh_host=me@box\nssh_dir=/home/x/\n`);
 	});
 
@@ -55,13 +56,16 @@ describe('check.sh', () => {
 		]);
 	});
 
-	it('reports a versatiles without GDAL, and warns about one that loses tiles at 180°', () => {
-		versatiles(255, '  assemble  x');
+	it('reports a versatiles without GDAL', () => {
+		versatiles('  assemble  x');
 		expect(check().problems[0]).toContain('without GDAL');
-		versatiles(254);
+	});
+
+	it('warns if the versatiles of versatiles.version is not installed', () => {
+		unlinkSync(join(pinned(), 'versatiles'));
 		expect(check()).toEqual({
 			problems: [],
-			warnings: [expect.stringContaining('versatiles 5.19.0 loses part of images across 180°')],
+			warnings: [expect.stringContaining('versatiles e003ef46 of versatiles.version isn')],
 		});
 	});
 

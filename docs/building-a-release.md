@@ -15,6 +15,8 @@ A checklist for rebuilding orthophoto regions and publishing them. Work through 
 
       A new build server needs more than that, see [build-servers.md](build-servers.md). Don't use `cargo install versatiles` from crates.io: that version doesn't build against GDAL 3.13.
 
+      The build servers build with the commit in `versatiles.version` instead, see [build-servers.md](build-servers.md). Before the release, set it to a commit of `dev` that has the fixes the release needs.
+
       Check with `cargo install --list`, which must show `branch=dev` and the commit, because `versatiles --version` is the same for `dev` and the last release. `versatiles mosaic --help` must list `tile`. Make sure no older `versatiles` comes earlier in `PATH`. `./run.sh` stops at "Checking required commands" if `mosaic tile` is missing.
 
 - [ ] **The build contains the fixes this release needs.** Read the commits on the `dev` branch of versatiles-rs since the last build, especially for `mosaic tile` and `mosaic assemble`. The machine that publishes needs a version after 5.19.0, or `dev` from commit `5b3a98f3` on: 5.19.0 draws a dark line along 180° in eastern Siberia (versatiles-rs#355). The preview and publish scripts only stop if it's older than 5.19.0, because the VPL gives `raster_mask` values per zoom and in pixels.

@@ -16,6 +16,8 @@ export interface WorkerReport {
 	disk?: Disk;
 	/** Whether `./work.sh` runs there. */
 	loop?: boolean;
+	/** The commits of versatiles that `install-versatiles.sh` installed there. */
+	versatiles?: string[];
 	/** Why the worker couldn't be asked. */
 	error?: string;
 }

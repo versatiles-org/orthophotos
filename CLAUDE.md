@@ -109,7 +109,7 @@ Before rebuilding regions for a new release, follow the checklist in `docs/build
 
 ### Versatiles CLI
 
-The project uses the `versatiles` CLI tool with the `mosaic` subcommand:
+The project uses the `versatiles` CLI tool with the `mosaic` subcommand. Builds run the commit of versatiles-rs in `versatiles.version`, which `./install-versatiles.sh` installs into `~/.versatiles/<commit>/` and `./work.sh` installs before every region; a build keeps that binary from its start to its end (`src/lib/versatiles-bin.ts`, see docs/build-servers.md). Other scripts use the `versatiles` in `PATH`.
 
 - `versatiles mosaic tile <input> <output>` — tile a single raster into a `.versatiles` container
 - `versatiles mosaic assemble <filelist> <output>` — assemble multiple containers into one

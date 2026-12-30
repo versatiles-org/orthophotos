@@ -39,14 +39,16 @@ cd ~/orthophotos
 npm ci
 ./install-dependencies.sh
 
-# versatiles with GDAL, compiled from the branch dev
+# Rust and GDAL, for the versatiles of versatiles.version, which ./work.sh installs before its first region
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
 . ~/.cargo/env
 curl -fsSL https://raw.githubusercontent.com/versatiles-org/versatiles-rs/dev/scripts/install-gdal.sh | bash
 cargo install --git https://github.com/versatiles-org/versatiles-rs.git --branch dev --locked --all-features --force versatiles
 ```
 
-Run the last command again to update `versatiles`. Why it has to be `dev` is explained in "Tools" in [building-a-release.md](building-a-release.md).
+The last command installs a `versatiles` in `PATH`, for the checks and for working by hand. The builds use another one: the commit of versatiles-rs in `versatiles.version`, which `./install-versatiles.sh` compiles into `~/.versatiles/<commit>/` in about half an hour. `./work.sh` runs it before every region, and `./workers.sh run` before its build. A build keeps the binary it started with, so a new commit never changes a region halfway, also while other builds run on the same server. `./workers.sh` lists the workers that don't have the commit yet.
+
+To update the builds, set `versatiles.version` to a newer commit of `dev` whose CI has passed, and push it. Each worker installs it before its next region. Commits that move or change tiles, such as a new conversion of a coordinate system, make the regions built before and after differ, so build the regions that need it again. Why it has to be `dev` is explained in "Tools" in [building-a-release.md](building-a-release.md).
 
 The VersaTiles team has a script for these steps on its own Hetzner servers, in a private repository. It does nothing else that a worker needs.
 

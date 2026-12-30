@@ -7,8 +7,10 @@
  *   workers="root@worker-1.example.org root@worker-2.example.org:/path/to/orthophotos"
  */
 
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { getConfig, listRemoteVersatilesFiles } from './lib/index.ts';
+import { parsePinnedCommit, VERSION_FILE } from './lib/versatiles-bin.ts';
 import {
 	addEntries,
 	describeQueue,
@@ -24,6 +26,7 @@ import { getAllRegionMetadata } from './regions/index.ts';
 import { expandRegionPattern, resolveRegionNames } from './run/index.ts';
 import {
 	checkWorker,
+	describeVersatiles,
 	findRetryProblem,
 	findStartProblem,
 	findWorker,
@@ -80,6 +83,10 @@ async function showStatus(): Promise<void> {
 	// Only the column is missing then.
 	const remarks: Notice[] =
 		cpu.error === undefined ? [] : [{ label: 'CPU usage', rows: [{ cells: [`not available: ${cpu.error}`] }] }];
+	// Measured against this checkout's versatiles.version, which the workers get with their next pull.
+	const versatiles = describeVersatiles(reports, parsePinnedCommit(readFileSync(VERSION_FILE, 'utf-8')));
+	problems.push(...versatiles.problems);
+	remarks.push(...versatiles.remarks);
 	showSections(reports, queue?.state && { state: queue.state, finished: queue.finished }, { problems, remarks });
 	if (reports.some(({ builds }) => builds.some((build) => build.isRough))) {
 		console.log(

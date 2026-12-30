@@ -14,6 +14,9 @@ vi.mock('../lib/command.ts', async (importOriginal) => {
 });
 
 import { runCommand } from '../lib/command.ts';
+
+// Builds use the binary of versatiles.version; its own tests are in versatiles-bin.test.ts.
+vi.mock('../lib/versatiles-bin.ts', () => ({ getVersatilesBinary: () => 'versatiles' }));
 const mockRunCommand = vi.mocked(runCommand);
 
 /**

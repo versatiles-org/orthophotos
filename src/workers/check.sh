@@ -19,21 +19,6 @@ login_path=$("${SHELL:-sh}" -lc 'printf "\n%s" "$PATH"' </dev/null 2>/dev/null |
 PATH=${login_path:-$PATH}
 export PATH
 
-# Tiles a small image across 180°, and looks whether the tiles reach both edges of the world. The version
-# number doesn't tell, as builds from the branch `dev` have the one of the last release.
-keeps_date_line() {
-	folder=$(mktemp -d) || return 0
-	gdal_create -q -of GTiff -outsize 64 64 -bands 3 -burn 100 -a_srs EPSG:32601 \
-		-a_ullr 300000 7600000 409800 7490200 "$folder/a.tif" </dev/null >/dev/null 2>&1
-	versatiles -qqq mosaic tile --max-zoom 8 "$folder/a.tif" "$folder/a.versatiles" </dev/null >/dev/null 2>&1 &&
-		versatiles probe "$folder/a.versatiles" </dev/null 2>&1 |
-		awk -F '│' '$1 + 0 == 8 && NF > 5 { found = ($2 + 0 == 0 && $3 + 0 == 255) } END { exit !found }'
-	result=$?
-	rm -f "$folder/a.tif" "$folder/a.versatiles"
-	rmdir "$folder"
-	return $result
-}
-
 missing=
 for command in $commands; do
 	command -v "$command" >/dev/null || missing="$missing $command"
@@ -46,9 +31,13 @@ node -e 'process.exit(parseInt(process.versions.node) < 22 ? 1 : 0)' </dev/null 
 if command -v versatiles >/dev/null; then
 	if ! versatiles mosaic --help </dev/null 2>/dev/null | grep -q '^ *tile '; then
 		problem 'versatiles was built without GDAL, so it has no "mosaic tile"'
-	elif command -v gdal_create >/dev/null && ! keeps_date_line; then
-		warning "$(versatiles --version </dev/null) loses part of images across 180° (versatiles-rs#354), build it from dev"
 	fi
+fi
+
+# Builds use the versatiles of versatiles.version, see install-versatiles.sh.
+pinned=$(tr -d '[:space:]' <versatiles.version 2>/dev/null)
+if [ -n "$pinned" ] && [ ! -x "$HOME/.versatiles/$pinned/bin/versatiles" ]; then
+	warning "versatiles $(printf %.8s "$pinned") of versatiles.version isn't installed: ./work.sh installs it before its next region, or run ./install-versatiles.sh"
 fi
 
 # See setup.sh.

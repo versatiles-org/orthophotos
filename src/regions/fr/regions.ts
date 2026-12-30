@@ -100,7 +100,7 @@ export const FR_REGIONS: FrSubRegionOptions[] = [
 			'D081',
 			'D082',
 		],
-		releaseDate: '2026-05-12',
+		releaseDate: '2026-12-30',
 	},
 	{
 		name: 'fr/pays_de_la_loire',

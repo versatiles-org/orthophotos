@@ -9,8 +9,10 @@ import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
+	BORDER_FILL_OPTIONS,
 	copyRemoteCog,
 	defineTileRegion,
+	maskFillFile,
 	PATIENT_RETRY,
 	type RegionMetadata,
 	type RegionPipeline,
@@ -36,6 +38,12 @@ export interface UsStateOptions {
 	releaseDate?: string;
 	/** Notes on this state only, such as fill that `npm run check:fill` finds and that is imagery. */
 	notes?: string[];
+	/**
+	 * Also make pure black inside a quarter quad transparent, not only along its edge: for states whose files have holes
+	 * without imagery. Only from 0.1 % of the file on (about 40,000 m²), so that shadows stay. It takes about 10 s more
+	 * per file.
+	 */
+	maskInteriorBlack?: boolean;
 }
 
 export interface NaipFile {
@@ -131,10 +139,17 @@ export function defineUsState(opts: UsStateOptions): RegionPipeline {
 			await withRetry(() => copyRemoteCog(url, tifPath, { bands: [1, 2, 3], overview }), PATIENT_RETRY);
 			return { tifPath };
 		},
-		convert: async ({ tifPath }, { dest, maxZoom }) => {
+		convert: async ({ tifPath }, ctx) => {
 			// Quarter quads at the state border and the coast can have black fill. Some have white fill where NAIP has
 			// no imagery: Washington, D.C. in m_3807708_ne of us/maryland 2023, pure white along its western edge.
-			await runMosaicTile(tifPath, dest, { maxZoom, border: 'mask-both' });
+			const { dest, maxZoom } = ctx;
+			if (!opts.maskInteriorBlack) {
+				await runMosaicTile(tifPath, dest, { maxZoom, border: 'mask-both' });
+				return;
+			}
+			const maskedPath = ctx.tempFile(tifPath.replace(/\.tif$/, '_masked.tif'));
+			await maskFillFile(tifPath, maskedPath, { ...BORDER_FILL_OPTIONS, fills: ['black'], edgeOnly: false });
+			await runMosaicTile(maskedPath, dest, { maxZoom, border: 'mask-both' });
 		},
 		minFiles: opts.minFiles,
 		// Without groups, a state would take 6 times its result on the disk, 2 TB for Texas.

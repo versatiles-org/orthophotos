@@ -75,7 +75,16 @@ export const US_STATES: UsStateOptions[] = [
 	{ name: 'us/texas', code: 'tx', year: 2024, resolution: 60, minFiles: 16922 }, // 17268 files, 7.87 TB
 	{ name: 'us/utah', code: 'ut', year: 2024, resolution: 60, minFiles: 5909 }, // 6030 files, 2.46 TB
 	{ name: 'us/vermont', code: 'vt', year: 2025, resolution: 30, minFiles: 795, releaseDate: '2026-12-27' }, // 812 files, 1.35 TB
-	{ name: 'us/virginia', code: 'va', year: 2025, resolution: 30, minFiles: 2970 }, // 3031 files, 3.97 TB
+	{
+		name: 'us/virginia',
+		code: 'va',
+		year: 2025,
+		resolution: 30,
+		minFiles: 2970, // 3031 files, 3.97 TB
+		// m_3707906_nw_17_030_20250417 has a pure black hole of 58,000 m² without imagery at 38.006° N, -79.159° E,
+		// inside the quarter quad, next to I-81 (December 2026).
+		maskInteriorBlack: true,
+	},
 	{ name: 'us/washington', code: 'wa', year: 2023, resolution: 60, minFiles: 5605 }, // 5720 files, 2.25 TB
 	{ name: 'us/west_virginia', code: 'wv', year: 2022, resolution: 60, minFiles: 1794, releaseDate: '2026-12-28' }, // 1831 files, 0.88 TB
 	{ name: 'us/wisconsin', code: 'wi', year: 2024, resolution: 60, minFiles: 4394 }, // 4484 files, 1.79 TB

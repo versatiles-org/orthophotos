@@ -102,6 +102,9 @@ function readFileOrUndefined(path: string): string | undefined {
 
 async function main(): Promise<number> {
 	const { values } = parseArgs({ options: { region: { type: 'string' } } });
+	// The versatiles of versatiles.version, which the build runs with (`getVersatilesBinary`). Here, because a loop
+	// keeps the copy of work.sh it started with, while it runs this file anew for every region.
+	execFileSync(join(CHECKOUT, 'install-versatiles.sh'), { stdio: 'inherit' });
 	const { ssh, dirData } = getConfig();
 	if (!ssh) throw new Error('The queue is on the storage box, so it needs ssh_host in config.env.');
 	const storage = new QueueStorage(sshShell(ssh), ssh.dir);

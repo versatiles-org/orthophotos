@@ -65,7 +65,8 @@ export function islandItems(island: { code: string; url: string }, info: { geoTr
 export default defineTileRegion<CanariasItem, { tifPath: string }>({
 	name: 'es/canarias',
 	meta: {
-		status: 'scraping',
+		status: 'released',
+		releaseDate: '2026-12-30',
 		notes: [
 			'Orthophoto of 2024 by GRAFCAN, one cloud-optimized GeoTIFF per island, read in windows of 5 km.',
 			'The islands are surrounded by black fill.',

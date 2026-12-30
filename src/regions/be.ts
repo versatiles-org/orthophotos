@@ -18,6 +18,7 @@ const LAYER = 'orthoimage_coverage';
 
 interface BeItem extends WmsBlockItem {
 	wmsXmlPath: string;
+	gapsXmlPath: string;
 	blockPx: number;
 }
 
@@ -25,7 +26,11 @@ export default defineTileRegion<BeItem, { srcPath: string }>({
 	name: 'be',
 	meta: {
 		status: 'released',
-		notes: ['License requires attribution.', 'JPEG2000 without alpha channel'],
+		notes: [
+			'License requires attribution.',
+			'JPEG2000 without alpha channel',
+			'The WMS answers "Could not get any sources" for an area of about 0.2 km² at 50.514° N, 3.976° E at full resolution, though it shows it when zoomed out (December 2026). It stays transparent.',
+		],
 		entries: ['result'],
 		license: {
 			name: 'CC BY 4.0',
@@ -53,33 +58,40 @@ export default defineTileRegion<BeItem, { srcPath: string }>({
 		if (!existsSync(wmsXmlPath)) {
 			await generateWmsXml(WMS_URL, LAYER, wmsXmlPath);
 		}
+		// For blocks that the server can't render as a whole: what it can't render stays transparent, in requests of
+		// 256 px, so that the hole stays close to the missing area.
+		const gapsXmlPath = join(ctx.tempDir, 'wms-gaps.xml');
+		if (!existsSync(gapsXmlPath)) {
+			await generateWmsXml(WMS_URL, LAYER, gapsXmlPath, { zeroBlockOnServerException: true, blockSize: 256 });
+		}
 
 		const { bbox } = await parseWmsCapabilities(capsPath, LAYER);
 		// Server MaxWidth/MaxHeight is 4000 (from WMS 1.3.0 caps) but not advertised in 1.1.1
 		const { items, blockPx } = computeWmsBlocks(bbox, ctx.maxZoom, 4000, 4000);
 		console.log(`  ${items.length} blocks at ${blockPx}x${blockPx}px`);
 
-		return items.map((item) => ({ ...item, wmsXmlPath, blockPx }));
+		return items.map((item) => ({ ...item, wmsXmlPath, gapsXmlPath, blockPx }));
 	},
 	downloadLimit: 2,
 	download: async (item, ctx) => {
 		const tifPath = ctx.tempFile(join(ctx.tempDir, `${item.id}.tif`));
 
-		await withRetry(
-			() =>
-				extractWmsBlock(
-					{
-						wmsXmlPath: item.wmsXmlPath,
-						x0: item.x0,
-						y0: item.y0,
-						x1: item.x1,
-						y1: item.y1,
-						blockPx: item.blockPx,
-					},
-					tifPath,
-				),
-			{ maxAttempts: 3 },
-		);
+		const extract = (wmsXmlPath: string) =>
+			withRetry(
+				() =>
+					extractWmsBlock(
+						{ wmsXmlPath, x0: item.x0, y0: item.y0, x1: item.x1, y1: item.y1, blockPx: item.blockPx },
+						tifPath,
+					),
+				{ maxAttempts: 3 },
+			);
+		try {
+			await extract(item.wmsXmlPath);
+		} catch (error) {
+			if (!String(error).includes('Could not get any sources')) throw error;
+			console.log(`  ${item.id}: the server can't render all of it, so its missing parts stay transparent.`);
+			await extract(item.gapsXmlPath);
+		}
 
 		// WMS returns an XML error blob (not a valid raster) for blocks outside coverage.
 		// Persist a `.skip` marker since coverage is fixed — re-running won't change it.

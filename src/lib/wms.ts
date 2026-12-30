@@ -218,6 +218,11 @@ export interface GenerateWmsXmlOptions {
 	 */
 	zeroBlockOnServerException?: boolean;
 	/**
+	 * Pixels per side of the requests GDAL sends, instead of its 1024. With `zeroBlockOnServerException`, a smaller
+	 * size keeps the transparent hole that a server exception leaves closer to the area the server can't render.
+	 */
+	blockSize?: number;
+	/**
 	 * Ask for transparency where the layer has no imagery. Set it to false for servers that also make
 	 * every pure white pixel transparent, such as `hr`'s: white roofs would get holes. The area without
 	 * imagery is then opaque, and has to be masked with `maskFillFile`. Default: true.
@@ -278,12 +283,23 @@ export async function generateWmsXml(
 		`=EPSG:3857&ImageFormat=image/png&Transparent=${options?.transparent === false ? 'FALSE' : 'TRUE'}` +
 		'&BandsCount=4&UserAgent=versatiles/orthophotos';
 	await runCommand('gdal_translate', [connStr, '-of', 'wms', outputPath]);
-	if (options?.zeroBlockOnServerException) {
-		const xml = await readFile(outputPath, 'utf-8');
-		if (!xml.includes('</GDAL_WMS>')) throw new Error(`generateWmsXml: no </GDAL_WMS> in ${outputPath}`);
-		const element = '  <ZeroBlockOnServerException>true</ZeroBlockOnServerException>\n';
-		await writeFile(outputPath, xml.replace('</GDAL_WMS>', `${element}</GDAL_WMS>`));
+	const { zeroBlockOnServerException, blockSize } = options ?? {};
+	if (!zeroBlockOnServerException && blockSize === undefined) return;
+	if (blockSize !== undefined && !(Number.isInteger(blockSize) && blockSize > 0)) {
+		throw new Error(`generateWmsXml: invalid blockSize: ${blockSize}`);
 	}
+	let xml = await readFile(outputPath, 'utf-8');
+	if (!xml.includes('</GDAL_WMS>')) throw new Error(`generateWmsXml: no </GDAL_WMS> in ${outputPath}`);
+	if (blockSize !== undefined) {
+		xml = xml.replace(/^[ \t]*<BlockSize[XY]>\d+<\/BlockSize[XY]>\n/gm, '');
+		const element = `  <BlockSizeX>${blockSize}</BlockSizeX>\n  <BlockSizeY>${blockSize}</BlockSizeY>\n`;
+		xml = xml.replace('</GDAL_WMS>', `${element}</GDAL_WMS>`);
+	}
+	if (zeroBlockOnServerException) {
+		const element = '  <ZeroBlockOnServerException>true</ZeroBlockOnServerException>\n';
+		xml = xml.replace('</GDAL_WMS>', `${element}</GDAL_WMS>`);
+	}
+	await writeFile(outputPath, xml);
 }
 
 /** Pixels per block in the overview of `filterBlocksWithImagery`: about 150 m for blocks of 8192 px at zoom 17. */

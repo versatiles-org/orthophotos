@@ -379,6 +379,26 @@ describe('generateWmsXml', () => {
 		expect(xml).toMatch(/<ZeroBlockOnServerException>true<\/ZeroBlockOnServerException>\s*<\/GDAL_WMS>/);
 	});
 
+	test('replaces the block size of GDAL with blockSize', async () => {
+		mockRunCommand.mockImplementationOnce(async (_command, args) => {
+			writeFileSync(
+				args.at(-1)!,
+				'<GDAL_WMS>\n  <BlockSizeX>1024</BlockSizeX>\n  <BlockSizeY>1024</BlockSizeY>\n</GDAL_WMS>\n',
+			);
+			return { success: true, code: 0, stdout: new Uint8Array(), stderr: new Uint8Array() };
+		});
+		const xml = await generate({ zeroBlockOnServerException: true, blockSize: 256 });
+		expect(xml).toBe(
+			'<GDAL_WMS>\n  <BlockSizeX>256</BlockSizeX>\n  <BlockSizeY>256</BlockSizeY>\n' +
+				'  <ZeroBlockOnServerException>true</ZeroBlockOnServerException>\n</GDAL_WMS>\n',
+		);
+	});
+
+	test('refuses a blockSize that is not a positive integer', async () => {
+		await expect(generate({ blockSize: 0 })).rejects.toThrow('invalid blockSize');
+		await expect(generate({ blockSize: 25.5 })).rejects.toThrow('invalid blockSize');
+	});
+
 	test('refuses a config without a closing GDAL_WMS element', async () => {
 		mockRunCommand.mockImplementationOnce(async (_command, args) => {
 			writeFileSync(args.at(-1)!, '');

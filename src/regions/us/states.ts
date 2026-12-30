@@ -62,12 +62,12 @@ export const US_STATES: UsStateOptions[] = [
 	{ name: 'us/new_jersey', code: 'nj', year: 2025, resolution: 60, minFiles: 621, releaseDate: '2026-12-27' }, // 634 files, 0.27 TB
 	{ name: 'us/new_mexico', code: 'nm', year: 2024, resolution: 30, minFiles: 7854 }, // 8015 files, 12.17 TB
 	{ name: 'us/new_york', code: 'ny', year: 2024, resolution: 60, minFiles: 3796 }, // 3874 files, 1.63 TB
-	{ name: 'us/north_carolina', code: 'nc', year: 2025, resolution: 30, minFiles: 3510 }, // 3582 files, 6.33 TB
+	{ name: 'us/north_carolina', code: 'nc', year: 2025, resolution: 30, minFiles: 3510, releaseDate: '2026-12-30' }, // 3582 files, 6.33 TB
 	{ name: 'us/north_dakota', code: 'nd', year: 2023, resolution: 60, minFiles: 5597 }, // 5712 files, 2.04 TB
 	{ name: 'us/ohio', code: 'oh', year: 2025, resolution: 60, minFiles: 2985, releaseDate: '2026-12-29' }, // 3046 files, 1.11 TB
 	{ name: 'us/oklahoma', code: 'ok', year: 2025, resolution: 60, minFiles: 4717 }, // 4814 files, 1.87 TB
 	{ name: 'us/oregon', code: 'or', year: 2024, resolution: 60, minFiles: 7315 }, // 7465 files, 2.96 TB
-	{ name: 'us/pennsylvania', code: 'pa', year: 2022, resolution: 60, minFiles: 3172 }, // 3237 files, 1.38 TB
+	{ name: 'us/pennsylvania', code: 'pa', year: 2022, resolution: 60, minFiles: 3172, releaseDate: '2026-12-30' }, // 3237 files, 1.38 TB
 	{ name: 'us/rhode_island', code: 'ri', year: 2025, resolution: 60, minFiles: 113, releaseDate: '2026-12-23' }, // 116 files, 0.05 TB
 	{ name: 'us/south_carolina', code: 'sc', year: 2025, resolution: 30, minFiles: 2026, releaseDate: '2026-12-28' }, // 2068 files, 3.62 TB
 	{ name: 'us/south_dakota', code: 'sd', year: 2025, resolution: 30, minFiles: 5872 }, // 5992 files, 7.73 TB

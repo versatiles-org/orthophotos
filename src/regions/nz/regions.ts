@@ -11,9 +11,18 @@ export const NZ_REGIONS: NzRegion[] = [
 	{ name: 'nz/canterbury', date: '2013-2025', resolution: 20, minFiles: 5754 }, // 5872 files
 	{ name: 'nz/gisborne', date: '2023-2025', resolution: 10, minFiles: 23017, releaseDate: '2026-12-30' }, // 23487 files
 	{ name: 'nz/hawkes_bay', date: '2023-2026', resolution: 20, minFiles: 2004, releaseDate: '2026-12-30' }, // 2045 files
-	{ name: 'nz/manawatu_whanganui', date: '2021-2026', resolution: 20, minFiles: 2618 }, // 2672 files
+	{
+		name: 'nz/manawatu_whanganui',
+		date: '2021-2026',
+		resolution: 20,
+		minFiles: 2618, // 2672 files
+		releaseDate: '2026-12-30',
+		notes: [
+			'`npm run check:fill` finds white in 1 area of 14,000 m² at -39.286° N, 175.560° E: the snowfield on the summit plateau of Mount Ruapehu, next to Crater Lake. It is imagery (December 2026).',
+		],
+	},
 	{ name: 'nz/marlborough', date: '2016-2025', resolution: 25, minFiles: 8015 }, // 8179 files
-	{ name: 'nz/nelson', date: '2026', resolution: 20, minFiles: 55 }, // 57 files
+	{ name: 'nz/nelson', date: '2026', resolution: 20, minFiles: 55, releaseDate: '2026-12-30' }, // 57 files
 	{ name: 'nz/northland', date: '2014-2024', resolution: 30, minFiles: 2096 }, // 2139 files
 	{ name: 'nz/otago', date: '2017-2025', resolution: 20, minFiles: 3899 }, // 3979 files
 	{

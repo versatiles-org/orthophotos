@@ -18,7 +18,7 @@ export const NZ_REGIONS: NzRegion[] = [
 		minFiles: 2618, // 2672 files
 		releaseDate: '2026-12-30',
 		notes: [
-			'`npm run check:fill` finds white in 1 area of 14,000 m² at -39.286° N, 175.560° E: the snowfield on the summit plateau of Mount Ruapehu, next to Crater Lake. It is imagery (December 2026).',
+			'`npm run check:fill` finds white only at -39.28° N, 175.56° E (1 area of 14,000 m² at its default zoom, 3 areas of 45,000 m² in all at zoom 14): the snowfield on the summit plateau of Mount Ruapehu, next to Crater Lake. It is imagery (December 2026).',
 		],
 	},
 	{ name: 'nz/marlborough', date: '2016-2025', resolution: 25, minFiles: 8015 }, // 8179 files

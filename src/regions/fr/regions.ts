@@ -79,7 +79,7 @@ export const FR_REGIONS: FrSubRegionOptions[] = [
 		// Charente, Charente-Maritime, Corrèze, Creuse, Dordogne, Gironde, Landes,
 		// Lot-et-Garonne, Pyrénées-Atlantiques, Deux-Sèvres, Vienne, Haute-Vienne
 		departmentCodes: ['D016', 'D017', 'D019', 'D023', 'D024', 'D033', 'D040', 'D047', 'D064', 'D079', 'D086', 'D087'],
-		releaseDate: '2026-05-10',
+		releaseDate: '2026-12-30',
 	},
 	{
 		name: 'fr/occitanie',

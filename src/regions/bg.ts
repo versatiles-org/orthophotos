@@ -112,6 +112,7 @@ export default defineTileRegion<BgItem, { id: string; tifPaths: string[] }>({
 			'Only WMS available.',
 			'Server is slow.',
 			'Multiple years (2020-2025) fetched per block and composited locally.',
+			'No layer of 2026 yet (December 2026).',
 			'A coarse overview of each year layer decides which blocks get that year, as the layers cover much less than their bounding boxes.',
 			'GeoServer rejects multi-layer GetMap (returns transparent), so each year is fetched on its own and merged via `gdalwarp -srcalpha`. Per-block fetch cost scales with the number of overlapping years (1–7).',
 			'`format=image/png&transparent=TRUE` makes the per-year alpha band the coverage mask, so no separate `nodata: 255,255,255` step is needed.',

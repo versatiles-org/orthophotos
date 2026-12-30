@@ -141,6 +141,8 @@ export default defineTileRegion<SiItem, SiDownload>({
 			'WMS only: the download application JGP offers only single sheets of the 50 cm DOF050, the 25 cm DOF025 has to be ordered, and JGP refuses requests from Germany (403, December 2026).',
 			'Requested in its national grid EPSG:3794 as uncompressed GeoTIFF, so the pixels are the original ones: 64 MB per km².',
 			'The service is slow: about half of all requests end in a timeout after 30 s and are retried.',
+			'Since 2026-12-22 the whole host ipi.eprostor.gov.si answers 407, without a Proxy-Authenticate header, so it is probably a filter by IP or country rather than a login. e-prostor.gov.si still calls the services public. The older hosts eprostor.gov.si/ows2-ins-m and ows-ins-wms answer 404, storitve.eprostor.gov.si 503.',
+			'CLSS (https://clss.si, app on lift.clss.si) offers the orthophoto POF as GeoTIFF of 1 km², behind a form with a CAPTCHA; its licence was not checked (December 2026).',
 		],
 		entries: ['result'],
 		license: {

@@ -27,6 +27,8 @@ export default defineTileRegion({
 			'License requires attribution.',
 			'National license instead of an international standard.',
 			'Rather than a national mosaic, inconsistent regional mosaics with different access and formats are available instead.',
+			'The download overview (dladownload/_ajax/overview.php) still says "Dieser Geodaten-Dienst ist im Moment leider noch nicht verfügbar" (December 2026).',
+			'WMS fallback that works: https://www.geoproxy.geoportal-th.de/geoproxy/services/DOP, layer th_dop (20 cm RGB, whole state), up to 5000 px, image/tiff. Its capabilities name CC BY 4.0 with the credit "© GDI-Th" and no access constraints (December 2026).',
 		],
 		entries: ['result'],
 		license: {

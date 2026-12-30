@@ -78,6 +78,8 @@ export default defineTileRegion<ItItem, { shardPath: string; item: ItItem }>({
 			"The mosaic is made from AGEA's tile service, so it's coarser than the 20 cm originals.",
 			'Basilicata is blurry: it is only available at about 1.8 m.',
 			'San Marino is not covered.',
+			'Sharper regional WMS (December 2026), licence unclear as the regions credit AGEA with "tutti i diritti riservati": Valle d’Aosta 2024, 20 cm (https://servizisct.regione.vda.it/ows/public/WMS_Ortofoto2024, layer Ortofoto_2024, fees "conditions unknown"); Emilia-Romagna AGEA 2023, 20 cm (https://servizigis.regione.emilia-romagna.it/wms/agea2023_rgb, layer Agea2023_RGB); Piemonte AGEA 2024, 30 cm (https://opengis.csi.it/mp/regp_agea_2024); Veneto AGEA 2024, 20 cm (idt2).',
+			'Not usable: Lombardia AGEA 2024 (https://cartografia.servizirl.it/arcgis5/services/BaseMap/Ortofoto2024) is for institutional use only. Sardegna has AGEA 2019 at 20 cm (https://webgis.regione.sardegna.it/geoserverraster), older than this mosaic; the WMS of Sicilia 2019 answered 400 (December 2026).',
 			'At sea, the mosaic fills some areas with opaque (1, 1, 1), which is made transparent.',
 			'npm run check:fill finds 3 white areas of 0.2 km²: glaciers, at 46.76° N 10.89° E on the border with Austria and at 46.37° N 9.90° E in the Bernina group (checked December 2026).',
 			'License requires attribution to AGEA. MindEarth publishes the mosaic under the same licence: https://source.coop/mindearth/italy-aerial',

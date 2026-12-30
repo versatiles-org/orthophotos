@@ -40,6 +40,8 @@ export default defineTileRegion({
 			'Images are unnecessarily packed into container files, such as ZIP.',
 			'License requires attribution.',
 			'Blocks of sheets differ strongly in brightness and colour. The provider publishes them like that; its own map service looks the same (#58).',
+			'The TLS certificate of inspire.geomil.ro expired on 2026-12-27; the newest entry of its feed is of 2025-01-29.',
+			'Not usable: the INSPIRE download of ANCPI (http://geoportal.ancpi.ro/inspiredownload/rest/directories/arcgisforinspire/OI/OI_Download_MapServer/Main_ATOM_OI.xml) holds only a demo area, the full set is sold at 20 lei/km². The feed of APIA (2019) cites confidentiality (December 2026).',
 		],
 		entries: ['result'],
 		license: {

@@ -35,6 +35,8 @@ export default defineTileRegion<HuItem, { srcPath: string }>({
 			'Licence is CC BY 4.0 with INSPIRE "noLimitations" public access (per https://inspire-geoportal.ec.europa.eu/srv/api/records/orto2022m-2e5d-474c-9de5-910a2e8edd62).',
 			'Native CRS is EPSG:23700 (HD72 / EOV — Hungarian National Grid); the server also exposes EPSG:3857 directly.',
 			"Server speaks WMS 1.3.0 only — GDAL's WMS driver handles the SRS→CRS rename transparently.",
+			'The Lechner GeoServer is up, but its workspaces OI.2000 to OI.2025 hold only footprints (OrthoimageCoveragePolygonYYYY), the layer group of OI.2022 points to a missing layer, and its WCS has only elevation models (December 2026).',
+			'The FÖMI tiles of 2011–2016 at 40 cm on orto1.tile.openstreetmap.hu are permitted for OpenStreetMap only.',
 		],
 		entries: ['result'],
 		license: {

@@ -121,6 +121,7 @@ export default defineTileRegion<HrItem, HrDownload>({
 			'INSPIRE View Service for Orthoimagery from the State Geodetic Administration (DGU).',
 			'Source data: 50 cm RGB orthophoto (DOF5) from 2019 and 2020; only the eastern tip around Ilok is from 2017 and 2018, and has a watermark.',
 			'The sharper 25 cm imagery of 2022/23 and the years up to 2024 have the watermark everywhere, so they are not used (#73).',
+			'No newer layer: orthophoto_2025 and orthophoto_2026 answer 404 (December 2026).',
 			'WMS only — the sheets themselves are not offered for download.',
 			'Native CRS is EPSG:3765 (HTRS96/TM); the server also accepts EPSG:3857 (verified by smoke-test).',
 			'License requires attribution: the source, the product name, its date and a note that the data was changed (Pravilnik NN 56/2023, article 19). The licence is named in the Fees field of the WMS capabilities.',

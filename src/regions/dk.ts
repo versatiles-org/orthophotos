@@ -65,6 +65,8 @@ export default defineTileRegion<DkItem, { zipPath: string }>({
 			'Forårs ortofoto 2025, 12.5 cm, via FTPS (dataforsyningen.dk/data/981).',
 			'Credentials required — set dk_ftp_user and dk_ftp_pass in config.env.',
 			'License requires attribution to GeoDanmark.',
+			'ftp.dataforsyningen.dk no longer resolves (December 2026), so this source is gone. The WMS orto_foraar on api.dataforsyningen.dk answers 401 without a token.',
+			'The orthophotos moved to Datafordeler: https://api.datafordeler.dk/FileDownloads/GetRasterMultipleFiles?minx=…&register=GEODKO&datasetname=GeoDKO10cm or GeoDKO12,5cm&apiKey=… returns 10 × 10 km GeoTIFF (some registers ECW), CC BY 4.0. It needs a free Datafordeler API key (not tested, December 2026).',
 		],
 		entries: ['result'],
 		license: {

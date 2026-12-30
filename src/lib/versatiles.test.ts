@@ -3,7 +3,7 @@ import { mkdirSync, existsSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { QUALITY, QUALITY_MAP_ENABLED } from './constants.ts';
-import { createAssembleProgressParser, runMosaicAssemble, runMosaicTile } from './versatiles.ts';
+import { createAssembleProgressParser, noteworthyLines, runMosaicAssemble, runMosaicTile } from './versatiles.ts';
 
 // Mock runCommand from lib/command.ts
 vi.mock('./command.ts', async (importOriginal) => {
@@ -249,4 +249,38 @@ test('createAssembleProgressParser reads the passes of the bar, also when a bar 
 		{ step: '1/2', done: 20, total: 117, secondsLeft: 6 * 97 },
 		{ step: '2/2', done: 5, total: 50 },
 	]);
+});
+
+test('noteworthyLines - keeps warnings, errors and the download of a grid file, without colour codes', () => {
+	const stderr = [
+		'info: finished mosaic tile',
+		'\x1b[32minfo: \x1b[0mdownloading at_bev_AT_GIS_GRID_2021_09_28.tif, which PROJ needs for an accurate conversion',
+		'\x1b[33mWARN: \x1b[0mthe tiles can be off by some metres: PROJ lacks the file uk_os_OSTN15_NTv2_OSGBtoETRS.tif',
+		'ERROR: something broke',
+		'info: reading 12 blocks',
+		'',
+	].join('\n');
+	expect(noteworthyLines(stderr)).toEqual([
+		'info: downloading at_bev_AT_GIS_GRID_2021_09_28.tif, which PROJ needs for an accurate conversion',
+		'WARN: the tiles can be off by some metres: PROJ lacks the file uk_os_OSTN15_NTv2_OSGBtoETRS.tif',
+		'ERROR: something broke',
+	]);
+});
+
+test('runMosaicTile - logs the noteworthy lines of versatiles', async () => {
+	const testDir = join(tmpdir(), `mosaic-tile-log-test-${Date.now()}`);
+	mkdirSync(testDir, { recursive: true });
+	onTestFinished(() => rmSync(testDir, { recursive: true, force: true }));
+	const output = join(testDir, 'out.versatiles');
+	mockRunCommand.mockImplementation(async () => {
+		writeFileSync(join(testDir, '.tmp.out.versatiles'), 'fake');
+		return mockResult('WARN: the tiles can be off by some metres\ninfo: finished mosaic tile');
+	});
+	const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+	onTestFinished(() => log.mockRestore());
+
+	await runMosaicTile('/src/sheet.tif', output, { maxZoom: 18 });
+
+	expect(log).toHaveBeenCalledWith('  sheet.tif: versatiles: WARN: the tiles can be off by some metres');
+	expect(log).toHaveBeenCalledTimes(1);
 });

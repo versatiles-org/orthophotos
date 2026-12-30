@@ -59,6 +59,19 @@ function assertOutputContains(result: { stderr: Uint8Array }, marker: string, co
 }
 
 /**
+ * The lines of a quiet `versatiles` run that belong in the log anyway: its warnings and errors, and the download of a
+ * PROJ grid file, which versatiles does once per server and which changes where the tiles of older national
+ * coordinate systems land (versatiles 5.22). Without colour codes.
+ */
+export function noteworthyLines(stderr: string): string[] {
+	const plain = stderr.replace(/\x1b\[[0-9;]*m/g, '');
+	return plain
+		.split('\n')
+		.map((line) => line.trimEnd())
+		.filter((line) => /^(WARN|ERROR): /.test(line) || /^info: downloading \S+, which PROJ needs/.test(line));
+}
+
+/**
  * Runs `versatiles mosaic tile` to tile a single raster image into a .versatiles container.
  * Without `border`, checks the input for an opaque fill along its edge first, see `BorderFill`.
  */
@@ -149,6 +162,9 @@ async function tile(
 	try {
 		const result = await runCommand('versatiles', args, { quiet: true });
 		assertOutputContains(result, 'finished mosaic tile', `runMosaicTile for "${input}"`);
+		for (const line of noteworthyLines(new TextDecoder().decode(result.stderr))) {
+			console.log(`  ${basename(input)}: versatiles: ${line}`);
+		}
 		renameSync(tmpOutput, output);
 	} catch (cause) {
 		safeRm(tmpOutput);

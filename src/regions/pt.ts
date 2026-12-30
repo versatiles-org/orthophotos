@@ -1,46 +1,64 @@
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import {
 	computeWmsBlocks,
-	convertToTiledTiff,
 	defineTileRegion,
 	downloadFile,
+	extractWmsBlock,
+	filterBlocksWithImagery,
+	generateWmsXml,
 	isValidRaster,
-	PATIENT_RETRY,
+	parseWmsCapabilities,
 	runMosaicTile,
-	type WmsBbox,
+	type TileInitContext,
 	type WmsBlockItem,
 	withRetry,
 } from '../lib/index.ts';
 
-const OGC_API_MAP_URL = 'https://ogcapi.dgterritorio.gov.pt/collections/ortos-rgb/map';
-const CRS_3857 = 'http://www.opengis.net/def/crs/EPSG/0/3857';
-
-// Bounding box in EPSG:3857 covering continental Portugal
-const BBOX: WmsBbox = { xmin: -1135000, ymin: 4406000, xmax: -636000, ymax: 5203000 };
-
 /**
- * Pixels per request. The blocks are sized for the region's zoom, so each request already has
- * the resolution the tiles need. The old fixed 5 km blocks at 4096 px asked for 1.22 m per
- * pixel, half of zoom 17, although the source has 30 cm.
+ * The WMS of DGT for the orthophoto of 2025. There is no file download for it: the OGC API collection `ortos2025-rgb`
+ * answers 500 for maps, and no WCS or Atom feed was found (December 2026).
  */
-const MAX_BLOCK_PX = 4096;
+const WMS_URL = 'https://geo.dgterritorio.gov.pt/wms/ortos2025';
+/** True colour, 25 cm, transparent outside continental Portugal. `Ortos2025-IRG` is the false colour infrared. */
+const LAYER = 'Ortos2025-RGB';
 
 interface PtItem extends WmsBlockItem {
+	wmsXmlPath: string;
 	blockPx: number;
 }
 
-function buildTileUrl(item: PtItem): string {
-	return `${OGC_API_MAP_URL}?f=png&bbox=${item.x0},${item.y0},${item.x1},${item.y1}&width=${item.blockPx}&height=${item.blockPx}&bbox-crs=${encodeURIComponent(CRS_3857)}`;
+/** The blocks in which the layer has imagery: about a third of its bounding box, which includes sea and Spain. */
+export async function findBlocks(ctx: Pick<TileInitContext, 'tempDir' | 'maxZoom'>): Promise<PtItem[]> {
+	const capsPath = join(ctx.tempDir, 'caps.xml');
+	if (!existsSync(capsPath)) {
+		console.log('  Fetching WMS capabilities...');
+		await withRetry(() => downloadFile(`${WMS_URL}?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0`, capsPath), {
+			maxAttempts: 3,
+		});
+	}
+
+	const wmsXmlPath = join(ctx.tempDir, 'wms.xml');
+	if (!existsSync(wmsXmlPath)) await generateWmsXml(WMS_URL, LAYER, wmsXmlPath, { version: '1.3.0' });
+
+	const { bbox, maxWidth, maxHeight } = await parseWmsCapabilities(capsPath, LAYER);
+	const { items, blockPx } = computeWmsBlocks(bbox, ctx.maxZoom, maxWidth, maxHeight);
+	const covered = await filterBlocksWithImagery(items, wmsXmlPath, join(ctx.tempDir, 'overview.raw'));
+	console.log(`  ${covered.length} of ${items.length} blocks at ${blockPx}x${blockPx}px have imagery`);
+
+	return covered.map((item) => ({ ...item, wmsXmlPath, blockPx }));
 }
 
-export default defineTileRegion({
+export default defineTileRegion<PtItem, { srcPath: string }>({
 	name: 'pt',
 	meta: {
 		status: 'released',
 		notes: [
-			'No WMS available; uses OGC API Maps endpoint.',
-			'Server returns PNG tiles that need georeferencing.',
-			'Source: OrtoSat 2023, a 30 cm satellite mosaic of continental Portugal.',
+			'WMS fallback: DGT publishes the orthophoto of 2025 only as WMS, without a file download (December 2026).',
+			'Aerial orthophoto of continental Portugal, 2025, 25 cm, in RGB and false colour infrared. It is a high-value dataset under Regulation (EU) 2023/138. The capabilities state "Fees: no conditions apply" and "AccessConstraints: None".',
+			'Flown in blocks that differ somewhat in brightness and colour, most visible in the south.',
+			'7,011 of 13,031 blocks of 8192 px have imagery. A block took about a minute, with an occasional 502 that a retry fixes, so about 2.5 days with 2 streams (December 2026).',
+			'Replaces OrtoSat 2023, a 30 cm satellite mosaic from the OGC API Maps endpoint (https://ogcapi.dgterritorio.gov.pt/collections/ortos-rgb).',
 		],
 		entries: ['result'],
 		license: {
@@ -50,57 +68,30 @@ export default defineTileRegion({
 		},
 		creator: {
 			name: 'Direção-Geral do Território',
-			url: 'https://ogcapi.dgterritorio.gov.pt/collections/ortos-rgb',
+			url: 'https://geo.dgterritorio.gov.pt/wms/ortos2025?SERVICE=WMS&REQUEST=GetCapabilities',
 		},
-		date: '2023',
-		resolution: 30,
-		checked: '2026-11-12',
+		date: '2025',
+		resolution: 25,
+		checked: '2026-12-30',
 		releaseDate: '2026-03-29',
 		mask: true,
 	},
-	init: async (ctx) => {
-		const { items, blockPx } = computeWmsBlocks(BBOX, ctx.maxZoom, MAX_BLOCK_PX, MAX_BLOCK_PX);
-		console.log(`  ${items.length} blocks at ${blockPx}x${blockPx}px`);
-		return items.map((item): PtItem => ({ ...item, blockPx }));
-	},
+	init: findBlocks,
 	downloadLimit: 2,
 	download: async (item, ctx) => {
-		const pngPath = ctx.tempFile(join(ctx.tempDir, `${item.id}.png`));
 		const tifPath = ctx.tempFile(join(ctx.tempDir, `${item.id}.tif`));
-		const url = buildTileUrl(item);
-
-		// An answer that is no image (an error report) is a refused request: retry it rather than
-		// letting the size check below take it for an empty tile and skip it for good.
-		await withRetry(async () => {
-			await downloadFile(url, pngPath, { minSize: 500 });
-			if (!(await isValidRaster(pngPath))) throw new Error(`No image for ${item.id} from ${url}`);
-		}, PATIENT_RETRY);
-
-		// Empty tiles (outside Portugal) are ~2KB; real imagery is >10KB.
-		// Persist a `.skip` marker since the grid is fixed — re-running won't fill these.
-		const { statSync, writeFileSync } = await import('node:fs');
-		if (statSync(pngPath).size < 10000) {
-			writeFileSync(ctx.skipDest, '');
-			return 'empty';
-		}
-
-		// The PNG has no georeference — create a GeoTIFF with the correct extent
-		await convertToTiledTiff(pngPath, tifPath, {
-			expand: 'rgba',
-			srs: 'EPSG:3857',
-			ullr: [item.x0, item.y1, item.x1, item.y0],
-		});
-
+		const { wmsXmlPath, x0, y0, x1, y1, blockPx } = item;
+		await withRetry(() => extractWmsBlock({ wmsXmlPath, x0, y0, x1, y1, blockPx }, tifPath), { maxAttempts: 3 });
 		if (!(await isValidRaster(tifPath))) {
-			ctx.errors.add(`${item.id}.tif (${url})`);
+			ctx.errors.add(`${item.id}.tif`);
 			return 'invalid';
 		}
-
-		return { tifPath };
+		return { srcPath: tifPath };
 	},
-	convert: async ({ tifPath }, { dest, maxZoom }) => {
-		await runMosaicTile(tifPath, dest, { maxZoom });
+	convert: async ({ srcPath }, { dest, maxZoom }) => {
+		// Transparent outside the imagery, without fill along the coast or the border (December 2026).
+		await runMosaicTile(srcPath, dest, { maxZoom, border: 'mask-none' });
 	},
-	// About 25,000 of the 67,035 blocks at zoom 17 contain imagery.
-	minFiles: 20000,
+	// 7,011 blocks with imagery in December 2026.
+	minFiles: 6800,
 });

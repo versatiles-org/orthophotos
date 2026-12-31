@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import type { Position } from 'geojson';
@@ -46,6 +45,13 @@ export function getImageCenter(filename: string): Position {
 	return utmToLonLat(32, Number(match[1]) * 1000 + 500, Number(match[2]) * 1000 + 500);
 }
 
+/** The year at the end of an image ID, such as `dop10rgbi_32_498_5738_1_nw_2026`: newer images are drawn on top. */
+export function imageYear(id: string): number {
+	const match = /_(\d{4})$/.exec(id);
+	if (!match) throw new Error(`No year in the image name "${id}"`);
+	return Number(match[1]);
+}
+
 function defineDistrict({ name, minFiles, releaseDate }: (typeof DISTRICTS)[number]): RegionPipeline {
 	return defineTileRegion({
 		name,
@@ -78,11 +84,11 @@ function defineDistrict({ name, minFiles, releaseDate }: (typeof DISTRICTS)[numb
 			maxZoom: 19,
 		},
 		init: async (ctx) => {
+			// Fetched on every run: NRW replaces images with newer flights under new names, and the old names
+			// answer 404 (1,692 images of de/detmold in the 9 days of its build, December 2026).
 			const indexPath = join(ctx.tempDir, 'index.xml');
-			if (!existsSync(indexPath)) {
-				console.log('  Fetching index...');
-				await withRetry(() => downloadFile(INDEX_URL, indexPath), { maxAttempts: 3 });
-			}
+			console.log('  Fetching index...');
+			await withRetry(() => downloadFile(INDEX_URL, indexPath), { maxAttempts: 3 });
 			const html = await readFile(indexPath, 'utf-8');
 			const filenames = parseFilenames(html);
 
@@ -94,6 +100,8 @@ function defineDistrict({ name, minFiles, releaseDate }: (typeof DISTRICTS)[numb
 			return own.map((f) => ({ id: basename(f, '.jp2'), url: `${INDEX_URL}${f}` }));
 		},
 		group: ({ id }) => blockFromName(id),
+		// So that a newer image is drawn over the older one of the same square in a group that is already assembled.
+		priority: imageYear,
 		download: async ({ url, id }, ctx) => {
 			const src = ctx.tempFile(join(ctx.tempDir, `${id}.jp2`));
 			const result = await downloadRaster(url, src, ctx.errors, `${id}.jp2`);

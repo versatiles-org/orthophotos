@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { expect, test } from 'vitest';
 import { findClosestArea, loadKnownRegions } from '../../lib/index.ts';
-import { DISTRICTS, getImageCenter, parseFilenames } from './nordrhein_westfalen.ts';
+import { DISTRICTS, getImageCenter, imageYear, parseFilenames } from './nordrhein_westfalen.ts';
 
 test('parseFilenames - reads the images from the index', () => {
 	const xml = `<metafile name="dop_meta.zip" size="1" />
@@ -15,6 +15,11 @@ test('getImageCenter - reads the position from the name', () => {
 	expect(lon).toBeCloseTo(6.957357, 5);
 	expect(lat).toBeCloseTo(50.9432429, 5);
 	expect(() => getImageCenter('dop_j2w.zip')).toThrow('No UTM coordinates');
+});
+
+test('imageYear - reads the year from the image ID', () => {
+	expect(imageYear('dop10rgbi_32_498_5738_1_nw_2026')).toBe(2026);
+	expect(() => imageYear('dop10rgbi_32_498_5738_1_nw')).toThrow('No year');
 });
 
 test('the districts have outlines, and contain their images', () => {

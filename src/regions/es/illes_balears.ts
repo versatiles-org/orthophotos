@@ -59,7 +59,7 @@ export function cogUrl(json: string, objectId: number): string {
 export default defineTileRegion<BalearsItem, { tifPath: string }>({
 	name: 'es/illes_balears',
 	meta: {
-		status: 'scraping',
+		status: 'released',
 		notes: [
 			'Orthophoto of 2023 by the Institut Cartogràfic i Geogràfic de les Illes Balears (PNOA 2023, 15 cm), one COG per sheet of 1:5,000, from the download of an ArcGIS ImageServer.',
 			'The terms of its map service: "L\u2019ús del servei de mapa té caràcter lliure i gratuït sota llicència CC BY 4.0 esmentant l\u2019origen de les dades: Institut Cartogràfic i Geogràfic de les Illes Balears" (December 2026).',
@@ -79,6 +79,7 @@ export default defineTileRegion<BalearsItem, { tifPath: string }>({
 		date: '2023',
 		resolution: 15,
 		checked: '2026-12-30',
+		releaseDate: '2026-12-31',
 		mask: true,
 		// 15 cm source pixels: zoom 18 is 0.23 m on the ground at 39.5° N, zoom 19 would be 0.12 m.
 		maxZoom: 18,

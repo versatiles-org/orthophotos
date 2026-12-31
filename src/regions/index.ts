@@ -8,6 +8,7 @@ import { satellitePipelines } from '../satellite/index.ts';
 import _planned from './_planned.ts';
 import al from './al.ts';
 import at from './at.ts';
+import baBijeljina from './ba/bijeljina.ts';
 import be from './be.ts';
 import bg from './bg.ts';
 import ch from './ch.ts';
@@ -16,6 +17,7 @@ import cz from './cz.ts';
 import de from './de/index.ts';
 import dk from './dk.ts';
 import ee from './ee.ts';
+import elChania from './el/chania.ts';
 import es from './es.ts';
 import esRegions from './es/index.ts';
 import fi from './fi.ts';
@@ -41,6 +43,7 @@ import nz from './nz/index.ts';
 import pl from './pl/index.ts';
 import pt from './pt.ts';
 import ro from './ro.ts';
+import rsKragujevac from './rs/kragujevac.ts';
 import se from './se.ts';
 import si from './si.ts';
 import sk from './sk.ts';
@@ -50,6 +53,7 @@ import us from './us/index.ts';
 const pipelines: RegionPipeline[] = [
 	al,
 	at,
+	baBijeljina,
 	be,
 	bg,
 	ch,
@@ -58,6 +62,7 @@ const pipelines: RegionPipeline[] = [
 	...de,
 	dk,
 	ee,
+	elChania,
 	es,
 	...esRegions,
 	fi,
@@ -83,6 +88,7 @@ const pipelines: RegionPipeline[] = [
 	...pl,
 	pt,
 	ro,
+	rsKragujevac,
 	se,
 	si,
 	sk,

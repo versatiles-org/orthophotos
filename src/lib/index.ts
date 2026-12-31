@@ -89,6 +89,7 @@ export {
 	type WmsBbox,
 	type WmsBlockItem,
 } from './wms.ts';
+export { downloadWmsBlock, findWmsImageryBlocks, type WmsImageryBlock } from './wms-region.ts';
 
 // External-tool wrappers
 export {

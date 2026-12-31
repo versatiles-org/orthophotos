@@ -29,7 +29,7 @@ export const US_STATES: UsStateOptions[] = [
 			'`npm run check:fill` finds black in 3 areas of up to 17,849 m² at 38.586° N, -75.00° to -75.01° E: open sea about 4 km off Bethany Beach, underexposed between flight lines (RGB 0,0,0 between waves and sun glint). It is imagery (December 2026).',
 		],
 	},
-	{ name: 'us/florida', code: 'fl', year: 2025, resolution: 30, minFiles: 3726 }, // 3803 files, 6.92 TB
+	{ name: 'us/florida', code: 'fl', year: 2025, resolution: 30, minFiles: 3726, releaseDate: '2026-12-31' }, // 3803 files, 6.92 TB
 	{ name: 'us/georgia', code: 'ga', year: 2025, resolution: 30, minFiles: 3834 }, // 3913 files, 7.27 TB
 	{ name: 'us/idaho', code: 'id', year: 2025, resolution: 30, minFiles: 6420 }, // 6552 files, 9.43 TB
 	{ name: 'us/illinois', code: 'il', year: 2025, resolution: 60, minFiles: 4048 }, // 4131 files, 1.51 TB

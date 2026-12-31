@@ -8,6 +8,8 @@ const WMS_URL = 'https://gisservices.chania.gr/geoserver/chaniaofx/wms';
 /**
  * The mosaic of the orthophoto sheets of 1:5000 ("Μωσαϊκό ορθοφωτοχαρτών"), 1 m in EPSG:2100, transparent outside its
  * sheets: the regional unit of Chania with Gavdos. The 263 sheets are layers of their own too (December 2026).
+ * Some sheets have a flat pure black strip along their edge, with a flat brown one next to it, which stays
+ * (block 37120_25824, December 2026).
  */
 const LAYER = 'ofx_ras_mosaic';
 
@@ -40,7 +42,7 @@ export default defineTileRegion({
 	downloadLimit: 2,
 	download: downloadWmsBlock,
 	convert: async ({ srcPath }, { dest, maxZoom }) => {
-		await runMosaicTile(srcPath, dest, { maxZoom });
+		await runMosaicTile(srcPath, dest, { maxZoom, border: 'mask-black' });
 	},
 	// 76 of 154 blocks have imagery (December 2026).
 	minFiles: 72,

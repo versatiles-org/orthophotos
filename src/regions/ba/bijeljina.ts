@@ -1,4 +1,10 @@
-import { defineTileRegion, downloadWmsBlock, findWmsImageryBlocks, runMosaicTile } from '../../lib/index.ts';
+import {
+	convertToTiledTiff,
+	defineTileRegion,
+	downloadWmsBlock,
+	findWmsImageryBlocks,
+	runMosaicTile,
+} from '../../lib/index.ts';
 
 /**
  * The WebGIS of the City of Bijeljina (GeoServer behind `ows.php`). It answers JPEG requests with an exception
@@ -6,7 +12,8 @@ import { defineTileRegion, downloadWmsBlock, findWmsImageryBlocks, runMosaicTile
  */
 const WMS_URL = 'https://gis.gradbijeljina.org/wms/ows.php';
 /**
- * The orthophoto of 2021 ("Ортофото 2021 вер2" in the viewer), 0.33 m in EPSG:3857, transparent outside its sheets.
+ * The orthophoto of 2021 ("Ортофото 2021 вер2" in the viewer), 0.33 m in EPSG:3857. Outside its sheets the server
+ * sends white with an alpha of 1 to 3 instead of 0, which the fill check counts as opaque fill (December 2026).
  * Not used: `Ortofoto 2012` of the viewer, which comes from RGURS and falls under its terms (December 2026).
  */
 const LAYER = 'of_2021';
@@ -38,8 +45,11 @@ export default defineTileRegion({
 	init: (ctx) => findWmsImageryBlocks(WMS_URL, LAYER, ctx),
 	downloadLimit: 2,
 	download: downloadWmsBlock,
-	convert: async ({ srcPath }, { dest, maxZoom }) => {
-		await runMosaicTile(srcPath, dest, { maxZoom });
+	convert: async ({ srcPath }, { dest, maxZoom, tempFile }) => {
+		// Makes the almost transparent white outside the sheets transparent, see LAYER.
+		const hardPath = tempFile(srcPath.replace(/\.tif$/, '.hard.tif'));
+		await convertToTiledTiff(srcPath, hardPath, { alpha: true, hardAlpha: true });
+		await runMosaicTile(hardPath, dest, { maxZoom });
 	},
 	// 350 of 552 blocks have imagery (December 2026).
 	minFiles: 330,

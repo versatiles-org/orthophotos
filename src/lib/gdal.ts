@@ -20,6 +20,12 @@ export interface TiledTiffOptions {
 	predictor?: boolean;
 	/** Mark last band as alpha (ALPHA=YES). Default: true. Set false for RGB-only sources like JP2. */
 	alpha?: boolean;
+	/**
+	 * Make the 4th band all or nothing: alpha below 128 becomes 0, the rest 255. For services that send the area
+	 * without imagery almost transparent instead of transparent, which the fill check counts as opaque fill
+	 * (`ba/bijeljina`, December 2026). Only for RGBA inputs of bytes.
+	 */
+	hardAlpha?: boolean;
 	/** BIGTIFF mode. Default: 'yes'. Use 'if_needed' when the output is likely small. */
 	bigtiff?: 'yes' | 'no' | 'if_needed';
 	/** Suppress stdout/stderr during execution. Default: false. */
@@ -58,6 +64,8 @@ export async function convertToTiledTiff(input: string, output: string, options?
 	if (options?.expand) args.push('-expand', options.expand);
 	if (options?.srs) args.push('-a_srs', options.srs);
 	if (options?.ullr) args.push('-a_ullr', ...options.ullr.map(String));
+	// Maps 127 to 0 and 128 to 255; gdal_translate clamps the values beyond to the range of a byte.
+	if (options?.hardAlpha) args.push('-scale_4', '127', '128', '0', '255');
 	args.push('-co', 'TILED=YES');
 	const compressCo = COMPRESS_CO[compress];
 	if (compressCo !== null) {

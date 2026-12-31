@@ -37,7 +37,16 @@ export const NZ_REGIONS: NzRegion[] = [
 	},
 	{ name: 'nz/taranaki', date: '2021-2022', resolution: 25, minFiles: 909, releaseDate: '2026-12-31' }, // 928 files
 	{ name: 'nz/tasman', date: '2020-2025', resolution: 25, minFiles: 1216, releaseDate: '2026-12-31' }, // 1241 files
-	{ name: 'nz/waikato', date: '2021-2024', resolution: 20, minFiles: 4242 }, // 4329 files
+	{
+		name: 'nz/waikato',
+		date: '2021-2024',
+		resolution: 20,
+		minFiles: 4242, // 4329 files
+		releaseDate: '2026-12-31',
+		notes: [
+			'`npm run check:fill` at zoom 14 finds white only at -37.55° N, 174.76° E (2 areas of 3,700 m²): breaking surf on the west coast. It is imagery (December 2026).',
+		],
+	},
 	{ name: 'nz/wellington', date: '2025', resolution: 20, minFiles: 1043, releaseDate: '2026-12-31' }, // 1065 files
 	{ name: 'nz/west_coast', date: '2015-2026', resolution: 20, minFiles: 2732 }, // 2788 files
 ];

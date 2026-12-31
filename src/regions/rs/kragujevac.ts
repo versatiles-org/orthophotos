@@ -15,7 +15,7 @@ const LAYER = 'gisKragujevac:Ortofoto_2022_3band_jpeg';
 export default defineTileRegion({
 	name: 'rs/kragujevac',
 	meta: {
-		status: 'scraping',
+		status: 'released',
 		notes: [
 			'WMS fallback: the city publishes its orthophoto of 2022 only as WMS and WCS, without a file download (December 2026).',
 			"Aerial orthophoto of the city's own flight in 2022, 5 cm, about 210 km² around Kragujevac.",
@@ -35,6 +35,7 @@ export default defineTileRegion({
 		date: '2022',
 		resolution: 5,
 		checked: '2026-12-31',
+		releaseDate: '2026-12-31',
 		// 5 cm source pixels: zoom 19 is 0.11 m on the ground at 44° N. Zoom 20 would take four times the tiles.
 		maxZoom: 19,
 	},

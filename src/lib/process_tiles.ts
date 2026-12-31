@@ -89,6 +89,11 @@ export interface TileRegionOptions<T extends TileItem, D> {
 	/** Minimum number of *.versatiles output files required */
 	minFiles: number;
 	/**
+	 * Runs `init` on every run instead of reading the items of the last run from `items.ndjson`. For a source
+	 * that replaces files under new names while a build runs: the old names answer 404 (de/detmold, December 2026).
+	 */
+	refreshItems?: boolean;
+	/**
 	 * Which output is drawn on top where outputs overlap: a higher priority wins. Use it when
 	 * items overlap on purpose, e.g. a newer acquisition over an older one. Default: all equal,
 	 * and the merge order is the alphabetical order of the item IDs.
@@ -135,7 +140,7 @@ export function defineTileRegion<T extends TileItem, D>(options: TileRegionOptio
 		run: async (ctx) => {
 			const itemsPath = join(ctx.dataDir, 'items.ndjson');
 			let items: T[] = [];
-			if (existsSync(itemsPath)) {
+			if (!options.refreshItems && existsSync(itemsPath)) {
 				console.log('  Loading cached item list...');
 				items = await readNdjson<T>(itemsPath);
 				// An older version of the region may have split its source into fewer items.

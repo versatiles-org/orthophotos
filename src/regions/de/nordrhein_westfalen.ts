@@ -84,8 +84,8 @@ function defineDistrict({ name, minFiles, releaseDate }: (typeof DISTRICTS)[numb
 			maxZoom: 19,
 		},
 		init: async (ctx) => {
-			// Fetched on every run: NRW replaces images with newer flights under new names, and the old names
-			// answer 404 (1,692 images of de/detmold in the 9 days of its build, December 2026).
+			// Fetched on every run (`refreshItems`): NRW replaces images with newer flights under new names, and the old
+			// names answer 404 (1,692 images of de/detmold in the 9 days of its build, December 2026).
 			const indexPath = join(ctx.tempDir, 'index.xml');
 			console.log('  Fetching index...');
 			await withRetry(() => downloadFile(INDEX_URL, indexPath), { maxAttempts: 3 });
@@ -102,6 +102,7 @@ function defineDistrict({ name, minFiles, releaseDate }: (typeof DISTRICTS)[numb
 		group: ({ id }) => blockFromName(id),
 		// So that a newer image is drawn over the older one of the same square in a group that is already assembled.
 		priority: imageYear,
+		refreshItems: true,
 		download: async ({ url, id }, ctx) => {
 			const src = ctx.tempFile(join(ctx.tempDir, `${id}.jp2`));
 			const result = await downloadRaster(url, src, ctx.errors, `${id}.jp2`);

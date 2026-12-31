@@ -137,6 +137,26 @@ describe('defineTileRegion', () => {
 		expect(readFileSync(join(ctx.dataDir, 'items.ndjson'), 'utf-8')).toBe('{"id":"a"}\n{"id":"b"}\n');
 	});
 
+	it('runs init again with refreshItems, even if the cached item list is long enough', async () => {
+		mkdirSync(ctx.dataDir, { recursive: true });
+		writeFileSync(join(ctx.dataDir, 'items.ndjson'), '{"id":"a_2024"}\n{"id":"b"}\n');
+		const converted: string[] = [];
+		await runTileRegion(ctx, {
+			name: 'test/refreshed-list',
+			meta: baseMeta,
+			init: () => [{ id: 'a_2026' }, { id: 'b' }],
+			download: async ({ id }) => ({ id }),
+			convert: async ({ id }, { dest }) => {
+				converted.push(id);
+				writeFileSync(dest, '');
+			},
+			minFiles: 2,
+			refreshItems: true,
+		});
+		expect(converted.sort()).toEqual(['a_2026', 'b']);
+		expect(readFileSync(join(ctx.dataDir, 'items.ndjson'), 'utf-8')).toBe('{"id":"a_2026"}\n{"id":"b"}\n');
+	});
+
 	it('reports a resumed run with the finished items as already done', async () => {
 		const tilesDir = join(ctx.dataDir, 'tiles');
 		mkdirSync(tilesDir, { recursive: true });

@@ -23,7 +23,7 @@ export const NZ_REGIONS: NzRegion[] = [
 	},
 	{ name: 'nz/marlborough', date: '2016-2025', resolution: 25, minFiles: 8015 }, // 8179 files
 	{ name: 'nz/nelson', date: '2026', resolution: 20, minFiles: 55, releaseDate: '2026-12-30' }, // 57 files
-	{ name: 'nz/northland', date: '2014-2024', resolution: 30, minFiles: 2096 }, // 2139 files
+	{ name: 'nz/northland', date: '2014-2024', resolution: 30, minFiles: 2096, releaseDate: '2026-12-31' }, // 2139 files
 	{ name: 'nz/otago', date: '2017-2025', resolution: 20, minFiles: 3899 }, // 3979 files
 	{
 		name: 'nz/southland',

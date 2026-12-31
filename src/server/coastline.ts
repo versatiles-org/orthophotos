@@ -56,6 +56,9 @@ const FLATS_GAP = 8000;
 const SHORE_BUFFER = 750;
 const SHORE_BLUR = 250;
 
+/** From this distance from the shore on, in metres on the ground, the map doesn't show the orthophotos at all. */
+export const SHORE_HIDDEN = SHORE_BUFFER + SHORE_BLUR;
+
 interface FadeStep {
 	/** The step applies from this zoom level up to the next step. */
 	levelMin: number;

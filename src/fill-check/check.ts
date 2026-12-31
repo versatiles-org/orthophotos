@@ -8,9 +8,9 @@ import { mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { getConfig, pipeline, runCommand, safeRm, sftpUrl } from '../lib/index.ts';
 import { getAllPipelineIds } from '../regions/index.ts';
-import { getRegionPath } from '../server/index.ts';
+import { getRegionPath, SHORE_HIDDEN } from '../server/index.ts';
 import { parseProbePyramid } from '../status/index.ts';
-import { chooseZoom, findFillCells, groupCells, type FillArea, type FillCell } from './cells.ts';
+import { chooseZoom, distanceToLand, findFillCells, groupCells, type FillArea, type FillCell } from './cells.ts';
 
 /** Side length of a cell in pixels: about 40 m at zoom 15 in central Europe, 150 m at zoom 13. */
 const CELL = 16;
@@ -72,12 +72,64 @@ async function readStrip(mbtiles: string, zoom: number, width: number, top: numb
 	return new Uint8Array(readFileSync(raw));
 }
 
+/** The latitude of a y coordinate in EPSG:3857. */
+function latitude(y: number): number {
+	return (Math.atan(Math.sinh((y / EARTH_CIRCUMFERENCE) * 2 * Math.PI)) * 180) / Math.PI;
+}
+
+/**
+ * A test whether a cell lies within `SHORE_HIDDEN` of the shore, where the map shows the orthophotos: the land of the
+ * GeoJSON file `shore` drawn in cells around the raster, wide enough for land outside it.
+ */
+async function nearShore(
+	shore: string,
+	transform: number[],
+	width: number,
+	height: number,
+	dir: string,
+): Promise<(column: number, row: number) => boolean> {
+	const [x0, pixelWidth, , y0] = transform;
+	const side = CELL * pixelWidth;
+	const columns = Math.ceil(width / CELL);
+	const rows = Math.ceil(height / CELL);
+	// The fewest metres on the ground per cell are at the edge nearest the pole.
+	const cosMin = Math.min(...[y0, y0 - rows * side].map((y) => Math.cos((latitude(y) * Math.PI) / 180)));
+	const margin = Math.ceil(SHORE_HIDDEN / (side * cosMin)) + 1;
+	const [w, h] = [columns + 2 * margin, rows + 2 * margin];
+	const [left, top] = [x0 - margin * side, y0 + margin * side];
+	const [right, bottom] = [left + w * side, top - h * side];
+	// gdal_rasterize doesn't reproject, so the land around the raster is cut out in EPSG:3857 first.
+	const land = join(dir, 'shore.gpkg');
+	const lonLat = [
+		(left / EARTH_CIRCUMFERENCE) * 360,
+		latitude(bottom),
+		(right / EARTH_CIRCUMFERENCE) * 360,
+		latitude(top),
+	];
+	await runCommand('ogr2ogr', ['-f', 'GPKG', '-spat', ...lonLat.map(String), '-t_srs', 'EPSG:3857', land, shore], {
+		quiet: true,
+	});
+	const raw = join(dir, 'shore.raw');
+	await runCommand(
+		'gdal_rasterize',
+		['-q', '-burn', '1', '-at', '-ot', 'Byte', '-of', 'ENVI', '-init', '0']
+			.concat(['-te', String(left), String(bottom), String(right), String(top)])
+			.concat(['-ts', String(w), String(h), land, raw]),
+		{ quiet: true },
+	);
+	const distance = distanceToLand(new Uint8Array(readFileSync(raw)), w, h);
+	return (column, row) => {
+		const metres = side * Math.cos((latitude(y0 - (row + 0.5) * side) * Math.PI) / 180);
+		return distance[(row + margin) * w + column + margin] * metres <= SHORE_HIDDEN;
+	};
+}
+
 function describeArea(area: FillArea, transform: number[]): string {
 	const [x0, pixelWidth, , y0, , pixelHeight] = transform;
 	const x = x0 + area.centre[0] * CELL * pixelWidth;
 	const y = y0 + area.centre[1] * CELL * pixelHeight;
 	const lon = (x / EARTH_CIRCUMFERENCE) * 360;
-	const lat = (Math.atan(Math.sinh((y / EARTH_CIRCUMFERENCE) * 2 * Math.PI)) * 180) / Math.PI;
+	const lat = latitude(y);
 	const side = CELL * pixelWidth * Math.cos((lat * Math.PI) / 180);
 	const km2 = (area.cells * side * side) / 1e6;
 	const size = km2 >= 0.1 ? `${km2.toFixed(1)} km²` : `${Math.round(km2 * 1e6).toLocaleString('en')} m²`;
@@ -90,6 +142,8 @@ export interface FillReport {
 	/** One line per area, largest first. */
 	black: string[];
 	white: string[];
+	/** With `shore`: the areas left out per colour, as they lie farther from the shore than the map shows. */
+	offshore?: { black: number; white: number };
 }
 
 /**
@@ -98,10 +152,12 @@ export interface FillReport {
  *
  * @param options.zoom - The zoom level to read; by default the finest with at most `MAX_TILES` tiles.
  * @param options.progress - Whether to show a progress bar.
+ * @param options.shore - GeoJSON of the land, from `getCoastlineFiles`: fill farther than `SHORE_HIDDEN` from it is
+ *   left out, as the map doesn't show the orthophotos there (the edges of the surveys at sea in `nz`, December 2026).
  */
 export async function checkFill(
 	target: string,
-	options: { zoom?: number; progress?: boolean } = {},
+	options: { zoom?: number; progress?: boolean; shore?: string } = {},
 ): Promise<FillReport> {
 	const { source, sshArgs } = locate(target);
 	// A folder of its own, as a build checks several items at once.
@@ -133,10 +189,17 @@ export async function checkFill(
 			return 'read';
 		});
 
-		const areas = groupCells(cells);
+		const visible = options.shore ? await nearShore(options.shore, transform, width, height, dir) : () => true;
+		const areas = groupCells(cells.filter(({ column, row }) => visible(column, row)));
 		const lines = (colour: FillArea['colour']) =>
 			areas.filter((area) => area.colour === colour).map((area) => describeArea(area, transform));
-		return { zoom, black: lines('black'), white: lines('white') };
+		const report: FillReport = { zoom, black: lines('black'), white: lines('white') };
+		if (options.shore) {
+			const hidden = groupCells(cells.filter(({ column, row }) => !visible(column, row)));
+			const count = (colour: FillArea['colour']) => hidden.filter((area) => area.colour === colour).length;
+			report.offshore = { black: count('black'), white: count('white') };
+		}
+		return report;
 	} finally {
 		safeRm(dir);
 	}
@@ -158,7 +221,7 @@ export async function findItemFill(container: string): Promise<string[]> {
 }
 
 /** The report as `npm run check:fill` prints it. */
-export function formatFillReport({ black, white }: FillReport): string[] {
+export function formatFillReport({ black, white, offshore }: FillReport): string[] {
 	const out: string[] = [];
 	for (const [colour, lines] of [
 		['black', black],
@@ -172,5 +235,12 @@ export function formatFillReport({ black, white }: FillReport): string[] {
 		if (lines.length > LISTED) out.push(`  and ${lines.length - LISTED} smaller ones`);
 	}
 	if (white.length > 0) out.push('', 'White can be real (snow, sun glint on water, tailings ponds), so look at it.');
+	if (offshore && offshore.black + offshore.white > 0) {
+		out.push(
+			'',
+			`Left out: ${offshore.black} black and ${offshore.white} white areas more than ${SHORE_HIDDEN} m from the ` +
+				"shore, where the map doesn't show the orthophotos.",
+		);
+	}
 	return out;
 }

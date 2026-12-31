@@ -12,6 +12,7 @@
 
 import { checkFill, formatFillReport } from './fill-check/check.ts';
 import { formatErrorChain } from './lib/index.ts';
+import { ensureCoastline } from './server/index.ts';
 
 function parseArgs(args: string[]): { target: string; zoom?: number } {
 	const zoomIndex = args.indexOf('--zoom');
@@ -25,7 +26,8 @@ function parseArgs(args: string[]): { target: string; zoom?: number } {
 
 async function main(): Promise<number> {
 	const { target, zoom } = parseArgs(process.argv.slice(2));
-	const report = await checkFill(target, { zoom });
+	// Fill far out at sea is left out: the map doesn't show it.
+	const report = await checkFill(target, { zoom, shore: (await ensureCoastline()).shore });
 	console.log(`Read zoom level ${report.zoom} of ${target}.`);
 	for (const line of formatFillReport(report)) console.log(line);
 	return report.black.length > 0 ? 1 : 0;

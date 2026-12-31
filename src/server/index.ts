@@ -5,6 +5,6 @@
  */
 
 export { findMissingRegions, requireAllRegions } from './availability.ts';
-export { ensureCoastline } from './coastline.ts';
+export { ensureCoastline, getCoastlineFiles, SHORE_HIDDEN } from './coastline.ts';
 export { downloadFrontend } from './frontend.ts';
 export { generateLocalVPL, generateVPL, getRegionPath, type VPLOptions } from './vpl.ts';

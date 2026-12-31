@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { chooseZoom, findFillCells, groupCells } from './cells.ts';
+import { chooseZoom, distanceToLand, findFillCells, groupCells } from './cells.ts';
 
 /** Band-sequential RGBA of `width` × `height` pixels, all of one colour, opaque. */
 function raster(width: number, height: number, [r, g, b, a]: number[]): Uint8Array {
@@ -70,5 +70,23 @@ describe('chooseZoom', () => {
 		expect(chooseZoom(pyramid, 15, 10_000)).toBe(13);
 		expect(chooseZoom(pyramid, 17, 10_000)).toBe(16);
 		expect(chooseZoom(pyramid, 17, 10)).toBeUndefined();
+	});
+});
+
+describe('distanceToLand', () => {
+	test('counts cells to the nearest land, straight and diagonally', () => {
+		// One land cell in the middle of 5 × 3.
+		const land = new Uint8Array(15);
+		land[7] = 1;
+		const d = distanceToLand(land, 5, 3);
+		expect(d[7]).toBe(0);
+		expect(d[6]).toBe(1);
+		expect(d[5]).toBe(2);
+		expect(d[1]).toBeCloseTo(4 / 3);
+		expect(d[0]).toBeCloseTo(7 / 3);
+	});
+
+	test('is infinite without land', () => {
+		expect([...distanceToLand(new Uint8Array(4), 2, 2)]).toEqual([Infinity, Infinity, Infinity, Infinity]);
 	});
 });

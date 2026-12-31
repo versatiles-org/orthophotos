@@ -95,3 +95,38 @@ export function chooseZoom(pyramid: PyramidLevel[], maxZoom: number, maxTiles: n
 	const levels = pyramid.filter(({ level, tiles }) => level <= maxZoom && tiles <= maxTiles).map(({ level }) => level);
 	return levels.length === 0 ? undefined : Math.max(...levels);
 }
+
+/**
+ * The distance of every cell to the nearest land cell (`land` 1), in cells, for a grid of `columns` × `rows`. A
+ * chamfer transform with the weights 3 and 4: it errs on the short side by up to 6 %, so fill near the shore rather
+ * counts. Infinity without any land.
+ */
+export function distanceToLand(land: Uint8Array, columns: number, rows: number): Float32Array {
+	const d = new Float32Array(columns * rows);
+	for (let i = 0; i < d.length; i++) d[i] = land[i] ? 0 : Infinity;
+	const relax = (i: number, column: number, row: number, weight: number): void => {
+		if (column < 0 || column >= columns || row < 0 || row >= rows) return;
+		const via = d[row * columns + column] + weight;
+		if (via < d[i]) d[i] = via;
+	};
+	for (let row = 0; row < rows; row++) {
+		for (let column = 0; column < columns; column++) {
+			const i = row * columns + column;
+			relax(i, column - 1, row, 3);
+			relax(i, column - 1, row - 1, 4);
+			relax(i, column, row - 1, 3);
+			relax(i, column + 1, row - 1, 4);
+		}
+	}
+	for (let row = rows - 1; row >= 0; row--) {
+		for (let column = columns - 1; column >= 0; column--) {
+			const i = row * columns + column;
+			relax(i, column + 1, row, 3);
+			relax(i, column + 1, row + 1, 4);
+			relax(i, column, row + 1, 3);
+			relax(i, column - 1, row + 1, 4);
+		}
+	}
+	for (let i = 0; i < d.length; i++) d[i] /= 3;
+	return d;
+}

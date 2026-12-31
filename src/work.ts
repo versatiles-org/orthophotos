@@ -43,6 +43,7 @@ import {
 } from './queue/index.ts';
 import { checkFill, formatFillReport } from './fill-check/check.ts';
 import { getAllPipelineIds, getRegionPipeline } from './regions/index.ts';
+import { getCoastlineFiles } from './server/index.ts';
 import { expandRegionPattern, listBuildRegions } from './run/index.ts';
 import { getAreaKm2, loadKnownRegions, loadRegionStats } from './status/index.ts';
 import { checkThisMachine } from './workers/index.ts';
@@ -156,7 +157,9 @@ async function main(): Promise<number> {
 		console.log(`\nLooking for fill in ${region}...`);
 		try {
 			const time = Date.now();
-			const report = await checkFill(region, { progress: false });
+			// Fill far out at sea is left out if this worker has the coastline; it isn't downloaded for this.
+			const { shore } = getCoastlineFiles();
+			const report = await checkFill(region, { progress: false, shore: existsSync(shore) ? shore : undefined });
 			const lines = [`${region}, zoom level ${report.zoom}, checked on ${name}`, ...formatFillReport(report)];
 			for (const line of lines.slice(1)) console.log(line);
 			storage.recordCheck(region, { black: report.black.length, white: report.white.length, time }, lines.join('\n'));

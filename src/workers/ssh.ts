@@ -76,16 +76,26 @@ export function runScript(
 	const options = ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', '-o', 'ServerAliveInterval=10'];
 
 	return new Promise((resolve, reject) => {
-		const child = spawn('ssh', [...options, address, command], { timeout: timeoutSeconds * 1000 });
+		const child = spawn('ssh', [...options, address, command]);
+		// `ssh` ends with SSH_FAILED when it is killed, so `close` can't tell a slow script from a failed connection.
+		let timedOut = false;
+		const timer = setTimeout(() => {
+			timedOut = true;
+			child.kill();
+		}, timeoutSeconds * 1000);
 		let stdout = '';
 		let stderr = '';
 		child.stdout.setEncoding('utf-8').on('data', (chunk: string) => (stdout += chunk));
 		child.stderr.setEncoding('utf-8').on('data', (chunk: string) => (stderr += chunk));
-		child.on('error', reject);
+		child.on('error', (error) => {
+			clearTimeout(timer);
+			reject(error);
+		});
 		child.on('close', (code, signal) => {
+			clearTimeout(timer);
 			const message = stderr.trim();
 			if (code === 0) resolve(stdout);
-			else if (signal) reject(new UnreachableError(`no answer within ${timeoutSeconds} s`));
+			else if (timedOut || signal) reject(new UnreachableError(`no answer within ${timeoutSeconds} s`));
 			else if (code === SSH_FAILED) reject(new UnreachableError(message.split('\n').at(-1)?.trim() || 'ssh failed'));
 			else if (code === BUSY) reject(new BusyError(message));
 			else reject(new Error(message || `the script ended with code ${code}`));

@@ -8,7 +8,16 @@ import type { NzRegion } from './scraper.ts';
 export const NZ_REGIONS: NzRegion[] = [
 	{ name: 'nz/auckland', date: '2010-2024', resolution: 7.5, minFiles: 6901 }, // 7042 files
 	{ name: 'nz/bay_of_plenty', date: '2023-2026', resolution: 20, minFiles: 9247, releaseDate: '2026-12-30' }, // 9436 files
-	{ name: 'nz/canterbury', date: '2013-2025', resolution: 20, minFiles: 5754 }, // 5872 files
+	{
+		name: 'nz/canterbury',
+		date: '2013-2025',
+		resolution: 20,
+		minFiles: 5754, // 5872 files
+		releaseDate: '2027-01-01',
+		notes: [
+			"`npm run check:fill` at zoom 14 finds white only in the Southern Alps (16 areas, the largest 64,000 m² at -43.86° N, 169.84° E near Aoraki / Mount Cook, others around -42.98° N, 171.39° E near Arthur's Pass): snow and glaciers, with a few transparent holes that are in LINZ's images. It is imagery (January 2027).",
+		],
+	},
 	{ name: 'nz/gisborne', date: '2023-2025', resolution: 10, minFiles: 23017, releaseDate: '2026-12-30' }, // 23487 files
 	{ name: 'nz/hawkes_bay', date: '2023-2026', resolution: 20, minFiles: 2004, releaseDate: '2026-12-30' }, // 2045 files
 	{

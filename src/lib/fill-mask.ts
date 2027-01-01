@@ -435,6 +435,13 @@ const TIFF_CO = ['-co', 'TILED=YES', '-co', 'COMPRESS=ZSTD', '-co', 'ZSTD_LEVEL=
 const OUTPUT_CO = [...TIFF_CO, '-co', 'ALPHA=YES'];
 
 /**
+ * Leaves out the nodata value of the input: the alpha band holds all transparency, the source's included. With the
+ * value, GDAL takes the mask of a later reader from it instead of from the alpha band, so a second masking pass lost
+ * what the first had made transparent (NoData=241 in tz/zanzibar, the black box around Mnemba, January 2027).
+ */
+const NO_NODATA = ['-a_nodata', 'none'];
+
+/**
  * Opens the raw masked bytes with the ENVI driver only. Without it GDAL asks every driver, and the
  * DOQ1 driver claims a raw file whose bytes 144–164 happen to read as ASCII numbers, which the
  * pixel values 9–13, 32 and 48–57 at the start of the red band do (BD ORTHO Isère, November 2026:
@@ -495,9 +502,13 @@ export async function maskFillFileInThread(
 			const { rgba, width, height } = await readRgba(input, raw, info.count === 1);
 			maskFill(rgba, width, height, options);
 			writeRgba(rgba, raw, masked);
-			await runCommand('gdal_translate', ['-q', ...READ_ENVI, ...OUTPUT_CO, ...RGBA_INTERP, masked, output], {
-				quiet: true,
-			});
+			await runCommand(
+				'gdal_translate',
+				['-q', ...READ_ENVI, ...OUTPUT_CO, ...NO_NODATA, ...RGBA_INTERP, masked, output],
+				{
+					quiet: true,
+				},
+			);
 			return;
 		}
 		let source = input;
@@ -583,7 +594,7 @@ async function maskInBlocks(
 	temp.push(vrt);
 	await runCommand('gdalbuildvrt', ['-q', vrt, ...blockTifs], { quiet: true });
 	const threads = ['-co', 'NUM_THREADS=ALL_CPUS'];
-	await runCommand('gdal_translate', ['-q', ...OUTPUT_CO, ...threads, ...RGBA_INTERP, vrt, output], {
+	await runCommand('gdal_translate', ['-q', ...OUTPUT_CO, ...NO_NODATA, ...threads, ...RGBA_INTERP, vrt, output], {
 		quiet: true,
 	});
 }

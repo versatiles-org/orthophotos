@@ -252,6 +252,33 @@ describe.skipIf(!hasGdal)('maskFillFile with a grayscale raster', () => {
 		['in memory', {}],
 		['in blocks', { maxPixelsInMemory: 100, blockSize: 32 }],
 	])(
+		'keeps the transparency of a first pass %s in a second one, for an input with a nodata value',
+		async (_, sizes) => {
+			// tz/zanzibar: NoData=241, black beyond the outline, masked for black, then for white.
+			const dir = mkdtempSync(join(tmpdir(), 'fill-mask-gray-'));
+			try {
+				const gray = grayTiff(dir, (x, i) => (x < 32 ? 40 + (i % 7) : 0));
+				const input = join(dir, 'nodata.tif');
+				expect(spawnSync('gdal_translate', ['-q', '-a_nodata', '241', gray, input]).status).toBe(0);
+				const black = join(dir, 'black.tif');
+				const white = join(dir, 'white.tif');
+				const options = { ...BORDER_FILL_OPTIONS, edgeOnly: false, ...sizes };
+				await maskFillFile(input, black, { ...options, fills: ['black'], minArea: 0 });
+				await maskFillFile(black, white, { ...options, fills: ['white'] });
+				expect(spawnSync('gdalinfo', [black], { encoding: 'utf-8' }).stdout).not.toMatch(/NoData/);
+				expect(pixel(white, 50, 10)[3]).toBe(0);
+				expect(pixel(white, 10, 10)[3]).toBe(255);
+			} finally {
+				safeRm(dir);
+			}
+		},
+		20_000,
+	);
+
+	test.each([
+		['in memory', {}],
+		['in blocks', { maxPixelsInMemory: 100, blockSize: 32 }],
+	])(
 		'masks black fill %s that touches only the white fill at the edge',
 		async (_, sizes) => {
 			// fr/guyane: white fill along the edges, a black band between it and the imagery.

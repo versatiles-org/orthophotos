@@ -16,12 +16,14 @@ const LAYER = 'ofx_ras_mosaic';
 export default defineTileRegion({
 	name: 'el/chania',
 	meta: {
-		status: 'scraping',
+		status: 'released',
+		releaseDate: '2027-01-01',
 		notes: [
 			'WMS fallback: the municipality publishes the orthophoto sheets only as WMS and WCS, without a file download (December 2026).',
 			'Orthophoto mosaic of the regional unit of Chania (about 2,400 km²) and Gavdos, 1 m, hazy and low in contrast. Its date is not stated. Sheets reaching into the sea are opaque there.',
 			'The municipality\'s GIS page (https://www.chania.gr/services/gis/) says that the Cadastre (then OKXE) gave its large-scale orthophotos (LSO) of the whole regional unit, and the very large-scale ones (VLSO), to the Panhellenic Association of Rural and Surveying Engineers under CC BY 3.0 Greece. It is not stated that this mosaic is that LSO. The WMS states "Fees: NONE" and "AccessConstraints: NONE" (December 2026).',
 			"The Cadastre's own national orthophotos forbid commercial use (see `el`).",
+			'A sea sheet about 1 km off the south coast near Frangokastello is underexposed and partly pure black; it is imagery, not fill (January 2027).',
 		],
 		entries: ['result'],
 		license: {

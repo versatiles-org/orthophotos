@@ -32,7 +32,7 @@ export function parseFilenames(html: string): string[] {
  */
 export const DISTRICTS: { name: string; minFiles: number; releaseDate?: string }[] = [
 	{ name: 'de/arnsberg', minFiles: 8600, releaseDate: '2026-12-28' },
-	{ name: 'de/detmold', minFiles: 6800 },
+	{ name: 'de/detmold', minFiles: 6800, releaseDate: '2027-01-01' },
 	{ name: 'de/duesseldorf', minFiles: 5300, releaseDate: '2026-12-27' },
 	{ name: 'de/koeln', minFiles: 7800, releaseDate: '2026-12-26' },
 	{ name: 'de/muenster', minFiles: 7100, releaseDate: '2026-12-26' },

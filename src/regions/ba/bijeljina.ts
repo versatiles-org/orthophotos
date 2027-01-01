@@ -21,7 +21,8 @@ const LAYER = 'of_2021';
 export default defineTileRegion({
 	name: 'ba/bijeljina',
 	meta: {
-		status: 'scraping',
+		status: 'released',
+		releaseDate: '2027-01-01',
 		notes: [
 			'WMS fallback: the city publishes its orthophoto of 2021 only as WMS and WCS, without a file download (December 2026).',
 			'Orthophoto of 2021, 0.33 m in Web Mercator (about 23 cm on the ground), covering most of the city area of 734 km², with about 25 sheets missing inside it.',

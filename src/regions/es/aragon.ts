@@ -86,7 +86,8 @@ async function fetchText(url: string, init?: RequestInit): Promise<string> {
 export default defineTileRegion<AragonItem, { tifPath: string }>({
 	name: 'es/aragon',
 	meta: {
-		status: 'scraping',
+		status: 'released',
+		releaseDate: '2027-01-01',
 		notes: [
 			'PNOA orthophoto of 2024 as distributed by the Instituto Geográfico de Aragón, sheets of 1:5,000 as JPEG with world files.',
 			'The sheets are listed only per municipality: the list takes about 740 requests.',

@@ -6,7 +6,16 @@
 import type { NzRegion } from './scraper.ts';
 
 export const NZ_REGIONS: NzRegion[] = [
-	{ name: 'nz/auckland', date: '2010-2024', resolution: 7.5, minFiles: 6901 }, // 7042 files
+	{
+		name: 'nz/auckland',
+		date: '2010-2024',
+		resolution: 7.5,
+		minFiles: 6901, // 7042 files
+		releaseDate: '2027-01-01',
+		notes: [
+			'`npm run check:fill` at zoom 14 finds white only at -36.68° N, 174.48–174.52° E (4 areas of 34,000 m² in all), near the west coast: clouds in the images. It is imagery (January 2027).',
+		],
+	},
 	{ name: 'nz/bay_of_plenty', date: '2023-2026', resolution: 20, minFiles: 9247, releaseDate: '2026-12-30' }, // 9436 files
 	{
 		name: 'nz/canterbury',

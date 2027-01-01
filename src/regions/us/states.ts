@@ -53,7 +53,7 @@ export const US_STATES: UsStateOptions[] = [
 	{ name: 'us/massachusetts', code: 'ma', year: 2025, resolution: 60, minFiles: 729, releaseDate: '2026-12-27' }, // 744 files, 0.32 TB
 	{ name: 'us/michigan', code: 'mi', year: 2024, resolution: 60, minFiles: 4749 }, // 4846 files, 1.95 TB
 	{ name: 'us/minnesota', code: 'mn', year: 2025, resolution: 60, minFiles: 6654 }, // 6790 files, 2.41 TB
-	{ name: 'us/mississippi', code: 'ms', year: 2025, resolution: 30, minFiles: 3167 }, // 3232 files, 5.91 TB
+	{ name: 'us/mississippi', code: 'ms', year: 2025, resolution: 30, minFiles: 3167, releaseDate: '2027-01-01' }, // 3232 files, 5.91 TB
 	{ name: 'us/missouri', code: 'mo', year: 2024, resolution: 30, minFiles: 4917 }, // 5018 files, 7.18 TB
 	{ name: 'us/montana', code: 'mt', year: 2025, resolution: 30, minFiles: 11535 }, // 11771 files, 15.23 TB
 	{ name: 'us/nebraska', code: 'ne', year: 2025, resolution: 30, minFiles: 5522 }, // 5635 files, 7.60 TB

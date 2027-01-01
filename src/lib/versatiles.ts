@@ -91,6 +91,12 @@ export async function runMosaicTile(
 		crs?: string;
 		gdalConcurrency?: number;
 		border?: BorderFill;
+		/**
+		 * Pixels of imagery a masking `border` removes along the fill, see `FillMaskOptions.erode`. Default: 2.
+		 * Set 0 for a source whose fill meets the imagery without blended pixels, where the trim would open a gap
+		 * between neighbouring inputs (`lu`).
+		 */
+		erode?: number;
 	},
 ): Promise<void> {
 	const fills = options.border ? MASK_FILLS[options.border] : [];
@@ -108,7 +114,12 @@ export async function runMosaicTile(
 			} catch {
 				// The tiling doesn't depend on it.
 			}
-			await maskFillFile(input, maskedInput, { ...BORDER_FILL_OPTIONS, fills, nodata: options.nodata });
+			await maskFillFile(input, maskedInput, {
+				...BORDER_FILL_OPTIONS,
+				fills,
+				nodata: options.nodata,
+				erode: options.erode,
+			});
 		}
 		await tile(fills.length > 0 ? maskedInput : input, output, options);
 	} finally {

@@ -171,6 +171,14 @@ test.each([
 	});
 });
 
+test('runMosaicTile - passes erode to the masking, and leaves its default without it', async () => {
+	const output = tileSetup('mask-white');
+	await runMosaicTile('/input.tif', output, { maxZoom: 17, border: 'mask-white', erode: 0 });
+	expect(mockMask.mock.lastCall![2]).toMatchObject({ erode: 0 });
+	await runMosaicTile('/input.tif', output, { maxZoom: 17, border: 'mask-white' });
+	expect(mockMask.mock.lastCall![2]?.erode).toBeUndefined();
+});
+
 test('runMosaicTile - tiles a bordered input even if its sample for the watch fails', async () => {
 	const output = tileSetup('mask-black');
 	mockMeasure.mockRejectedValueOnce(new Error('unreadable'));

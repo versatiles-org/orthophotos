@@ -86,7 +86,9 @@ export default defineTileRegion({
 			memoryGB: CONVERT_MEMORY_GB,
 		});
 		safeRm(jp2Path);
-		await runMosaicTile(vrtPath, ctx.dest, { maxZoom: ctx.maxZoom, border: 'mask-white' });
+		// The white meets the imagery without blended pixels, so nothing is trimmed along it: the default 2 px opened a
+		// gap of 40 cm along every border between municipalities (beaufort, January 2027).
+		await runMosaicTile(vrtPath, ctx.dest, { maxZoom: ctx.maxZoom, border: 'mask-white', erode: 0 });
 	},
 	// 100 municipalities in November 2026.
 	minFiles: 95,

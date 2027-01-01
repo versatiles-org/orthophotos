@@ -154,9 +154,10 @@ export function defineUsState(opts: UsStateOptions): RegionPipeline {
 		minFiles: opts.minFiles,
 		// Without groups, a state would take 6 times its result on the disk, 2 TB for Texas.
 		group: ({ cell }) => cell,
-		// us/rhode_island: 3.1 GB on 2,602 km² in December 2026, at zoom 17. Its quarter quads cover the bays,
-		// too, so 2.4 times the rate of Europe.
-		resultBytesPerKm2: 1.2e6,
+		// The 25 states built in December 2026 have 0.22 to 1.19 MB per km², 0.56 in the middle. The forested
+		// small ones are the highest: us/maine, us/vermont, us/new_hampshire, and us/rhode_island, whose quarter
+		// quads cover the bays, too. The tiles of four running builds projected to 0.44–0.96 MB per km².
+		resultBytesPerKm2: 0.8e6,
 		// us/maryland: 14 GB of tiles at most for a result of 11 GB, against 75 GB that the factor of Europe gave
 		// (December 2026). Its groups of one cell each are nearly the result already. A state twice as large as
 		// Virginia would otherwise never fit on a build server.

@@ -66,5 +66,14 @@ export const NZ_REGIONS: NzRegion[] = [
 		],
 	},
 	{ name: 'nz/wellington', date: '2025', resolution: 20, minFiles: 1043, releaseDate: '2026-12-31' }, // 1065 files
-	{ name: 'nz/west_coast', date: '2015-2026', resolution: 20, minFiles: 2732 }, // 2788 files
+	{
+		name: 'nz/west_coast',
+		date: '2015-2026',
+		resolution: 20,
+		minFiles: 2732, // 2788 files
+		releaseDate: '2027-01-01',
+		notes: [
+			"`npm run check:fill` at zoom 14 finds white in 249 areas (the largest 1.0 km² at -44.49° N, 168.35° E): snow and glaciers in the Southern Alps, with transparent holes and streaks that are in LINZ's images, and the tailings pond of the Globe Progress mine near Reefton (-42.18° N, 171.89° E). It is imagery (January 2027).",
+		],
+	},
 ];

@@ -33,7 +33,16 @@ export const NZ_REGIONS: NzRegion[] = [
 	{ name: 'nz/marlborough', date: '2016-2025', resolution: 25, minFiles: 8015, releaseDate: '2027-01-01' }, // 8179 files
 	{ name: 'nz/nelson', date: '2026', resolution: 20, minFiles: 55, releaseDate: '2026-12-30' }, // 57 files
 	{ name: 'nz/northland', date: '2014-2024', resolution: 30, minFiles: 2096, releaseDate: '2026-12-31' }, // 2139 files
-	{ name: 'nz/otago', date: '2017-2025', resolution: 20, minFiles: 3899 }, // 3979 files
+	{
+		name: 'nz/otago',
+		date: '2017-2025',
+		resolution: 20,
+		minFiles: 3899, // 3979 files
+		releaseDate: '2027-01-01',
+		notes: [
+			"`npm run check:fill` at zoom 14 finds black in 2 areas (6,000 m² at -44.47° N, 168.70° E: a deep mountain shadow) and white in 57 (the largest 0.1 km², around -44.47° N, 168.48° E near Mount Aspiring / Tititea): snow and glaciers, with transparent holes and streaks that are in LINZ's images. It is imagery (January 2027).",
+		],
+	},
 	{
 		name: 'nz/southland',
 		date: '2005-2023',

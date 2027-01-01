@@ -14,7 +14,7 @@ import type { UsStateOptions } from './scraper.ts';
 export const US_STATES: UsStateOptions[] = [
 	{ name: 'us/alabama', code: 'al', year: 2025, resolution: 30, minFiles: 3411, releaseDate: '2026-12-31' }, // 3481 files, 6.45 TB
 	{ name: 'us/arizona', code: 'az', year: 2025, resolution: 60, minFiles: 7475 }, // 7628 files, 2.96 TB
-	{ name: 'us/arkansas', code: 'ar', year: 2025, resolution: 60, minFiles: 3513 }, // 3585 files, 1.71 TB
+	{ name: 'us/arkansas', code: 'ar', year: 2025, resolution: 60, minFiles: 3513, releaseDate: '2026-12-31' }, // 3585 files, 1.71 TB
 	{ name: 'us/california', code: 'ca', year: 2024, resolution: 60, minFiles: 10847 }, // 11069 files, 4.92 TB
 	{ name: 'us/colorado', code: 'co', year: 2023, resolution: 30, minFiles: 7274 }, // 7423 files, 14.92 TB
 	{ name: 'us/connecticut', code: 'ct', year: 2025, resolution: 60, minFiles: 404, releaseDate: '2026-12-27' }, // 413 files, 0.19 TB

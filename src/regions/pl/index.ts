@@ -25,7 +25,7 @@ export const VOIVODESHIPS: Voivodeship[] = [
 	{ name: 'pl/swietokrzyskie', minFiles: 2150, releaseDate: '2026-12-28' },
 	{ name: 'pl/warminsko_mazurskie', minFiles: 4850, releaseDate: '2026-12-29' },
 	{ name: 'pl/wielkopolskie', minFiles: 5900 },
-	{ name: 'pl/zachodniopomorskie', minFiles: 4600 },
+	{ name: 'pl/zachodniopomorskie', minFiles: 4600, releaseDate: '2027-01-01' },
 ];
 
 const names = VOIVODESHIPS.map(({ name }) => name);

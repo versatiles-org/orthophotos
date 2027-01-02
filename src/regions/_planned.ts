@@ -58,10 +58,11 @@ export default [
 	{
 		id: 'gi',
 		metadata: {
-			status: 'planned',
+			status: 'blocked',
 			notes: [
-				"No source of Gibraltar's own: www.geoportal.gov.gi refused requests (December 2026).",
-				"Spain's PNOA Máxima Actualidad WMS (https://www.ign.es/wms-inspire/pnoa-ma, CC BY 4.0) covers it with a flight of July 2025 at 15 cm. Using it is the same question as for `es`, whose bulk downloads CNIG wants to go through its download procedure, although Gibraltar needs only a few blocks.",
+				"Gibraltar's own portal shows aerial images of 2003 and 2013 in its viewer, but its WMS answers 403, and its terms require the government's approval to reproduce or distribute anything: https://www.geoportal.gov.gi/index.php/downloads/disclaimer (January 2027).",
+				"Spain's PNOA Máxima Actualidad (CC BY 4.0) covers it with a flight of July 2025 at 15 cm. Using it is the same question as for `es`, whose bulk downloads CNIG wants to go through its download procedure, although Gibraltar needs only a few blocks.",
+				'Re-evaluate if Gibraltar opens its imagery, or together with `es`.',
 			],
 		},
 	},
@@ -109,20 +110,23 @@ export default [
 			notes: [
 				"The region's own flight RER 2023/24, 20 cm, CC BY 4.0: https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/cartografia-di-base/immagini/layer-14",
 				'Only as WMS, no download: https://servizigis.regione.emilia-romagna.it/wms/rer2023_24_rgb (layer RER2023_24_RGB, with an alpha channel).',
-				'Covers about 11,500 km², half of the region, with gaps. The flight of 2025/26 (https://servizigis.regione.emilia-romagna.it/wms/rer2025_26_rgb, layer RER2025_26_RGB, also 20 cm) adds about 1,500 km² in the north-west and in the Apennines south of Forlì; together about 60 %, still without most of the Apennine ridge (December 2026). Check again for more of 2025/26 before implementing.',
+				'Covers about 11,400 km², half of the region, with gaps. The flight of 2025/26 (https://servizigis.regione.emilia-romagna.it/wms/rer2025_26_rgb, layer RER2025_26_RGB, also 20 cm and CC BY 4.0) adds about 1,500 km² in the north-west and in the Apennines south of Forlì; together 57 % (January 2027).',
+				'Three smaller layers of the same server bring that to 64 %: the pilot flight of 2022 (rer2022_rgb, licence not checked), and the cities of Bologna 2023 (comune_bo_2023_rgb) and Modena 2024 (comune_mo_2024_rgb), both CC BY 4.0 (January 2027).',
+				'The region continues the flights until all of it is covered: https://geoportale.regione.emilia-romagna.it/approfondimenti/rer23_24. Check again for more of 2025/26 before implementing.',
 				'Flown with little foliage, so it looks different from the summer imagery of `it` around it.',
-				'Also a WMS of AGEA 2023 for the whole region at 20 cm, which would fill the gaps: https://servizigis.regione.emilia-romagna.it/wms/agea2023_rgb (layer Agea2023_RGB), credited "© 2023 AGEA", so its licence is unclear (December 2026).',
+				'Not usable: the WMS of AGEA 2023 (https://servizigis.regione.emilia-romagna.it/wms/agea2023_rgb) would fill the gaps at 20 cm, but the region marks it as restricted use ("Utilizzo ristretto dei dati"): https://geoportale.regione.emilia-romagna.it/catalogo/dati-cartografici/cartografia-di-base/immagini/ortofoto-cartografiche-2023-derivate-da-volo-agea-rgb (January 2027).',
 			],
 		},
 	},
 	{
 		id: 'it/trentino',
 		metadata: {
-			status: 'planned',
+			status: 'blocked',
 			notes: [
+				'The newest open orthophoto found is of 2015 (20 cm, CC BY 2.5 IT), older than the imagery of 2022–2024 in `it` (January 2027).',
+				"It is available as WMS (https://siat.provincia.tn.it/geoserver/stem/ecw-rgb-2015/wms, layer ecw-rgb-2015), and sheet by sheet in ECW, which we can't read: an ArcGIS query of https://geoservices.provincia.tn.it/agol/rest/services/geologico/OFD2015_Inquadramento/MapServer/7 lists 838 sheets with a link_ecw such as https://pctrento.it/AGOL/OFD2015/ECW/026051.zip (December 2026).",
 				'The orthophoto of 2019, once open data on dati.trentino.it, is gone there (December 2026).',
-				'The 2015 orthophoto (20 cm, CC BY 2.5 IT) can be fetched sheet by sheet: an ArcGIS query of https://geoservices.provincia.tn.it/agol/rest/services/geologico/OFD2015_Inquadramento/MapServer/7 lists 838 sheets with a link_ecw such as https://pctrento.it/AGOL/OFD2015/ECW/026051.zip (December 2026).',
-				"The newest one found is of 2015 at 20 cm, as a download in ECW, which we can't read, and as WMS on siat.provincia.tn.it. It's older than the imagery in `it`.",
+				'Re-evaluate if the province publishes a newer orthophoto under an open licence.',
 			],
 		},
 	},
@@ -132,16 +136,6 @@ export default [
 			status: 'blocked',
 			notes: [
 				'The Government of Jersey flies the island every year at 10 cm (https://www.gov.je/PlanningBuilding/JerseyMappingService/pages/digital.aspx), but sells the imagery through Digimap; a freedom-of-information answer of May 2026 says a licence is required and may be charged for: https://www.gov.je/Government/FreedomOfInformation/pages/foi.aspx?ReportID=9421. opendata.gov.je has no imagery (December 2026).',
-			],
-		},
-	},
-	{
-		id: 'mc',
-		metadata: {
-			status: 'planned',
-			notes: [
-				"No source of Monaco's own: data.gouvernement.mc lists no orthophoto (December 2026).",
-				'The BD ORTHO files of D006 contain Monaco at full resolution (Licence Ouverte 2.0). The country masks leave it out on purpose, so `fr/provence_alpes_cote_d_azur` covers it (December 2026).',
 			],
 		},
 	},
@@ -209,15 +203,6 @@ export default [
 				'Only coastal strips are open. The 2021 NI 3D Coastal Survey (DAERA, 10 cm, OGL) covers about 200 m inland along the coast of Northern Ireland, as an ArcGIS tile cache with tile export switched off: https://tiles-eu1.arcgis.com/kswen6BYexuc1SUk/arcgis/rest/services/Lot1_Ortho_NI/MapServer. The coastal monitoring programmes of England and Wales (Channel Coastal Observatory) offer coastal orthophotos under OGL, partly as JPEG 2000, after accepting the terms with an email address: https://coastalmonitoring.org/. Not used: a narrow strip over the satellite layer would look like an error.',
 				'All other modern providers (OS MasterMap Imagery, Bluesky direct, Vexcel, Getmapping commercial) are commercial.',
 				'Re-evaluate in late 2027, or if the Environment Agency starts publishing GeoTIFF or JPEG 2000, or if APGB licensing changes.',
-			],
-		},
-	},
-	{
-		id: 'va',
-		metadata: {
-			status: 'planned',
-			notes: [
-				"No source of the Vatican's own. The country masks leave it out on purpose, so `it` covers it: its mosaic has AGEA imagery of about 40 cm over St Peter's (December 2026).",
 			],
 		},
 	},

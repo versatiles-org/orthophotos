@@ -909,7 +909,8 @@ export default [
 			blockedBy: 'licence',
 			notes: [
 				'The Spatial Data Act forbids taking photos of the national survey abroad without permission (Art. 16): https://elaw.klri.re.kr/eng_service/lawViewContent.do?hseq=69640 (January 2027).',
-				"The terms of the national agency's own site, map.ngii.go.kr, weren't read, since it blocks automated requests. The open entries on data.go.kr are only lists of the images (January 2027).",
+				'The orthophotos themselves are free and marked as without restrictions on use: TIFF from 2010 on, made from aerial photos of 12 cm in cities and 25 cm elsewhere, download only with a login at map.ngii.go.kr. But the same page says that whoever publishes maps made from them, also online, needs a review under Art. 15 of that act: https://www.data.go.kr/data/15059919/fileData.do (January 2027).',
+				'To unblock it, the National Geographic Information Institute (NGII) would have to permit both the export and the publication.',
 			],
 			checked: '2027-01-02',
 		},

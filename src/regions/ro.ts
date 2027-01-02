@@ -64,7 +64,7 @@ export default defineTileRegion({
 		date: '2017-2020',
 		resolution: 150,
 		checked: '2026-11-12',
-		releaseDate: '2025-10-05',
+		releaseDate: '2027-01-02',
 		// The tiles are filled with black outside Romania (#24): `border: 'mask-black'` removes it with its
 		// near-black JPEG rim, the mask clips at the border.
 		mask: true,

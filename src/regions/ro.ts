@@ -98,4 +98,7 @@ export default defineTileRegion({
 		await runMosaicTile(vrtPath, ctx.dest, { maxZoom: ctx.maxZoom, border: 'mask-black' });
 	},
 	minFiles: 15,
+	// An item is a ZIP of 50 by 50 km: fetching it again costs its 1.5 GB download and about 35 minutes of conversion,
+	// and the same ZIP gives the same images, unlike a WMS that answers one request with a blank image (January 2027).
+	fillRetries: 0,
 });

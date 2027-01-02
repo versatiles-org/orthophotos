@@ -73,7 +73,7 @@ export default defineTileRegion<PtItem, { srcPath: string }>({
 		date: '2025',
 		resolution: 25,
 		checked: '2026-12-30',
-		releaseDate: '2026-03-29',
+		releaseDate: '2027-01-02',
 		mask: true,
 	},
 	init: findBlocks,

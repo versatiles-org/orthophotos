@@ -63,7 +63,7 @@ export default defineTileRegion<BeItem, { srcPath: string }>({
 		},
 		date: '2023',
 		checked: '2026-11-12',
-		releaseDate: '2026-03-29',
+		releaseDate: '2026-12-31',
 	},
 	init: async (ctx) => {
 		const capsPath = join(ctx.tempDir, 'caps.xml');

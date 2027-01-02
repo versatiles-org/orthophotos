@@ -394,6 +394,12 @@ tbody.addEventListener('keydown', (e) => {
 	toggle(tr.dataset.id);
 });
 
+// Escape unselects, unless it is meant for a filter or another field.
+document.addEventListener('keydown', (e) => {
+	if (e.key !== 'Escape' || !state.selected || e.target.closest('input, select, textarea')) return;
+	select(null);
+});
+
 /** Selects a region, or if it is selected already, the row it is a part of, or none. */
 function toggle(id) {
 	const row = rowOf(id);
@@ -710,9 +716,11 @@ map.on('load', () => {
 		map.getCanvas().style.cursor = '';
 	});
 
-	map.on('click', 'regions-fill', (e) => {
-		if (!e.features.length) return;
-		select(regionId(e.features[0]), { scroll: true });
+	map.on('click', (e) => {
+		const [feature] = map.queryRenderedFeatures(e.point, { layers: ['regions-fill'] });
+		// A click beside all regions unselects.
+		if (feature) select(regionId(feature), { scroll: true });
+		else if (state.selected) select(null);
 	});
 });
 

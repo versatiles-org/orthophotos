@@ -41,6 +41,20 @@ h1 {
 		content: '· ';
 	}
 
+	/* Light text with a dot of the status's colour, because some colours are too dark for text. */
+	b {
+		color: #c9d1d9;
+		font-weight: 600;
+	}
+
+	.dot {
+		display: inline-block;
+		width: 0.7em;
+		height: 0.7em;
+		margin-right: 0.3em;
+		border-radius: 50%;
+	}
+
 	/* One line per group, without a separator between them. */
 	@media (max-width: 600px) {
 		span {

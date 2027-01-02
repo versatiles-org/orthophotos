@@ -2,46 +2,8 @@ import type { Feature, FeatureCollection, MultiPolygon, Polygon } from 'geojson'
 import type { RegionMetadata } from '../lib/index.ts';
 import { combinedStatus, currentStatus, type DisplayStatus } from './current.ts';
 import type { KnownRegion } from './geojson.ts';
+import { STATUS_COLORS, STATUS_DESCRIPTIONS, STATUS_GROUPS, STATUS_LABELS, STATUSES } from './legend.ts';
 import { aggregateStats, type RegionStatsListing } from './stats.ts';
-
-/**
- * In the order of the summary and of the status filter, in its three groups: on the map, being worked on,
- * and not on the map.
- */
-const STATUS_GROUPS: DisplayStatus[][] = [
-	['released', 'outdated'],
-	['built', 'building', 'ready'],
-	['planned', 'blocked'],
-];
-const STATUSES: DisplayStatus[] = STATUS_GROUPS.flat();
-
-const STATUS_LABELS: Record<DisplayStatus, string> = {
-	released: 'Released',
-	outdated: 'Outdated',
-	built: 'Built',
-	building: 'Building',
-	ready: 'Ready',
-	planned: 'Planned',
-	blocked: 'Blocked',
-};
-
-/**
- * From dark blue over teal and green to bright yellow-green, the further along a region is; `outdated` is an
- * olive between them, and `blocked` a dark red apart. Any two can touch on the map, so all pairs were checked to
- * differ by an OKLab ΔE of at least 8 with normal vision and with each kind of colour blindness (Machado 2009);
- * the closest are building and outdated (8.4, deuteranopia) and building and built (8.6, tritanopia).
- *
- * Any colour that both CSS and MapLibre can parse works, such as `hsl(…)` or hex.
- */
-const STATUS_COLORS: Record<DisplayStatus, string> = {
-	released: '#66ee00',
-	outdated: '#778800',
-	built: '#44cc33',
-	building: '#22aa66',
-	ready: '#006688',
-	planned: '#333399',
-	blocked: '#552222',
-};
 
 /** A region file on the storage box: `date` is its upload date, `null` in listings without dates. */
 interface FileData {
@@ -226,7 +188,12 @@ export function generateStatusPage(
 
 	// Narrow screens show each group on a line. Statuses without regions are shown with a 0.
 	const summary = STATUS_GROUPS.map((group) =>
-		group.map((s) => `<b style="color:${STATUS_COLORS[s]}">${counts[s]} ${STATUS_LABELS[s]}</b>`).join(' &middot; '),
+		group
+			.map(
+				(s) =>
+					`<b title="${STATUS_DESCRIPTIONS[s]}"><i class="dot" style="background:${STATUS_COLORS[s]}"></i>${counts[s]} ${STATUS_LABELS[s]}</b>`,
+			)
+			.join(' &middot; '),
 	)
 		.map((group) => `<span>${group}</span>`)
 		.join(' ');
@@ -255,6 +222,7 @@ export function generateStatusPage(
 const rowData = ${scriptJson(rows)};
 const regionFeatures = ${scriptJson(featureCollection)};
 const filesListedOn = ${scriptJson(options.listing?.generated ?? null)};
+const statusInfo = ${scriptJson(STATUSES.map((s) => ({ label: STATUS_LABELS[s], description: STATUS_DESCRIPTIONS[s] })))};
 </script>
 <script src="index.js"></script>
 </body>

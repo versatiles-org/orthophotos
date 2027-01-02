@@ -9,6 +9,7 @@
 		"check": "npm run format:check && npm run lint && npm run typecheck && npm run test",
 		"check:fill": "node --env-file=config.env --import tsx/esm src/check-fill.ts",
 		"docs:graph": "vrt deps-graph --collapse-dir 'src/regions/**/*.ts' | vrt doc-insert README.md '### Dependency Graph'",
+		"docs:statuses": "node --import tsx/esm src/status-legend.ts | vrt doc-insert README.md '## Region statuses'",
 		"format": "prettier --log-level warn --write .",
 		"format:check": "prettier --check .",
 		"lint": "eslint 'src/**/*.ts'",

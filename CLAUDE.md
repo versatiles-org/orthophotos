@@ -25,6 +25,7 @@ npm run status:fetch              # Probe new remote region files into data/regi
 ./workers.sh                      # Show what the build servers in config.env are doing (read-only, via SSH)
 npm run status:build              # Scan regions, validate status, export JSON
 npm run status:dev                # Build the status page, serve it at localhost:8081, rebuild and reload on changes
+npm run docs:statuses             # Update the chapter "Region statuses" in README.md and its swatches (src/status/legend.ts) after a status changed
 npm run build:country-masks       # Build data/masks/ from OSM country borders, see docs/country-masks.md
 npm run build:quality-zones -- <osm.versatiles>  # Build the settlement-proximity PNG, see docs/quality-zones.md
 ./run.sh satellite/sentinel2 1-2          # Build the satellite base layer (task 3 deletes all tiles), see docs/satellite.md
@@ -98,7 +99,7 @@ Defined in `src/lib/framework.ts` as `RegionStatus`:
 
 Every region with a `releaseDate` is on the map and in the VPL file for the server (`isOnMap()`): released and outdated regions, and a ready one that is rebuilt, which keeps its last release on the map until the new file passes.
 
-The status page adds two statuses: `'building'` (a worker has taken the region in the queue) and `'built'` (its file was uploaded after its `releaseDate`, or it has none, so it isn't checked yet). They aren't set in code: `src/status/current.ts` derives them from the listing of the storage box in `data/region-stats.json`, which also records the regions taken in the queue. `releaseDate` is the day a region's file was checked and accepted, so set it once `npm run check:fill -- <region>` passes for the new file.
+The status page adds two statuses: `'building'` (a worker has taken the region in the queue) and `'built'` (its file was uploaded after its `releaseDate`, or it has none, so it isn't checked yet). They aren't set in code: `src/status/current.ts` derives them from the listing of the storage box in `data/region-stats.json`, which also records the regions taken in the queue. `releaseDate` is the day a region's file was checked and accepted, so set it once `npm run check:fill -- <region>` passes for the new file. Labels, colours and meanings of all statuses are in `src/status/legend.ts`.
 
 ### Adding or Changing a Region
 

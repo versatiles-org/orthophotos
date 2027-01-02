@@ -104,6 +104,11 @@ describe('generateStatusPage', () => {
 		expect(html).toContain('2 Released');
 		expect(html).toContain('1 Planned');
 		expect(html).toContain('0 Ready');
+		// A dot of each colour next to light text, and the meaning as a tooltip.
+		expect(html).toContain(
+			'<b title="A source is known, but there is no scraper yet."><i class="dot" style="background:#333399"></i>',
+		);
+		expect(html).toContain('const statusInfo = [{"label":"Released","description":"On the map and current."},');
 		expect(html).toContain('0 Blocked');
 	});
 

@@ -1,4 +1,4 @@
-/* global maplibregl, rowData, regionFeatures, filesListedOn */
+/* global maplibregl, rowData, regionFeatures, filesListedOn, statusInfo */
 
 // --- Helpers ---
 
@@ -34,7 +34,7 @@ function link(text, url) {
 	return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(text)}</a>`;
 }
 
-const STATUS_ORDER = ['Released', 'Outdated', 'Built', 'Building', 'Ready', 'Planned', 'Blocked'];
+const STATUS_ORDER = statusInfo.map((s) => s.label);
 
 // --- Columns ---
 
@@ -51,8 +51,7 @@ const COLUMNS = [
 		value: (r) => STATUS_ORDER.indexOf(r.status),
 		text: (r) => r.status,
 		html: (r) => statusHtml(r.status, r.statusColor),
-		title:
-			'Released: on the map and current. Outdated: on the map, but newer imagery or a fix is known. Built: a new file that is not checked yet. Building: a build server is building it. Ready: the scraper is ready, but has not run yet. Planned: a source is known, but there is no scraper yet. Blocked: the licence or a technical problem stops it',
+		title: statusInfo.map((s) => `${s.label}: ${s.description}`).join(' '),
 		options: STATUS_ORDER.filter((s) => rowData.some((r) => r.status === s)),
 	},
 	{ key: 'id', label: 'ID', value: (r) => r.id, html: (r) => `<code>${escapeHtml(r.id)}</code>` },

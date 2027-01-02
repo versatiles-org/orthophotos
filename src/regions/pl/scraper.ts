@@ -28,9 +28,11 @@ const PAGE_SIZE = 10000;
 /**
  * The fill of partly covered sheets: (1, 1, 1) in the JPEG-compressed ones, such as
  * 76751_1150198_M-34-12-C-a-4-2 of 2022 on the Bug, whose black hid the older flight underneath
- * in pl/lubelskie (December 2026).
+ * in pl/lubelskie (December 2026). In others of that flight it is 4 to 8, as in
+ * 76751_1150614_M-35-37-A-c-4-2, where only 8 % of it is 1 or less, so it stayed, and hid 0.9 km² of
+ * the older flight; the summer imagery has nothing that dark along a sheet's edge (January 2027).
  */
-export const BLACK_FILL: FillMaskOptions = { ...BORDER_FILL_OPTIONS, fills: ['black'], pureBlack: 1 };
+export const BLACK_FILL: FillMaskOptions = { ...BORDER_FILL_OPTIONS, fills: ['black'], pureBlack: 8 };
 
 /** Oldest year to read. Older sheets are only used where nothing newer covers them. */
 const MIN_YEAR = 2020;

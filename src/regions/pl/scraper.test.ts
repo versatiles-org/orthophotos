@@ -129,4 +129,21 @@ describe('BLACK_FILL', () => {
 		expect([...findFill(rgba, 3, 1, { ...BORDER_FILL_OPTIONS, fills: ['black'] })]).toEqual([0, 0, 0]);
 		expect([...findFill(rgba, 3, 1, BLACK_FILL)]).toEqual([1, 1, 0]);
 	});
+
+	test('counts the fill of 4 to 8 of other sheets of that flight, but not dark imagery', () => {
+		const pixels = [
+			[5, 5, 5, 255],
+			[8, 6, 4, 255],
+			[12, 14, 10, 255],
+			[60, 90, 50, 255],
+		];
+		const rgba = new Uint8Array(pixels[0].flatMap((_, band) => pixels.map((p) => p[band])));
+		expect([...findFill(rgba, 4, 1, BLACK_FILL)]).toEqual([1, 1, 1, 0]);
+		const dark = [
+			[12, 14, 10, 255],
+			[60, 90, 50, 255],
+		];
+		const darkRgba = new Uint8Array(dark[0].flatMap((_, band) => dark.map((p) => p[band])));
+		expect([...findFill(darkRgba, 2, 1, BLACK_FILL)]).toEqual([0, 0]);
+	});
 });

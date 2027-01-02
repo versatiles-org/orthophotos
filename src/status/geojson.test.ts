@@ -27,6 +27,14 @@ test('loadKnownRegions - has the islands of Zanzibar and Mohéli', () => {
 	expect(areas.get('km/moheli')).toBeLessThan(230);
 });
 
+test('loadKnownRegions - has the Australian regions', () => {
+	const areas = new Map(loadKnownRegions(DATA_DIR).map((r) => [r.properties.id, getAreaKm2(r.geometry)]));
+	// The Australian Capital Territory has 2,358 km², the City of Melbourne about 37 km², New South Wales 801,150 km².
+	expect(areas.get('au/canberra')! / 2358).toBeCloseTo(1, 1);
+	expect(areas.get('au/melbourne')! / 37).toBeCloseTo(1, 1);
+	expect(areas.get('au/new_south_wales')! / 801150).toBeCloseTo(1, 1);
+});
+
 test('loadKnownRegions - has the covered area of every Canadian region', () => {
 	const areas = new Map(loadKnownRegions(DATA_DIR).map((r) => [r.properties.id, getAreaKm2(r.geometry)]));
 	expect(caRegions.map(({ id }) => id).filter((id) => !areas.has(id))).toEqual([]);

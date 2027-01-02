@@ -46,6 +46,85 @@ export default [
 		},
 	},
 	{
+		id: 'au',
+		metadata: {
+			status: 'blocked',
+			blockedBy: 'licence',
+			notes: [
+				'No open orthophoto of the whole country was found, so Australia has to be built from states and cities, as `au/<name>` (January 2027).',
+				"Queensland: the public image service is CC BY-NC by its own metadata, and fills its gaps with Planet's satellite imagery, all rights reserved: https://spatial-img.information.qld.gov.au/arcgis/rest/services/Basemaps/LatestStateProgram_AllUsers/ImageServer/info/iteminfo (January 2027).",
+				'Tasmania: the orthophoto service is CC BY-NC-ND 3.0 AU: https://services.thelist.tas.gov.au/arcgis/rest/services/Basemaps/Orthophoto/MapServer (January 2027).',
+				'Western Australia: Landgate sells extracts of its imagery: https://www0.landgate.wa.gov.au/maps-and-imagery/imagery/aerial-photography (January 2027).',
+				"Not checked yet: Tasmania's season orthomosaics, listed as CC BY 4.0 on https://data.gov.au/data/dataset/digital-aerial-imagery-season-orthomosaics, South Australia, the Northern Territory, and Victoria outside Melbourne.",
+			],
+			checked: '2027-01-02',
+		},
+	},
+	{
+		id: 'au/canberra',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Aerial imagery of the Australian Capital Territory at 7.5 cm. Captures of the urban area come several times a year (the latest found is of May 2026), and of the whole territory about once a year (the latest found is of November 2024).',
+				'Only as tile caches on ArcGIS Online, no download was found. ACT_Aerial_Imagery_Current_3857 is in Web Mercator, the single captures (2024_11_full_75mm, 2026_05_urban_75mm) are in EPSG:7855: https://tiles.arcgis.com/tiles/E5n4f1VY84i0xSjy/arcgis/rest/services (January 2027).',
+				'The items of the services name CC BY 4.0, but point to https://www.actmapi.act.gov.au/terms-and-conditions, too, which blocks automated requests, and the export of tiles is switched off.',
+				'To check before implementing: these terms, whether ACTmapi provides the original files on request, and which captures the current service shows outside the urban area.',
+			],
+			license: {
+				name: 'CC BY 4.0',
+				url: 'https://creativecommons.org/licenses/by/4.0/',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'Australian Capital Territory and Aerometrex',
+				url: 'https://www.actmapi.act.gov.au/access-imagery-and-elevation',
+			},
+			date: '2024-2026',
+			resolution: 7.5,
+			checked: '2027-01-02',
+			// 7.5 cm source pixels: zoom 19 is 0.12 m on the ground at 35° S, zoom 20 0.06 m.
+			maxZoom: 20,
+		},
+	},
+	{
+		id: 'au/melbourne',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'True orthophoto of the City of Melbourne, the municipality in the centre of the metropolis, flown in May 2020.',
+				'A single JPEG 2000 file of 49 GB without login: https://opendata-aerial-imagery.s3.ap-southeast-2.amazonaws.com/Taylors_May2020_2cm_GDA2020z55.jp2. 442,136 × 442,110 pixels of 1.9 cm in EPSG:7855, RGB, in tiles of 1024 pixels, so GDAL can read parts of it. The description says 10 cm, which the header contradicts (January 2027).',
+				'No newer open imagery was found in the data portal of the city. It has 2018 at 10 cm as ZIP, and 2019 only as ECW (January 2027).',
+				'To check before implementing: how the file fills the area without imagery.',
+			],
+			license: {
+				name: 'CC BY 4.0',
+				url: 'https://creativecommons.org/licenses/by/4.0/',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'City of Melbourne',
+				url: 'https://data.melbourne.vic.gov.au/explore/dataset/2020-aerial-imagery-true-ortho/',
+			},
+			date: '2020',
+			resolution: 1.9,
+			checked: '2027-01-02',
+			maxZoom: 20,
+		},
+	},
+	{
+		id: 'au/new_south_wales',
+		metadata: {
+			status: 'blocked',
+			blockedBy: 'licence',
+			notes: [
+				'The state offers its imagery (50 cm, towns at 10 cm) "to non-government users for viewing purposes only. API access is restricted to government users": https://portal.spatial.nsw.gov.au/portal/home/item.html?id=c04ce33be7a04a7884f786f5beb20b19 (January 2027).',
+				'The open data catalogue still names CC BY for the same basemap (https://data.nsw.gov.au/data/dataset/nsw-imagery), but it includes imagery of SPOT, AAM and Jacobs, and the former terms of the web services are gone. The old service still answers without login: https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_Imagery/MapServer (January 2027).',
+				"Re-evaluate if Spatial Services confirms that its own imagery is CC BY and provides it without the other providers' imagery.",
+			],
+			checked: '2027-01-02',
+		},
+	},
+	{
 		id: 'ba',
 		metadata: {
 			status: 'blocked',

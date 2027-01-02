@@ -84,6 +84,10 @@ export const US_STATES: UsStateOptions[] = [
 		// m_3707906_nw_17_030_20250417 has a pure black hole of 58,000 m² without imagery at 38.006° N, -79.159° E,
 		// inside the quarter quad, next to I-81 (December 2026).
 		maskInteriorBlack: true,
+		releaseDate: '2026-12-31',
+		notes: [
+			"USDA's image m_3707906_nw_17_030_20250417 has no imagery in an area of about 58,000 m² at 38.006° N, -79.159° E, next to I-81: it is transparent, so the satellite layer shows there.",
+		],
 	},
 	{ name: 'us/washington', code: 'wa', year: 2023, resolution: 60, minFiles: 5605 }, // 5720 files, 2.25 TB
 	{ name: 'us/west_virginia', code: 'wv', year: 2022, resolution: 60, minFiles: 1794, releaseDate: '2026-12-28' }, // 1831 files, 0.88 TB

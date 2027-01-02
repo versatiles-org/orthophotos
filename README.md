@@ -20,11 +20,11 @@ Each region has one of these statuses. The [status page](https://versatiles.org/
 
 |                                                                    | Status   | Meaning                                                                | Regions |
 | ------------------------------------------------------------------ | -------- | ---------------------------------------------------------------------- | ------: |
-| <img src="docs/status/released.svg" width="12" height="12" alt=""> | Released | On the map and current.                                                |     126 |
+| <img src="docs/status/released.svg" width="12" height="12" alt=""> | Released | On the map and current.                                                |     127 |
 | <img src="docs/status/outdated.svg" width="12" height="12" alt=""> | Outdated | On the map, but newer imagery or a needed fix of the scraper is known. |       4 |
 | <img src="docs/status/built.svg" width="12" height="12" alt="">    | Built    | A new file is uploaded, but hasn't passed the fill check yet.          |         |
 | <img src="docs/status/building.svg" width="12" height="12" alt=""> | Building | A build server is building it.                                         |         |
-| <img src="docs/status/ready.svg" width="12" height="12" alt="">    | Ready    | The scraper is written or updated, but hasn't made a release since.    |      51 |
+| <img src="docs/status/ready.svg" width="12" height="12" alt="">    | Ready    | The scraper is written or updated, but hasn't made a release since.    |      50 |
 | <img src="docs/status/planned.svg" width="12" height="12" alt="">  | Planned  | A source is known, but there is no scraper yet.                        |      22 |
 | <img src="docs/status/blocked.svg" width="12" height="12" alt="">  | Blocked  | The licence or a technical problem stops it.                           |      31 |
 

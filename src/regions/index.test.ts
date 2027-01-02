@@ -51,6 +51,7 @@ describe('applyAggregation', () => {
 			id,
 			{
 				status: 'released',
+				resolution: 20,
 				notes: ['shared note', `${id} note`],
 				license,
 				creator,
@@ -64,7 +65,7 @@ describe('applyAggregation', () => {
 	test('passes entries without aggregateUnder through unchanged', () => {
 		const raw = new Map<string, RegionMetadata>([
 			['al', { status: 'planned', notes: ['n'] }],
-			['li', { status: 'released', notes: ['n'], releaseDate: '2024-01-01' }],
+			['li', { status: 'released', resolution: 20, notes: ['n'], releaseDate: '2024-01-01' }],
 		]);
 		const out = applyAggregation(raw);
 		expect(out.size).toBe(2);
@@ -94,7 +95,7 @@ describe('applyAggregation', () => {
 
 	test('uses ready status when children are mixed', () => {
 		const raw = new Map<string, RegionMetadata>([
-			['fr/a', { status: 'released', notes: [], releaseDate: '2024-01-01', aggregateUnder: 'fr' }],
+			['fr/a', { status: 'released', resolution: 20, notes: [], releaseDate: '2024-01-01', aggregateUnder: 'fr' }],
 			['fr/b', { status: 'planned', notes: [], aggregateUnder: 'fr' }],
 		]);
 		expect(applyAggregation(raw).get('fr')!.status).toBe('ready');
@@ -102,8 +103,8 @@ describe('applyAggregation', () => {
 
 	test('keeps outdated, with the latest releaseDate, when all children are outdated', () => {
 		const raw = new Map<string, RegionMetadata>([
-			['fr/a', { status: 'outdated', notes: [], releaseDate: '2024-01-01', aggregateUnder: 'fr' }],
-			['fr/b', { status: 'outdated', notes: [], releaseDate: '2025-06-01', aggregateUnder: 'fr' }],
+			['fr/a', { status: 'outdated', resolution: 20, notes: [], releaseDate: '2024-01-01', aggregateUnder: 'fr' }],
+			['fr/b', { status: 'outdated', resolution: 20, notes: [], releaseDate: '2025-06-01', aggregateUnder: 'fr' }],
 		]);
 		const fr = applyAggregation(raw).get('fr')!;
 		expect(fr.status).toBe('outdated');
@@ -118,16 +119,28 @@ describe('applyAggregation', () => {
 		expect(applyAggregation(raw).get('fr')).toMatchObject({ status: 'blocked', blockedBy: 'licence' });
 	});
 
-	test('takes the finest resolution and the oldest check date', () => {
+	test('takes the median resolution and the oldest check date', () => {
+		const [aId, a] = child('fr/a', '2024', '2026-04-01');
+		const [bId, b] = child('fr/b', '2025', '2026-05-01');
+		const [cId, c] = child('fr/c', '2025', '2026-05-01');
+		const raw = new Map<string, RegionMetadata>([
+			[aId, { ...a, resolution: 20, checked: '2026-11-12' }],
+			[bId, { ...b, resolution: 5, checked: '2026-10-01' }],
+			[cId, { ...c, resolution: 40, checked: '2026-11-01' }],
+		]);
+		const fr = applyAggregation(raw).get('fr')!;
+		expect(fr.resolution).toBe(20);
+		expect(fr.checked).toBe('2026-10-01');
+	});
+
+	test('takes the lower of the two middle resolutions for an even count', () => {
 		const [aId, a] = child('fr/a', '2024', '2026-04-01');
 		const [bId, b] = child('fr/b', '2025', '2026-05-01');
 		const raw = new Map<string, RegionMetadata>([
-			[aId, { ...a, resolution: 20, checked: '2026-11-12' }],
-			[bId, { ...b, resolution: 15, checked: '2026-10-01' }],
+			[aId, { ...a, resolution: 20 }],
+			[bId, { ...b, resolution: 15 }],
 		]);
-		const fr = applyAggregation(raw).get('fr')!;
-		expect(fr.resolution).toBe(15);
-		expect(fr.checked).toBe('2026-10-01');
+		expect(applyAggregation(raw).get('fr')!.resolution).toBe(15);
 	});
 
 	test('leaves checked out when a child was never checked', () => {
@@ -150,6 +163,13 @@ describe('applyAggregation', () => {
 });
 
 describe('region metadata', () => {
+	test('every region past planned has a resolution', async () => {
+		const { getAllRegionMetadata } = await import('./index.ts');
+		for (const [id, meta] of getAllRegionMetadata()) {
+			if (meta.status !== 'planned' && meta.status !== 'blocked') expect(meta.resolution, id).toBeTypeOf('number');
+		}
+	});
+
 	test('checked is a date and resolution a plausible pixel size', async () => {
 		const { getAllRegionMetadata } = await import('./index.ts');
 		for (const [id, meta] of getAllRegionMetadata()) {

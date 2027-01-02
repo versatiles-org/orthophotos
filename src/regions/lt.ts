@@ -32,6 +32,8 @@ export default defineTileRegion({
 	name: 'lt',
 	meta: {
 		status: 'released',
+		// A guess: the WMS is sharp at 20 cm per pixel in Vilnius, and its cache goes to 0.597 m in Web Mercator, 34 cm (January 2027).
+		resolution: 25,
 		notes: [
 			'Atom feed provides only proprietary data formats.',
 			'Only WMS is usable.',

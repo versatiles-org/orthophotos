@@ -62,6 +62,8 @@ export default defineTileRegion<MtItem, MtDownload>({
 	name: 'mt',
 	meta: {
 		status: 'released',
+		// The WMS shows pixels of about 10 cm at 5 cm per pixel (January 2027), like the flight of 2016.
+		resolution: 10,
 		notes: [
 			'WMS returns paletted PNG',
 			'low resolution and bad quality',

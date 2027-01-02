@@ -206,9 +206,13 @@ function aggregateMetadata(children: RegionMetadata[]): RegionMetadata {
 	const releaseDates = children.map((c) => c.releaseDate).filter((d): d is string => typeof d === 'string');
 	const releaseDate = releaseDates.length > 0 ? releaseDates.reduce((a, b) => (a > b ? a : b)) : undefined;
 
-	// resolution: the finest of the children's. checked: the oldest, i.e. when all were last checked.
-	const resolutions = children.map((c) => c.resolution).filter((r): r is number => typeof r === 'number');
-	const resolution = resolutions.length > 0 ? Math.min(...resolutions) : undefined;
+	// resolution: the median of the children's, the lower middle one for an even count. checked: the oldest, i.e.
+	// when all were last checked.
+	const resolutions = children
+		.map((c) => c.resolution)
+		.filter((r): r is number => typeof r === 'number')
+		.sort((a, b) => a - b);
+	const resolution = resolutions.length > 0 ? resolutions[Math.floor((resolutions.length - 1) / 2)] : undefined;
 	const checkedDates = children.map((c) => c.checked);
 	const checked = checkedDates.every((d): d is string => typeof d === 'string')
 		? checkedDates.reduce((a, b) => (a < b ? a : b))
@@ -239,13 +243,18 @@ function aggregateMetadata(children: RegionMetadata[]): RegionMetadata {
 		...(checked !== undefined ? { checked } : {}),
 	};
 
+	// A row past 'planned' has a part past it, which has a resolution.
+	const required = (): number => {
+		if (resolution === undefined) throw new Error(`aggregateMetadata: ${status} status requires a resolution`);
+		return resolution;
+	};
 	switch (status) {
 		case 'released':
 		case 'outdated':
 			if (!releaseDate) throw new Error(`aggregateMetadata: ${status} status requires releaseDate`);
-			return { ...base, status, releaseDate };
+			return { ...base, status, releaseDate, resolution: required() };
 		case 'ready':
-			return { ...base, status, releaseDate };
+			return { ...base, status, releaseDate, resolution: required() };
 		case 'planned':
 			return { ...base, status };
 		case 'blocked':

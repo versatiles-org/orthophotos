@@ -28,6 +28,7 @@ function makeMetadata(): Map<string, RegionMetadata> {
 			'li',
 			{
 				status: 'released',
+				resolution: 20,
 				notes: ['Good quality'],
 				entries: ['tiles'],
 				license: { name: 'CC BY 4.0', url: 'https://example.com/license', requiresAttribution: true },

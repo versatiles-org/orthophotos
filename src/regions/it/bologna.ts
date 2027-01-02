@@ -202,6 +202,8 @@ export default defineTileRegion<BolognaItem, { id: string; vrtPath: string; isAt
 	name: 'it/bologna',
 	meta: {
 		status: 'ready',
+		// The tiles at zoom 21 (5 cm) are enlarged: people and paving are soft, as at about 10 cm (January 2027).
+		resolution: 10,
 		notes: [
 			'XYZ tiles in EPSG:3857 (PNG, 256 px) up to zoom 21, one folder per year: https://sitmappe.comune.bologna.it/tms/tileserver/. Zoom 20 matches our zoom 19. No download of the originals found.',
 			'Orthophoto of 2026 of the city (about 140 km²), uploaded in December 2026. It lies over `it`, which shows Bologna at 0.6 m.',

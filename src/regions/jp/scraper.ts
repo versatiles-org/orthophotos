@@ -140,6 +140,8 @@ export interface JpRegion {
 	minFiles: number;
 	/** Day the region's file passed `npm run check:fill`. Without it, the region isn't released yet. */
 	releaseDate?: string;
+	/** Ground pixel size in cm of the tiles at zoom 18 (0.597 m in Web Mercator) at the region's middle latitude. */
+	resolution: number;
 }
 
 /**
@@ -147,11 +149,12 @@ export interface JpRegion {
  *
  * @param names - Region IDs of all of them.
  */
-export function defineJpRegion({ name, minFiles, releaseDate }: JpRegion, names: string[]): RegionPipeline {
+export function defineJpRegion({ name, minFiles, releaseDate, resolution }: JpRegion, names: string[]): RegionPipeline {
 	return defineTileRegion({
 		name,
 		meta: {
 			...(releaseDate ? { status: 'released', releaseDate } : { status: 'ready' }),
+			resolution,
 			notes: [
 				'Seamless aerial photo (全国最新写真) of GSI, only as XYZ tiles (JPEG, 256 px) up to zoom 18, which match our zoom 17: https://maps.gsi.go.jp/development/ichiran.html#seamlessphoto',
 				"Mixes sources and years, with some satellite images. GSI doesn't publish the year of a tile.",

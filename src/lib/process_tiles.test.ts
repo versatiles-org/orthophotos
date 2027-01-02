@@ -24,6 +24,7 @@ describe('defineTileRegion', () => {
 
 	const baseMeta = {
 		status: 'ready' as const,
+		resolution: 20,
 		notes: [],
 		license: { name: 'test', url: 'https://example.com', requiresAttribution: false },
 		creator: { name: 'test', url: 'https://example.com' },

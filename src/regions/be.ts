@@ -46,6 +46,8 @@ export default defineTileRegion<BeItem, { srcPath: string }>({
 	name: 'be',
 	meta: {
 		status: 'released',
+		// A guess: Flanders and Wallonia fly at 25 cm, NGI's record of 2020 names at least 50 cm, Brussels has 5 cm (January 2027).
+		resolution: 25,
 		notes: [
 			'License requires attribution.',
 			'JPEG2000 without alpha channel',

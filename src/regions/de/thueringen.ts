@@ -18,6 +18,7 @@ export default defineTileRegion({
 	name: 'de/thueringen',
 	meta: {
 		status: 'outdated',
+		resolution: 20,
 		notes: [
 			'Download API down since November 2026; the data cannot be rebuilt until it is back (#88).',
 			'No API, such as an ATOM feed, available.',

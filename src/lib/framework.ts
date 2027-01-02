@@ -65,9 +65,9 @@ interface RegionMetadataBase {
 	 */
 	maxZoom?: number;
 	/**
-	 * Ground pixel size of the source imagery in centimetres, where it varies the finest one
-	 * (e.g. `20` for DOP20). Only set it once confirmed by the files, the provider's description
-	 * or an official product name like DOP20; leave it out rather than guess. See `docs/region-sources.md`.
+	 * Ground pixel size of the source imagery in centimetres (e.g. `20` for DOP20). Where it varies, a reasonable
+	 * guess of the median, so that single areas of finer or coarser imagery don't change it. Required from `'ready'`
+	 * on, see `docs/region-sources.md`.
 	 */
 	resolution?: number;
 	/** Date of the last check of the source for newer data (`YYYY-MM-DD`). See `docs/region-sources.md`. */
@@ -82,6 +82,7 @@ interface RegionMetadataBase {
 
 interface RegionMetadataOnMap extends RegionMetadataBase {
 	status: 'released' | 'outdated';
+	resolution: number;
 	/**
 	 * Day the region's file passed `npm run check:fill` (e.g. '2025-03-27'): its upload day or later. A file uploaded
 	 * after it shows as "Built" on the status page, see `docs/building-a-release.md`.
@@ -91,6 +92,7 @@ interface RegionMetadataOnMap extends RegionMetadataBase {
 
 interface RegionMetadataReady extends RegionMetadataBase {
 	status: 'ready';
+	resolution: number;
 	/** Set while an outdated region is rebuilt: its released file stays on the map until the new one passes. */
 	releaseDate?: string;
 }

@@ -22,6 +22,8 @@ export default defineTileRegion({
 	name: 'ba/bijeljina',
 	meta: {
 		status: 'released',
+		// 0.33 m in Web Mercator at 44.75° N.
+		resolution: 23,
 		releaseDate: '2027-01-01',
 		notes: [
 			'WMS fallback: the city publishes its orthophoto of 2021 only as WMS and WCS, without a file download (December 2026).',

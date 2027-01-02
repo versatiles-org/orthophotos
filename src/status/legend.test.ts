@@ -12,8 +12,8 @@ describe('statusSwatchSvg', () => {
 
 describe('statusLegendMarkdown', () => {
 	const regions: RegionMetadata[] = [
-		{ status: 'released', notes: [], releaseDate: '2026-12-01' },
-		{ status: 'released', notes: [], releaseDate: '2026-12-02' },
+		{ status: 'released', resolution: 20, notes: [], releaseDate: '2026-12-01' },
+		{ status: 'released', resolution: 20, notes: [], releaseDate: '2026-12-02' },
 		{ status: 'blocked', blockedBy: 'licence', notes: [] },
 	];
 	const rows = statusLegendMarkdown(regions)

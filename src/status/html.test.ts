@@ -79,7 +79,7 @@ describe('generateStatusPage', () => {
 		expect(html).toContain('<link rel="stylesheet" href="index.css"');
 		expect(extractRowData(html)).toEqual([]);
 		expect(extractSummary(html)).toBe(
-			'0 Released · 0 Outdated | 0 Built · 0 Building · 0 Ready | 0 Planned · 0 Blocked',
+			'0 Outdated · 0 Released | 0 Built · 0 Building · 0 Ready | 0 Planned · 0 Blocked',
 		);
 	});
 
@@ -90,7 +90,7 @@ describe('generateStatusPage', () => {
 		]);
 		const html = generateStatusPage(metadata, new Map());
 		expect(extractSummary(html)).toBe(
-			'1 Released · 0 Outdated | 0 Built · 0 Building · 0 Ready | 1 Planned · 0 Blocked',
+			'0 Outdated · 1 Released | 0 Built · 0 Building · 0 Ready | 1 Planned · 0 Blocked',
 		);
 	});
 
@@ -106,9 +106,11 @@ describe('generateStatusPage', () => {
 		expect(html).toContain('0 Ready');
 		// A dot of each colour next to light text, and the meaning as a tooltip.
 		expect(html).toContain(
-			'<b title="A source is known, but there is no scraper yet."><i class="dot" style="background:#333399"></i>',
+			'<b title="A source is known, but there is no scraper yet." style="color:#333399"><i class="dot" style="background:#333399"></i>',
 		);
-		expect(html).toContain('const statusInfo = [{"label":"Released","description":"On the map and current."},');
+		expect(html).toContain(
+			'const statusInfo = [{"label":"Outdated","description":"On the map, but newer imagery or a needed fix of the scraper is known."},{"label":"Released","description":"On the map and current."},',
+		);
 		expect(html).toContain('0 Blocked');
 	});
 
@@ -300,7 +302,7 @@ describe('generateStatusPage', () => {
 		test('counts as its parts in the summary, not as one region', () => {
 			const html = generateStatusPage(rowMetadata, new Map(), { regions, listing: files });
 			expect(extractSummary(html)).toBe(
-				'1 Released · 0 Outdated | 1 Built · 0 Building · 0 Ready | 0 Planned · 0 Blocked',
+				'0 Outdated · 1 Released | 1 Built · 0 Building · 0 Ready | 0 Planned · 0 Blocked',
 			);
 		});
 

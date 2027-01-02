@@ -8,7 +8,7 @@ import type { DisplayStatus } from './current.ts';
 
 /** In the order of the summary and of the status filter, in three groups: on the map, being worked on, not on the map. */
 export const STATUS_GROUPS: DisplayStatus[][] = [
-	['released', 'outdated'],
+	['outdated', 'released'],
 	['built', 'building', 'ready'],
 	['planned', 'blocked'],
 ];

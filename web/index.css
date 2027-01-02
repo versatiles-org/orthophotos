@@ -41,9 +41,8 @@ h1 {
 		content: '· ';
 	}
 
-	/* Light text with a dot of the status's colour, because some colours are too dark for text. */
+	/* In the status's colour, set per label. */
 	b {
-		color: #c9d1d9;
 		font-weight: 600;
 	}
 

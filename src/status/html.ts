@@ -191,7 +191,7 @@ export function generateStatusPage(
 		group
 			.map(
 				(s) =>
-					`<b title="${STATUS_DESCRIPTIONS[s]}"><i class="dot" style="background:${STATUS_COLORS[s]}"></i>${counts[s]} ${STATUS_LABELS[s]}</b>`,
+					`<b title="${STATUS_DESCRIPTIONS[s]}" style="color:${STATUS_COLORS[s]}"><i class="dot" style="background:${STATUS_COLORS[s]}"></i>${counts[s]} ${STATUS_LABELS[s]}</b>`,
 			)
 			.join(' &middot; '),
 	)

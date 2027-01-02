@@ -59,7 +59,7 @@ export async function findBlocks(ctx: Pick<TileInitContext, 'tempDir' | 'maxZoom
 export default defineTileRegion<MdItem, { srcPath: string }>({
 	name: 'md',
 	meta: {
-		status: 'scraping',
+		status: 'released',
 		notes: [
 			'WMS fallback: AGCC publishes its orthophotos only as WMS (GeoServer of INGEOCAD), no download service (December 2026).',
 			'The composite layer "Moldova 2016-2021": the national flight of April 2016, partly replaced by the flights of 2020 (centre) and 2021 (south), all 20 cm and leaf-off.',
@@ -79,6 +79,7 @@ export default defineTileRegion<MdItem, { srcPath: string }>({
 		date: '2016-2021',
 		resolution: 20,
 		checked: '2026-12-28',
+		releaseDate: '2027-01-02',
 		// No maxZoom: zoom 18 would match the 20 cm source (0.20 m on the ground at 47° N), but takes four times the
 		// requests of zoom 17 from a WMS that sends about 0.6 MB/s.
 	},

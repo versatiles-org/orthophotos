@@ -31,41 +31,6 @@ h1 {
 	font-size: 22px;
 }
 
-.summary {
-	margin: 0;
-	font-size: 14px;
-	color: #8b949e;
-	white-space: nowrap;
-
-	span + span::before {
-		content: '· ';
-	}
-
-	/* In the status's colour, set per label. */
-	b {
-		font-weight: 600;
-	}
-
-	.dot {
-		display: inline-block;
-		width: 0.7em;
-		height: 0.7em;
-		margin-right: 0.3em;
-		border-radius: 50%;
-	}
-
-	/* One line per group, without a separator between them. */
-	@media (max-width: 600px) {
-		span {
-			display: block;
-		}
-
-		span + span::before {
-			content: none;
-		}
-	}
-}
-
 a {
 	color: #58a6ff;
 	text-decoration: none;
@@ -115,11 +80,17 @@ code {
 	.toolbar {
 		flex: none;
 		display: flex;
-		gap: 12px;
+		flex-wrap: wrap;
+		gap: 4px 12px;
 		align-items: center;
 		font-size: 14px;
 		color: #8b949e;
 		white-space: nowrap;
+
+		/* The date and the buttons to the right of the legend. */
+		.listed {
+			margin-left: auto;
+		}
 
 		/* Makes room for "Clear filters". */
 		@media (max-width: 600px) {
@@ -470,5 +441,92 @@ code {
 		/* The button's default white background and dark "i" icon both invert,
 		   yielding a dark button with a light icon that matches the page theme. */
 		filter: invert(1);
+	}
+}
+
+/* The map's legend, at the start of the table's toolbar: which colours the map shows, the count, and an entry per
+   colour, which filters the table. Under #regions, so that it overrides the toolbar's buttons. */
+#regions .legend {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 2px 8px;
+	white-space: normal;
+
+	.entries {
+		white-space: normal;
+	}
+
+	.entries button,
+	.all {
+		background: none;
+		border: none;
+		padding: 0;
+		font: inherit;
+		cursor: pointer;
+		white-space: nowrap;
+	}
+
+	.all {
+		color: #8b949e;
+
+		&:hover {
+			color: #e6edf3;
+		}
+	}
+
+	/* In the colour of its status or class, set per entry. */
+	.entries .entry {
+		font-weight: 600;
+
+		&:hover {
+			text-decoration: underline;
+		}
+	}
+
+	/* While one entry filters the table, the others fade. */
+	&.filtered .entry[aria-pressed='false'] {
+		opacity: 0.45;
+	}
+
+	.dot {
+		display: inline-block;
+		width: 0.7em;
+		height: 0.7em;
+		margin-right: 0.3em;
+		border-radius: 50%;
+	}
+
+	.sep {
+		color: #8b949e;
+	}
+
+	/* Two buttons joined into one switch. */
+	.view {
+		display: inline-flex;
+
+		button {
+			background: #21262d;
+			color: #8b949e;
+			border: 1px solid #30363d;
+			padding: 1px 8px;
+			font: inherit;
+			font-size: 13px;
+			cursor: pointer;
+
+			&:first-child {
+				border-radius: 4px 0 0 4px;
+			}
+
+			&:last-child {
+				border-radius: 0 4px 4px 0;
+				border-left: none;
+			}
+
+			&[aria-pressed='true'] {
+				background: #30363d;
+				color: #e6edf3;
+			}
+		}
 	}
 }

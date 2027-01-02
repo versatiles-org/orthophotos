@@ -1,4 +1,4 @@
-/* global maplibregl, rowData, regionFeatures, filesListedOn, statusInfo */
+/* global maplibregl, rowData, regionFeatures, filesListedOn, statusInfo, resolutionInfo */
 
 // --- Helpers ---
 
@@ -129,6 +129,7 @@ const classOf = (col) =>
 
 const EXTRA_COLUMNS_KEY = 'orthophotos-status:extra-columns';
 const MAP_SHARE_KEY = 'orthophotos-status:map-share';
+const VIEW_KEY = 'orthophotos-status:view';
 
 /** Browser storage can be missing or throw, e.g. in a private window; the page works without it. */
 function loadSetting(key) {
@@ -156,6 +157,8 @@ const state = {
 	/** The same for the region under the mouse, on the map or in the table. */
 	hovered: null,
 	extraColumns: loadSetting(EXTRA_COLUMNS_KEY) === 'true',
+	/** What the map and its legend show: 'status' or 'resolution'. */
+	view: loadSetting(VIEW_KEY) === 'resolution' ? 'resolution' : 'status',
 };
 
 /** The row of an ID, which is the row's own or that of one of its parts. */
@@ -163,26 +166,49 @@ function rowOf(id) {
 	return rowData.find((r) => r.id === id || r.parts.some((p) => p.id === id));
 }
 
-/** A filter of a numeric column: `>5`, `<=20`, `=0`, or a plain number for equality. */
+/**
+ * A filter of a numeric column: `>5`, `<=20`, `=0`, or a plain number for equality. Several, separated by spaces,
+ * must all hold: `>10 <=20`.
+ */
 function numericTest(filter) {
-	const m = filter.match(/^\s*(<=|>=|<|>|=)?\s*(-?\d+(?:\.\d+)?)\s*$/);
-	if (!m) return null;
-	const n = Number(m[2]);
-	const op = m[1] ?? '=';
-	return (v) => v != null && { '<': v < n, '<=': v <= n, '>': v > n, '>=': v >= n, '=': v === n }[op];
+	const tests = filter
+		.trim()
+		.replace(/(<=|>=|<|>|=)\s+/g, '$1')
+		.split(/\s+/)
+		.map((part) => {
+			const m = part.match(/^(<=|>=|<|>|=)?(-?\d+(?:\.\d+)?)$/);
+			if (!m) return null;
+			const n = Number(m[2]);
+			const op = m[1] ?? '=';
+			return (v) => ({ '<': v < n, '<=': v <= n, '>': v > n, '>=': v >= n, '=': v === n })[op];
+		});
+	if (tests.some((t) => !t)) return null;
+	return (v) => v != null && tests.every((t) => t(v));
 }
+
+/**
+ * The columns whose filter a row also passes through one of its parts, as the map draws the parts in their own
+ * status and resolution: a click on the map's legend must not hide a row whose part has that colour.
+ */
+const PART_COLUMNS = new Set(['status', 'resolution']);
 
 function matches(row) {
 	return COLUMNS.every((col) => {
 		const filter = state.filters[col.key].trim();
 		if (!filter) return true;
-		if (col.options) return col.text(row) === filter;
-		if (col.numeric) {
-			const test = numericTest(filter);
-			if (test) return test(col.value(row));
-		}
-		return textOf(col, row).toLowerCase().includes(filter.toLowerCase());
+		const candidates = PART_COLUMNS.has(col.key) ? [row, ...row.parts] : [row];
+		return candidates.some((r) => matchesColumn(col, filter, r));
 	});
+}
+
+/** Whether a row, or a part of one, passes a column's filter. */
+function matchesColumn(col, filter, row) {
+	if (col.options) return col.text(row) === filter;
+	if (col.numeric) {
+		const test = numericTest(filter);
+		if (test) return test(col.value(row));
+	}
+	return textOf(col, row).toLowerCase().includes(filter.toLowerCase());
 }
 
 function compare(a, b) {
@@ -202,11 +228,17 @@ function compare(a, b) {
 const container = document.getElementById('regions');
 container.innerHTML = `
 <div class="toolbar">
-	<span><span class="count"></span>${
+	<div class="legend">
+		<span class="view" role="group" aria-label="Colour the map by">
+			<button type="button" data-view="status">Status</button><button type="button" data-view="resolution">Resolution</button>
+		</span>
+		<button type="button" class="all" title="Show all regions"><span class="count"></span>:</button>
+		<span class="entries"></span>
+	</div>${
 		filesListedOn
-			? `<span class="listed" title="Date of the last listing of the storage box"> &middot; <span class="wide">files </span>as of ${escapeHtml(filesListedOn)}</span>`
+			? `<span class="listed" title="Date of the last listing of the storage box"><span class="wide">files </span>as of ${escapeHtml(filesListedOn)}</span>`
 			: ''
-	}</span>
+	}
 	<button type="button" class="clear" hidden>Clear filters</button>
 	<button type="button" class="more" aria-pressed="false" title="${escapeHtml(
 		'Also show ' +
@@ -240,6 +272,7 @@ container.innerHTML = `
 
 const tbody = container.querySelector('tbody');
 const countEl = container.querySelector('.count');
+const legendEl = container.querySelector('.legend');
 const clearButton = container.querySelector('.clear');
 const moreButton = container.querySelector('.more');
 
@@ -312,6 +345,7 @@ function render() {
 
 	countEl.textContent =
 		rows.length === rowData.length ? `${rowData.length} regions` : `${rows.length} of ${rowData.length} regions`;
+	renderLegend();
 	clearButton.hidden = !Object.values(state.filters).some((f) => f.trim());
 	container.classList.toggle('extra-columns', state.extraColumns);
 	moreButton.setAttribute('aria-pressed', String(state.extraColumns));
@@ -322,6 +356,56 @@ function render() {
 	}
 	markHoveredRow();
 }
+
+// --- Legend ---
+
+/** The column a legend entry filters, and the entries of the current view. */
+function legend() {
+	if (state.view === 'resolution') {
+		return { key: 'resolution', entries: resolutionInfo.map((r) => ({ ...r, value: r.filter })) };
+	}
+	return { key: 'status', entries: statusInfo.map((s) => ({ ...s, value: s.label })) };
+}
+
+/** The legend of the map, in the toolbar: a click on an entry filters the table, on the count shows all. */
+function renderLegend() {
+	const { key, entries } = legend();
+	for (const button of legendEl.querySelectorAll('.view button')) {
+		button.setAttribute('aria-pressed', String(button.dataset.view === state.view));
+	}
+	const filter = state.filters[key].trim();
+	legendEl.querySelector('.entries').innerHTML = entries
+		.map(
+			(e) =>
+				`<button type="button" class="entry" data-value="${escapeHtml(e.value)}" aria-pressed="${filter === e.value}" title="${escapeHtml(e.description)}" style="color:${e.color}"><i class="dot" style="background:${e.color}"></i>${e.count} ${escapeHtml(e.label)}</button>`,
+		)
+		.join('<span class="sep"> &middot; </span>');
+	legendEl.classList.toggle('filtered', Boolean(filter));
+}
+
+/** Sets a column's filter, in the state and in its field, and shows the table. */
+function setFilter(key, value) {
+	state.filters[key] = value;
+	container.querySelector(`tr.filters [data-key="${key}"]`).value = value;
+	render();
+}
+
+function setView(view) {
+	state.view = view;
+	saveSetting(VIEW_KEY, view);
+	if (mapReady) map.setPaintProperty('regions-fill', 'fill-color', fillColor());
+	renderLegend();
+	renderMapInfo();
+}
+
+legendEl.addEventListener('click', (e) => {
+	const viewButton = e.target.closest('.view button');
+	if (viewButton) return setView(viewButton.dataset.view);
+	const { key } = legend();
+	if (e.target.closest('.all')) return setFilter(key, '');
+	const entry = e.target.closest('.entry');
+	if (entry) setFilter(key, state.filters[key].trim() === entry.dataset.value ? '' : entry.dataset.value);
+});
 
 /** Marks the row of the hovered region, or the row it is a part of while that one is closed. */
 function markHoveredRow() {
@@ -555,6 +639,8 @@ function renderMapInfo() {
 	const { name, status, statusColor } = part ?? row;
 	const notes = row.notes.length;
 	const more = [];
+	const resolution = part ? part.resolution : row.resolution;
+	if (state.view === 'resolution') more.push(resolution == null ? 'no resolution known' : `${resolution} cm`);
 	if (part) more.push(`part of ${escapeHtml(row.name)}`);
 	if (notes) more.push(`${notes} note${notes === 1 ? '' : 's'}`);
 	// The spaces keep the items apart when copied, or without the gaps from index.css.
@@ -637,6 +723,26 @@ function zoomTo(id, { always = false } = {}) {
 	});
 }
 
+/**
+ * The fill of the regions in the current view. Opaque, so that overlapping regions don't mix their colours.
+ * Hovering and selecting only lighten the colour: 0 is the colour itself, 1 is white.
+ */
+function fillColor() {
+	return [
+		'interpolate',
+		['linear'],
+		[
+			'+',
+			['case', ['boolean', ['feature-state', 'selected'], false], 0.35, 0],
+			['case', ['boolean', ['feature-state', 'hover'], false], 0.2, 0],
+		],
+		0,
+		['to-color', ['get', state.view === 'resolution' ? 'resolutionColor' : 'statusColor']],
+		1,
+		'#fff',
+	];
+}
+
 map.on('load', () => {
 	// Region layers go below the basemap's labels slot so country names stay readable.
 	const beforeId = map.getStyle().metadata?.beforeId;
@@ -648,21 +754,7 @@ map.on('load', () => {
 			type: 'fill',
 			source: 'regions',
 			paint: {
-				// Opaque, so that overlapping regions don't mix their colours. Hovering and selecting only
-				// lighten the colour of the status: 0 is the colour itself, 1 is white.
-				'fill-color': [
-					'interpolate',
-					['linear'],
-					[
-						'+',
-						['case', ['boolean', ['feature-state', 'selected'], false], 0.35, 0],
-						['case', ['boolean', ['feature-state', 'hover'], false], 0.2, 0],
-					],
-					0,
-					['to-color', ['get', 'statusColor']],
-					1,
-					'#fff',
-				],
+				'fill-color': fillColor(),
 			},
 		},
 		beforeId,

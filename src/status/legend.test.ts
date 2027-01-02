@@ -1,6 +1,13 @@
 import { describe, expect, test } from 'vitest';
 import type { RegionMetadata } from '../lib/index.ts';
-import { STATUS_COLORS, STATUSES, statusLegendMarkdown, statusSwatchSvg } from './legend.ts';
+import {
+	RESOLUTION_CLASSES,
+	resolutionClass,
+	STATUS_COLORS,
+	STATUSES,
+	statusLegendMarkdown,
+	statusSwatchSvg,
+} from './legend.ts';
 
 describe('statusSwatchSvg', () => {
 	test("draws a dot in the status's colour", () => {
@@ -37,5 +44,31 @@ describe('statusLegendMarkdown', () => {
 		expect(count('Planned')).toBe('0');
 		expect(count('Building')).toBe('');
 		expect(count('Built')).toBe('');
+	});
+});
+
+describe('resolutionClass', () => {
+	test('puts each resolution into the first class it fits, upper bounds included', () => {
+		const label = (cm: number) => resolutionClass(cm)?.label;
+		expect([1.9, 10, 10.5, 20, 40, 80, 80.1, 500].map(label)).toEqual([
+			'≤ 10 cm',
+			'≤ 10 cm',
+			'≤ 20 cm',
+			'≤ 20 cm',
+			'≤ 40 cm',
+			'≤ 80 cm',
+			'> 80 cm',
+			'> 80 cm',
+		]);
+	});
+
+	test('has no class without a resolution', () => {
+		expect(resolutionClass(undefined)).toBeUndefined();
+		expect(resolutionClass(null)).toBeUndefined();
+	});
+
+	test("has filters that select exactly the class's resolutions", () => {
+		const bounds = RESOLUTION_CLASSES.map((c) => c.filter);
+		expect(bounds).toEqual(['<=10', '>10 <=20', '>20 <=40', '>40 <=80', '>80']);
 	});
 });

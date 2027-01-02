@@ -6,7 +6,7 @@
 import type { RegionMetadata } from '../lib/index.ts';
 import type { DisplayStatus } from './current.ts';
 
-/** In the order of the summary and of the status filter, in three groups: on the map, being worked on, not on the map. */
+/** In the order of the map's legend and of the status filter, in three groups: on the map, being worked on, not on the map. */
 export const STATUS_GROUPS: DisplayStatus[][] = [
 	['outdated', 'released'],
 	['built', 'building', 'ready'],
@@ -29,7 +29,7 @@ export const STATUS_LABELS: Record<DisplayStatus, string> = {
  * olive between them, and `blocked` a dark red apart. Any two can touch on the map, so all pairs were checked to
  * differ by an OKLab ΔE of at least 8 with normal vision and with each kind of colour blindness (Machado 2009);
  * the closest are building and outdated (8.4, deuteranopia) and building and built (8.6, tritanopia). Planned and
- * blocked are too dark for text on the dark page, so the page shows each colour as a dot next to light text.
+ * blocked are dark for text on the dark page; the legend shows a dot of each colour, too.
  *
  * Any colour that CSS, MapLibre and SVG can parse works, such as `hsl(…)` or hex.
  */
@@ -53,6 +53,38 @@ export const STATUS_DESCRIPTIONS: Record<DisplayStatus, string> = {
 	planned: 'A source is known, but there is no scraper yet.',
 	blocked: 'The licence or a technical problem stops it.',
 };
+
+/**
+ * Classes of the source resolution for the map's resolution view, by the top zoom a source is fine enough for (see
+ * "Top zoom" in docs/adding-a-region.md): brighter is finer. One hue, so that the view can't be mistaken for the
+ * statuses; the steps were checked against the map's land (#252525) to stay apart in lightness and to keep the
+ * darkest at a contrast of 2:1 or more. `filter` is what a click puts into the table's resolution filter.
+ */
+export const RESOLUTION_CLASSES: { max: number; label: string; color: string; description: string; filter: string }[] =
+	[
+		{ max: 10, label: '≤ 10 cm', color: '#cce3fd', description: 'Fine enough for zoom 19.', filter: '<=10' },
+		{ max: 20, label: '≤ 20 cm', color: '#84b9f3', description: 'Fine enough for zoom 18.', filter: '>10 <=20' },
+		{
+			max: 40,
+			label: '≤ 40 cm',
+			color: '#338ced',
+			description: 'Fine enough for zoom 17, the default top zoom.',
+			filter: '>20 <=40',
+		},
+		{ max: 80, label: '≤ 80 cm', color: '#2370cd', description: 'Fine enough for zoom 16.', filter: '>40 <=80' },
+		{ max: Infinity, label: '> 80 cm', color: '#1757ac', description: 'Zoom 15 or lower.', filter: '>80' },
+	];
+
+/** The map's colour of a region without a resolution in the resolution view. */
+export const NO_RESOLUTION_COLOR = '#3a3f47';
+
+/** The class of a resolution in cm, `undefined` without one. */
+export function resolutionClass(
+	resolution: number | null | undefined,
+): (typeof RESOLUTION_CLASSES)[number] | undefined {
+	if (resolution == null) return undefined;
+	return RESOLUTION_CLASSES.find((c) => resolution <= c.max);
+}
 
 /** Where the swatches of `statusSwatchSvg()` are, relative to the repository. */
 export const SWATCH_DIR = 'docs/status';

@@ -2,7 +2,15 @@ import type { Feature, FeatureCollection, MultiPolygon, Polygon } from 'geojson'
 import type { RegionMetadata } from '../lib/index.ts';
 import { combinedStatus, currentStatus, type DisplayStatus } from './current.ts';
 import type { KnownRegion } from './geojson.ts';
-import { STATUS_COLORS, STATUS_DESCRIPTIONS, STATUS_GROUPS, STATUS_LABELS, STATUSES } from './legend.ts';
+import {
+	NO_RESOLUTION_COLOR,
+	RESOLUTION_CLASSES,
+	resolutionClass,
+	STATUS_COLORS,
+	STATUS_DESCRIPTIONS,
+	STATUS_LABELS,
+	STATUSES,
+} from './legend.ts';
 import { aggregateStats, type RegionStatsListing } from './stats.ts';
 
 /** A region file on the storage box: `date` is its upload date, `null` in listings without dates. */
@@ -19,6 +27,8 @@ interface PartData {
 	status: string;
 	statusColor: string;
 	releaseDate: string;
+	/** Source resolution in cm, `null` if unknown. */
+	resolution: number | null;
 	/** The file on the storage box, `null` if it isn't there or there is no listing. */
 	file: FileData | null;
 	/** `[west, south, east, north]` of the part's outline, for zooming the map to it; `null` without one. */
@@ -60,6 +70,8 @@ interface MapFeatureProperties {
 	name: string;
 	status: string;
 	statusColor: string;
+	/** Colour of the source resolution, for the map's resolution view. */
+	resolutionColor: string;
 }
 
 export interface StatusPageOptions {
@@ -82,6 +94,7 @@ export function generateStatusPage(
 	const files = options.listing?.regions;
 	const stats = files ? aggregateStats(files, regions) : new Map();
 	const counts = Object.fromEntries(STATUSES.map((s) => [s, 0])) as Record<DisplayStatus, number>;
+	const resolutionCounts = RESOLUTION_CLASSES.map(() => 0);
 	const rows: RowData[] = [];
 	const features: Feature<Polygon | MultiPolygon, MapFeatureProperties>[] = [];
 
@@ -110,6 +123,7 @@ export function generateStatusPage(
 					status: STATUS_LABELS[statusKey],
 					statusColor: STATUS_COLORS[statusKey],
 					releaseDate,
+					resolution: partMeta.resolution ?? null,
 					file,
 					bbox: known?.geometry ? geometryBbox(known.geometry) : null,
 					statusKey,
@@ -129,6 +143,11 @@ export function generateStatusPage(
 		const statusKey = parts.length ? combinedStatus(parts.map((p) => p.statusKey)) : own.statusKey;
 		// A row that stands for several regions counts as those, like on the map.
 		for (const { statusKey: key } of parts.length ? parts : [own]) counts[key]++;
+		const rowClass = resolutionClass(meta.resolution);
+		for (const resolution of parts.length ? parts.map((p) => p.resolution) : [meta.resolution ?? null]) {
+			const partClass = resolutionClass(resolution);
+			if (partClass) resolutionCounts[RESOLUTION_CLASSES.indexOf(partClass)]++;
+		}
 		const status = STATUS_LABELS[statusKey];
 		const statusColor = STATUS_COLORS[statusKey];
 		const stat = stats.get(id);
@@ -157,13 +176,27 @@ export function generateStatusPage(
 		if (drawParts) {
 			// Each part in its own status, so the progress of a release run shows on the map.
 			parts.forEach((p, i) => {
-				const properties = { id, part: p.id, name: p.name, status: p.status, statusColor: p.statusColor };
+				const resolutionColor = resolutionClass(p.resolution)?.color ?? NO_RESOLUTION_COLOR;
+				const properties = {
+					id,
+					part: p.id,
+					name: p.name,
+					status: p.status,
+					statusColor: p.statusColor,
+					resolutionColor,
+				};
 				features.push({ type: 'Feature', properties, geometry: partOutlines[i]! });
 			});
 		} else if (region?.geometry) {
 			features.push({
 				type: 'Feature',
-				properties: { id, name, status, statusColor },
+				properties: {
+					id,
+					name,
+					status,
+					statusColor,
+					resolutionColor: rowClass?.color ?? NO_RESOLUTION_COLOR,
+				},
 				geometry: region.geometry,
 			});
 		}
@@ -186,17 +219,20 @@ export function generateStatusPage(
 		features,
 	};
 
-	// Narrow screens show each group on a line. Statuses without regions are shown with a 0.
-	const summary = STATUS_GROUPS.map((group) =>
-		group
-			.map(
-				(s) =>
-					`<b title="${STATUS_DESCRIPTIONS[s]}" style="color:${STATUS_COLORS[s]}"><i class="dot" style="background:${STATUS_COLORS[s]}"></i>${counts[s]} ${STATUS_LABELS[s]}</b>`,
-			)
-			.join(' &middot; '),
-	)
-		.map((group) => `<span>${group}</span>`)
-		.join(' ');
+	// The map legend and the status filter, in this order.
+	const statusInfo = STATUSES.map((s) => ({
+		label: STATUS_LABELS[s],
+		color: STATUS_COLORS[s],
+		description: STATUS_DESCRIPTIONS[s],
+		count: counts[s],
+	}));
+	const resolutionInfo = RESOLUTION_CLASSES.map(({ label, color, description, filter }, i) => ({
+		label,
+		color,
+		description,
+		filter,
+		count: resolutionCounts[i],
+	}));
 
 	return `<!DOCTYPE html>
 <html lang="en">
@@ -212,7 +248,6 @@ export function generateStatusPage(
 <body>
 <header>
 <h1>VersaTiles Orthophotos</h1>
-<p class="summary">${summary}</p>
 </header>
 <div id="map-info"></div>
 <div id="map"></div>
@@ -222,7 +257,8 @@ export function generateStatusPage(
 const rowData = ${scriptJson(rows)};
 const regionFeatures = ${scriptJson(featureCollection)};
 const filesListedOn = ${scriptJson(options.listing?.generated ?? null)};
-const statusInfo = ${scriptJson(STATUSES.map((s) => ({ label: STATUS_LABELS[s], description: STATUS_DESCRIPTIONS[s] })))};
+const statusInfo = ${scriptJson(statusInfo)};
+const resolutionInfo = ${scriptJson(resolutionInfo)};
 </script>
 <script src="index.js"></script>
 </body>

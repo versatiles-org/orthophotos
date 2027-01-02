@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { generateStatusPage, geometryBbox } from './html.ts';
 import type { RegionMetadata } from '../lib/framework.ts';
 import type { KnownRegion } from './geojson.ts';
+import { NO_RESOLUTION_COLOR } from './legend.ts';
 import type { RegionStats, RegionStatsListing } from './stats.ts';
 
 /** A region's metadata; released and outdated regions get a `releaseDate`, as the type requires. */
@@ -56,13 +57,18 @@ function listing(regions: Map<string, RegionStats>, building: string[] = []): Re
 	return { generated: '2026-11-18', regions, building: new Set(building) };
 }
 
-/** The text of the summary, with ` | ` between its groups. */
-function extractSummary(html: string): string {
-	const summary = /<p class="summary">(.*?)<\/p>/.exec(html)?.[1] ?? '';
-	return summary
-		.replaceAll('</span> <span>', ' | ')
-		.replace(/<[^>]*>/g, '')
-		.replaceAll('&middot;', '·');
+/** The entries of a legend of the map, from the page's script. */
+function extractLegendInfo(html: string, name: 'statusInfo' | 'resolutionInfo'): Record<string, unknown>[] {
+	const match = html.match(new RegExp(`const ${name} = (\\[.*?\\]);\\n`, 's'));
+	if (!match) throw new Error(`Could not find ${name} in HTML`);
+	return JSON.parse(match[1]);
+}
+
+/** A legend of the map as text: "<count> <label>" per entry. */
+function extractLegend(html: string, name: 'statusInfo' | 'resolutionInfo' = 'statusInfo'): string {
+	return extractLegendInfo(html, name)
+		.map((e) => `${e.count} ${e.label}`)
+		.join(' · ');
 }
 
 describe('generateStatusPage', () => {
@@ -78,40 +84,61 @@ describe('generateStatusPage', () => {
 		expect(html).toContain('<script src="index.js"></script>');
 		expect(html).toContain('<link rel="stylesheet" href="index.css"');
 		expect(extractRowData(html)).toEqual([]);
-		expect(extractSummary(html)).toBe(
-			'0 Outdated · 0 Released | 0 Built · 0 Building · 0 Ready | 0 Planned · 0 Blocked',
+		// The legend of the map is in the table's toolbar, written by index.js.
+		expect(html).toMatch(/<header>\s*<h1>VersaTiles Orthophotos<\/h1>\s*<\/header>/);
+		expect(extractLegend(html)).toBe(
+			'0 Outdated · 0 Released · 0 Built · 0 Building · 0 Ready · 0 Planned · 0 Blocked',
 		);
 	});
 
-	test('groups the summary into regions built at least once and the others, and shows every status', () => {
+	test('gives the legend every status, with its count', () => {
 		const metadata = new Map<string, RegionMetadata>([
 			['de', makeMetadata({ status: 'released' })],
 			['at', makeMetadata({ status: 'planned' })],
 		]);
 		const html = generateStatusPage(metadata, new Map());
-		expect(extractSummary(html)).toBe(
-			'0 Outdated · 1 Released | 0 Built · 0 Building · 0 Ready | 1 Planned · 0 Blocked',
+		expect(extractLegend(html)).toBe(
+			'0 Outdated · 1 Released · 0 Built · 0 Building · 0 Ready · 1 Planned · 0 Blocked',
 		);
 	});
 
-	test('summary counts statuses correctly', () => {
+	test('gives each entry of the status legend its colour and meaning', () => {
 		const metadata = new Map<string, RegionMetadata>([
 			['de', makeMetadata({ status: 'released' })],
 			['at', makeMetadata({ status: 'released' })],
 			['ch', makeMetadata({ status: 'planned' })],
 		]);
-		const html = generateStatusPage(metadata, new Map());
-		expect(html).toContain('2 Released');
-		expect(html).toContain('1 Planned');
-		expect(html).toContain('0 Ready');
-		// A dot of each colour next to light text, and the meaning as a tooltip.
-		expect(html).toContain(
-			'<b title="A source is known, but there is no scraper yet." style="color:#333399"><i class="dot" style="background:#333399"></i>',
+		const info = extractLegendInfo(generateStatusPage(metadata, new Map()), 'statusInfo');
+		expect(info[0]).toEqual({
+			label: 'Outdated',
+			color: '#778800',
+			description: 'On the map, but newer imagery or a needed fix of the scraper is known.',
+			count: 0,
+		});
+		expect(info).toContainEqual({
+			label: 'Planned',
+			color: '#333399',
+			description: 'A source is known, but there is no scraper yet.',
+			count: 1,
+		});
+		expect(info).toContainEqual(expect.objectContaining({ label: 'Released', count: 2 }));
+	});
+
+	test('counts the regions per class of resolution, and colours them on the map', () => {
+		const known = new Map(['de', 'at', 'ch', 'li'].map((id) => [id, makeKnownRegion(id, id)]));
+		const metadata = new Map<string, RegionMetadata>([
+			['de', makeMetadata({ status: 'released', resolution: 20 })],
+			['at', makeMetadata({ status: 'released', resolution: 10.5 })],
+			['ch', makeMetadata({ status: 'ready', resolution: 10 })],
+			['li', makeMetadata({ status: 'planned' })],
+		]);
+		const html = generateStatusPage(metadata, known);
+		expect(extractLegend(html, 'resolutionInfo')).toBe('1 ≤ 10 cm · 2 ≤ 20 cm · 0 ≤ 40 cm · 0 ≤ 80 cm · 0 > 80 cm');
+		expect(extractLegendInfo(html, 'resolutionInfo')[1]).toMatchObject({ filter: '>10 <=20', color: '#84b9f3' });
+		const colors = Object.fromEntries(
+			extractFeatures(html).map((f) => [f.properties.id, f.properties.resolutionColor]),
 		);
-		expect(html).toContain(
-			'const statusInfo = [{"label":"Outdated","description":"On the map, but newer imagery or a needed fix of the scraper is known."},{"label":"Released","description":"On the map and current."},',
-		);
-		expect(html).toContain('0 Blocked');
+		expect(colors).toEqual({ de: '#84b9f3', at: '#84b9f3', ch: '#cce3fd', li: NO_RESOLUTION_COLOR });
 	});
 
 	test('row data contains region ID and status', () => {
@@ -229,8 +256,8 @@ describe('generateStatusPage', () => {
 		expect(rows[0]).toMatchObject({ status: 'Built', file: { date: '2026-11-20', size: 1000 } });
 		expect(rows[1]).toMatchObject({ status: 'Released', releaseDate: '2026-03-21', file: null });
 		expect(rows[2]).toMatchObject({ status: 'Released', releaseDate: '2026-11-22' });
-		expect(html).toContain('2 Released');
-		expect(html).toContain('1 Built');
+		expect(extractLegend(html)).toContain('2 Released');
+		expect(extractLegend(html)).toContain('1 Built');
 		expect(html).toContain('const filesListedOn = "2026-11-18";');
 	});
 
@@ -299,11 +326,29 @@ describe('generateStatusPage', () => {
 			]);
 		});
 
-		test('counts as its parts in the summary, not as one region', () => {
+		test('counts as its parts in the legend, not as one region', () => {
 			const html = generateStatusPage(rowMetadata, new Map(), { regions, listing: files });
-			expect(extractSummary(html)).toBe(
-				'0 Outdated · 1 Released | 1 Built · 0 Building · 0 Ready | 0 Planned · 0 Blocked',
+			expect(extractLegend(html)).toBe(
+				'0 Outdated · 1 Released · 1 Built · 0 Building · 0 Ready · 0 Planned · 0 Blocked',
 			);
+		});
+
+		test('counts and colours its parts by their own resolution', () => {
+			const parts = new Map<string, RegionMetadata>([
+				['fr/a', makeMetadata({ status: 'released', resolution: 10, aggregateUnder: 'fr' })],
+				['fr/b', makeMetadata({ status: 'released', resolution: 60, aggregateUnder: 'fr' })],
+			]);
+			const known = new Map([
+				['fr/a', makeKnownRegion('fr/a', 'France - A')],
+				['fr/b', makeKnownRegion('fr/b', 'France - B')],
+			]);
+			const html = generateStatusPage(rowMetadata, known, { regions: parts });
+			expect(extractLegend(html, 'resolutionInfo')).toBe('1 ≤ 10 cm · 0 ≤ 20 cm · 0 ≤ 40 cm · 1 ≤ 80 cm · 0 > 80 cm');
+			expect(extractFeatures(html).map((f) => f.properties.resolutionColor)).toEqual(['#cce3fd', '#2370cd']);
+			expect(extractRowData(html)[0].parts).toEqual([
+				expect.objectContaining({ id: 'fr/a', resolution: 10 }),
+				expect.objectContaining({ id: 'fr/b', resolution: 60 }),
+			]);
 		});
 
 		test('draws each part on the map when all parts have an outline', () => {

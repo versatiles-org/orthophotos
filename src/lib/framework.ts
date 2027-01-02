@@ -115,4 +115,9 @@ export interface RegionPipeline {
 	 * source. Without it, the queue uses the factors that were measured in Europe, see `estimateSpace`.
 	 */
 	spacePerResult?: number;
+	/**
+	 * Name of a server that asks to go easy on it. The queue builds only one region of the same source at a time, on
+	 * all workers together, see `chooseRegion`.
+	 */
+	source?: string;
 }

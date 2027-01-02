@@ -61,6 +61,8 @@ export interface ChooseOptions {
 	memoryBusy?: boolean;
 	/** Whether the region sizes itself to the memory of the machine. */
 	needsMemory?: (region: string) => boolean;
+	/** The server a region asks to go easy on, see `RegionPipeline.source`. */
+	sourceOf?: (region: string) => string | undefined;
 	/** Whether the worker has tiles of the region from a stopped build. */
 	hasTiles: (region: string) => boolean;
 	getSpace: (region: string) => number | undefined;
@@ -84,6 +86,7 @@ export function chooseRegion(
 		buildingHere,
 		memoryBusy,
 		needsMemory,
+		sourceOf,
 		now = Date.now(),
 	}: ChooseOptions,
 ): { region?: string; leftOut: string[] } {
@@ -106,6 +109,9 @@ export function chooseRegion(
 		if (on !== undefined && on !== worker) return `only for ${on}`;
 		if (taken.has(region))
 			return taken.get(region) === worker ? undefined : `taken by ${taken.get(region) ?? 'a worker'}`;
+		// Also for one chosen for this worker: on one worker, two would still load the server twice as much.
+		const sharing = getSourceUser(region);
+		if (sharing !== undefined) return `${sharing} uses the same server`;
 		// Each would take as much of it as it can.
 		if (memoryBusy && needsMemory?.(region)) return 'another build here needs much memory';
 		// Its tiles take up part of the space already, and it did fit when it was started.
@@ -114,6 +120,17 @@ export function chooseRegion(
 		if (on !== undefined) return undefined;
 		if (space === undefined) return 'the space it needs is not known, so choose a worker with --on';
 		if (space + RESERVE > free) return `needs about ${formatBytes(space)}, but only ${formatBytes(free)} are free`;
+		return undefined;
+	}
+
+	/** A region of the same source that a worker builds, as `<region> on <worker>`. */
+	function getSourceUser(region: string): string | undefined {
+		const source = sourceOf?.(region);
+		if (source === undefined) return undefined;
+		for (const [other, by] of taken) {
+			if (other === region || finished.has(other) || failed.has(other)) continue;
+			if (sourceOf?.(other) === source) return `${other} on ${by ?? 'a worker'}`;
+		}
 		return undefined;
 	}
 }

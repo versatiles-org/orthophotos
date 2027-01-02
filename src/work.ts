@@ -143,6 +143,7 @@ async function main(): Promise<number> {
 			buildingHere: regions,
 			memoryBusy: extra || [...regions].some(needsMemory),
 			needsMemory,
+			sourceOf: (id) => getRegionPipeline(id)?.source,
 			finished: new Set(finished),
 			free: getFree() - (reserved ?? 0),
 			hasTiles: (id) => existsSync(join(dirData, id, 'items.ndjson')),

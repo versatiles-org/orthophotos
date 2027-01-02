@@ -256,6 +256,25 @@ describe('chooseRegion', () => {
 		expect(choose({ list: 'fr/corse, x' }, { ...options, memoryBusy: false }).region).toBe('fr/corse');
 	});
 
+	it('builds one region of a source at a time, on all workers together', () => {
+		const sourceOf = (id: string) => (id.startsWith('jp/') ? 'gsi' : undefined);
+		const taken = new Map([['jp/kanto', 'b']]);
+		expect(choose({ list: 'jp/kinki @a, jp/tohoku, x', taken }, { sourceOf })).toEqual({
+			region: 'x',
+			leftOut: ['jp/kinki: jp/kanto on b uses the same server', 'jp/tohoku: jp/kanto on b uses the same server'],
+		});
+		// Not a finished or failed one, and its own region goes on.
+		expect(choose({ list: 'jp/tohoku', taken }, { sourceOf, finished: new Set(['jp/kanto']) }).region).toBe(
+			'jp/tohoku',
+		);
+		expect(choose({ list: 'jp/tohoku', taken, failed: new Map([['jp/kanto', 'b']]) }, { sourceOf }).region).toBe(
+			'jp/tohoku',
+		);
+		expect(choose({ list: 'jp/kanto, jp/tohoku', taken: new Map([['jp/kanto', 'a']]) }, { sourceOf }).region).toBe(
+			'jp/kanto',
+		);
+	});
+
 	it('leaves out its own region while a ./run.sh here builds it', () => {
 		const values = { list: 'x1, x2', taken: new Map([['x1', 'a']]) };
 		expect(choose(values, { buildingHere: new Set(['x1']) })).toEqual({

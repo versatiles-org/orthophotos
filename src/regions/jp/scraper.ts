@@ -41,7 +41,7 @@ export const GSI_LAYER = 'https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto';
  * Blocks loaded at the same time, and requests at the same time for each. GSI allows copies, but asks to go easy on
  * the bandwidth of the server, and blocks clients that disturb it:
  * https://github.com/gsi-cyberjapan/mokuroku-spec, https://maps.gsi.go.jp/help/termsofuse.html
- * So don't raise it, and don't build these regions on several servers at once.
+ * So don't raise it. `source` keeps the queue from building two of these regions at once.
  */
 const PARALLEL_BLOCKS = 2;
 const PARALLEL_REQUESTS = 12;
@@ -208,6 +208,7 @@ export function defineJpRegion({ name, minFiles, releaseDate }: JpRegion, names:
 		// Four blocks took 8.7 MB each on average, or 0.55 MB per km² (December 2026). The blocks reach out to sea, so
 		// it's more per km² of land.
 		resultBytesPerKm2: 0.7e6,
+		source: 'cyberjapandata.gsi.go.jp',
 		minFiles,
 	});
 }

@@ -39,6 +39,14 @@ test('loadKnownRegions - has the regions of Australia and Tonga', () => {
 	expect(areas.get('to/tongatapu')).toBeLessThan(300);
 });
 
+test('loadKnownRegions - has Espírito Santo and the Caribbean Netherlands', () => {
+	const areas = new Map(loadKnownRegions(DATA_DIR).map((r) => [r.properties.id, getAreaKm2(r.geometry)]));
+	// Espírito Santo has 46,074 km², Bonaire, Saba and St. Eustatius together 322 km².
+	expect(areas.get('br/espirito_santo')! / 46074).toBeCloseTo(1, 1);
+	expect(areas.get('bq')).toBeGreaterThan(270);
+	expect(areas.get('bq')).toBeLessThan(360);
+});
+
 test('loadKnownRegions - has the covered area of every Canadian region', () => {
 	const areas = new Map(loadKnownRegions(DATA_DIR).map((r) => [r.properties.id, getAreaKm2(r.geometry)]));
 	expect(caRegions.map(({ id }) => id).filter((id) => !areas.has(id))).toEqual([]);

@@ -82,6 +82,10 @@ export function loadKnownRegions(folder: string): KnownRegion[] {
 	// https://data.melbourne.vic.gov.au (City of Melbourne, CC BY). Rounded and gzipped like the US states.
 	regions.push(...loadRegionFile(resolve(folder, 'oceania-regions.geojson.gz')));
 
+	// Source: the same file. "br/espirito_santo", and "bq" from its regions Bonaire, Saba and St. Eustatius of `iso_a2`
+	// "NL", since the file of the countries has no Caribbean Netherlands. Rounded and gzipped like the US states.
+	regions.push(...loadRegionFile(resolve(folder, 'americas-regions.geojson.gz')));
+
 	return regions;
 }
 

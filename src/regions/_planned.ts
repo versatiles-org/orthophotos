@@ -23,6 +23,17 @@ export default [
 		},
 	},
 	{
+		id: 'ai',
+		metadata: {
+			status: 'blocked',
+			blockedBy: 'licence',
+			notes: [
+				'The PLACE Foundation gives its aerial imagery only to its members, and its licence "does not include the right to distribute or publish the Data": https://thisisplace.org/research-license/. The survey of 2026 is theirs, and its tile service names no other licence: https://tiles.arcgis.com/tiles/tI8e2gsiAzh9IHK4/arcgis/rest/services/ANG_2026_Initial_Rapid_Ortho/MapServer (January 2027).',
+			],
+			checked: '2027-01-02',
+		},
+	},
+	{
 		id: 'ar',
 		metadata: {
 			status: 'planned',
@@ -170,6 +181,17 @@ export default [
 		},
 	},
 	{
+		id: 'aw',
+		metadata: {
+			status: 'blocked',
+			blockedBy: 'licence',
+			notes: [
+				'The PLACE Foundation gives its aerial imagery only to its members, and its licence "does not include the right to distribute or publish the Data": https://thisisplace.org/research-license/. The only source found is their flight of February 2026 over a small part of the island: https://tiles.arcgis.com/tiles/tI8e2gsiAzh9IHK4/arcgis/rest/services/ARB_TrueOrtho_24FEB_flights/MapServer (January 2027).',
+			],
+			checked: '2027-01-02',
+		},
+	},
+	{
 		id: 'ba',
 		metadata: {
 			status: 'blocked',
@@ -183,6 +205,29 @@ export default [
 		},
 	},
 	{
+		id: 'bd/coxs_bazar',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Drone surveys of the refugee camps around Kutupalong, 10 to 24 cm, December 2017 to July 2018, on OpenAerialMap, without login. Fetch it with `fetchOamImages()`, like `tz/zanzibar`. One of the newest is image 5b76eed06175257f4c5dac6a (10 cm, July 2018); others repeat parts of the area (January 2027).',
+				'For the rest of the country no open source was found. The national orthophotos are said to need an application and a security clearance; the terms could not be read (January 2027).',
+			],
+			license: {
+				name: 'CC BY 4.0',
+				url: 'https://creativecommons.org/licenses/by/4.0/',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'International Organization for Migration (IOM)',
+				url: 'https://openaerialmap.org/',
+			},
+			date: '2017-2018',
+			resolution: 10,
+			checked: '2027-01-02',
+			maxZoom: 19,
+		},
+	},
+	{
 		id: 'bh',
 		metadata: {
 			status: 'blocked',
@@ -191,6 +236,133 @@ export default [
 				'The Survey and Land Registration Bureau sells its orthophotos per half square kilometre, under a signed licence agreement: https://www.slrb.gov.bh/en/high-resolution-aerial-photos-orthophoto (January 2027).',
 			],
 			checked: '2027-01-02',
+		},
+	},
+	{
+		id: 'bl',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'BD ORTHO of IGN at 20 cm: edition 2021, as 7z with JPEG 2000. It is in the feed that the scraper of `fr` reads, https://data.geopf.fr/telechargement/resource/BDORTHO?zone=D977, so this can become another region of that scraper (January 2027).',
+				'The archive was not opened yet.',
+			],
+			license: {
+				name: 'Licence Ouverte 2.0',
+				url: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'IGN',
+				url: 'https://geoservices.ign.fr/bdortho',
+			},
+			date: '2021',
+			resolution: 20,
+			checked: '2027-01-02',
+			maxZoom: 18,
+		},
+	},
+	{
+		id: 'bm',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'To settle before implementing: the licence. The service names UKHO and the Government of Bermuda, but no licence, and its description says that UKHO owns the source data. Ask both (January 2027).',
+				'Orthophoto of the whole territory with its reef, 10 cm, December 2019, as a tile cache in Web Mercator with export: https://tiles.arcgis.com/tiles/YFNj7IqppWGZsn5o/arcgis/rest/services/Imagery_2019_Bermuda/MapServer (January 2027).',
+			],
+			creator: {
+				name: 'UKHO, Government of Bermuda',
+				url: 'https://www.gov.bm/',
+			},
+			date: '2019',
+			resolution: 10,
+			checked: '2027-01-02',
+			maxZoom: 19,
+		},
+	},
+	{
+		id: 'bq',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Bonaire, Saba and St. Eustatius at 5 cm, as GeoTIFFs without login. The lists of the files are https://basisdata.nl/hwh-ortho/Caribisch_NL/AUX/Bonaire_OFM_TIF.txt, Saba_OFM_TIF.txt and StEustatius_OFM_TIF.txt: 796, 54 and 80 files besides the infrared ones (CIR), which have to be left out (January 2027).',
+				'Saba and St. Eustatius were flown around the turn of 2023 to 2024, Bonaire in autumn 2024, though its file names say 2023.',
+				'The files use the new coordinate systems EPSG:10759, 10641 and 10745: check that PROJ on the build servers knows them, or pass `crs`.',
+			],
+			license: {
+				name: 'CC BY 4.0',
+				url: 'https://creativecommons.org/licenses/by/4.0/',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'Beeldmateriaal Nederland',
+				url: 'https://www.beeldmateriaal.nl/dataroom-caribisch-nederland',
+			},
+			date: '2023-2024',
+			resolution: 5,
+			checked: '2027-01-02',
+			maxZoom: 20,
+		},
+	},
+	{
+		id: 'br/curitiba',
+		metadata: {
+			status: 'planned',
+			notes: [
+				"To settle before implementing: the licence. The metadata names none, and the city's permission for OpenStreetMap covers only that use: https://wiki.openstreetmap.org/wiki/File:Autorizacao_IPPUC.pdf (January 2027).",
+				'Orthophoto of 2019, only as a tile cache in Web Mercator without export: https://geocuritiba.ippuc.org.br/server/rest/services/Hosted/Ortofotos2019/MapServer. No image was viewed yet (January 2027).',
+			],
+			creator: {
+				name: 'IPPUC',
+				url: 'https://ippuc.org.br/',
+			},
+			date: '2019',
+			checked: '2027-01-02',
+		},
+	},
+	{
+		id: 'br/espirito_santo',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Orthophoto of the whole state at 25 cm, flown from 2012 to 2015.',
+				'WMS fallback, no download was found: https://ide.geobases.es.gov.br/geoserver/ows, layer geonode:iema_ortofotomosaico_es_025m_2012-2015 (EPSG:31984). A sharp sample of 800 × 800 pixels took 1.7 s (January 2027).',
+				'The newer mosaic of 2019–2020 on the same server is from a satellite.',
+			],
+			license: {
+				name: 'Public domain',
+				url: 'https://ide.geobases.es.gov.br/api/v2/datasets?search=iema_ortofotomosaico&search_fields=title',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'IEMA, GEOBASES',
+				url: 'https://ide.geobases.es.gov.br/',
+			},
+			date: '2012-2015',
+			resolution: 25,
+			checked: '2027-01-02',
+			maxZoom: 18,
+		},
+	},
+	{
+		id: 'br/joao_pessoa',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Orthophoto of the whole city of João Pessoa, 20 cm, 2021, uploaded for the city (PMJP): image 65e240c8e6f8d4000128230c (2.4 GB) on OpenAerialMap, without login. Fetch it with `fetchOamImages()`, like `tz/zanzibar`. The area without imagery is black (January 2027).',
+			],
+			license: {
+				name: 'CC BY 4.0',
+				url: 'https://creativecommons.org/licenses/by/4.0/',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'Prefeitura Municipal de João Pessoa',
+				url: 'https://openaerialmap.org/',
+			},
+			date: '2021',
+			resolution: 20,
+			checked: '2027-01-02',
+			maxZoom: 18,
 		},
 	},
 	{
@@ -217,6 +389,175 @@ export default [
 			checked: '2027-01-02',
 			// 15 cm source pixels: zoom 18 is 0.27 m on the ground at 23° S, zoom 19 0.14 m.
 			maxZoom: 19,
+		},
+	},
+	{
+		id: 'br/salvador',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'To settle before implementing: the licence. The service names none. Ask the city (January 2027).',
+				'Orthophoto of Salvador of 2024 at 7.5 cm, as ArcGIS image service without login: https://geo.salvador.ba.gov.br/imageserver/rest/services/Ortofotos/2024/ImageServer. A sample took 14 s. The mosaic of 2025 needs a token (January 2027).',
+			],
+			creator: {
+				name: 'Prefeitura Municipal do Salvador',
+				url: 'https://geo.salvador.ba.gov.br/',
+			},
+			date: '2024',
+			resolution: 7.5,
+			checked: '2027-01-02',
+		},
+	},
+	{
+		id: 'br/sao_paulo',
+		metadata: {
+			status: 'planned',
+			notes: [
+				"To settle before implementing: the licence. CC BY-SA 4.0 is said to cover the city's map data, but the page blocks automated requests: https://prefeitura.sp.gov.br/web/licenciamento/w/licen%C3%A7a-para-uso-de-dados-do-geosampa (January 2027).",
+				'Orthophoto of the city of São Paulo, flown from June to August 2020. WMS: http://raster.geosampa.prefeitura.sp.gov.br/geoserver/geoportal/wms, layer ORTO_RGB_2020 (EPSG:31983). The portal GeoSampa is said to offer the sheets as a download, which would be better (January 2027).',
+			],
+			creator: {
+				name: 'Prefeitura de São Paulo, GeoSampa',
+				url: 'https://geosampa.prefeitura.sp.gov.br/',
+			},
+			date: '2020',
+			resolution: 10,
+			checked: '2027-01-02',
+		},
+	},
+	{
+		id: 'bs',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Only Grand Bahama and Abaco, in parts: emergency imagery after hurricane Dorian, September 2019, 15 to 30 cm, so it shows the damage.',
+				'GeoTIFFs without login in https://noaa-eri-pds.s3.amazonaws.com/2019_Hurricane_Dorian/, the flights 20190917a_RGB to 20190920a_RGB. The flights before are of the coast of the USA (January 2027).',
+			],
+			license: {
+				name: 'NOAA Open Data',
+				url: 'https://registry.opendata.aws/noaa-eri/',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'NOAA National Geodetic Survey',
+				url: 'https://registry.opendata.aws/noaa-eri/',
+			},
+			date: '2019',
+			resolution: 15,
+			checked: '2027-01-02',
+		},
+	},
+	{
+		id: 'ci',
+		metadata: {
+			status: 'blocked',
+			blockedBy: 'licence',
+			notes: [
+				'The PLACE Foundation gives its aerial imagery only to its members, and its licence "does not include the right to distribute or publish the Data": https://thisisplace.org/research-license/. The orthophotos of Abidjan (5 cm, 2021, with the national agency BNETD) are theirs. BNETD could be asked for a licence (January 2027).',
+			],
+			checked: '2027-01-02',
+		},
+	},
+	{
+		id: 'cm/ngaoundere',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Two drone images of Ngaoundéré of February 2019 at 5 cm, about 15 km² by their bounding boxes, from Open Cities Africa: on OpenAerialMap, without login. Fetch it with `fetchOamImages()`, like `tz/zanzibar` (titles OpenCitiesNgaoundere_…) (January 2027).',
+				'The WMS of the national geoportal, https://geoportail.cm, has an open licence, but only topographic maps and terrain models so far (January 2027).',
+			],
+			license: {
+				name: 'CC BY 4.0',
+				url: 'https://creativecommons.org/licenses/by/4.0/',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'Open Cities Africa (GFDRR)',
+				url: 'https://openaerialmap.org/',
+			},
+			date: '2019',
+			resolution: 5,
+			checked: '2027-01-02',
+			maxZoom: 20,
+		},
+	},
+	{
+		id: 'co',
+		metadata: {
+			status: 'planned',
+			notes: [
+				"To settle before implementing: the licence. The image services name none, IGAC's other data is CC BY 4.0 or CC BY-SA 4.0, and IGAC declined a permission for OpenStreetMap: https://wiki.openstreetmap.org/wiki/ES:Colombia/Permisos (January 2027).",
+				'The mapping agency IGAC has orthophotos of hundreds of municipalities as ArcGIS image services, such as Tuluá (2024, 10 cm): https://mapas2.igac.gov.co/image/rest/services/orto/orto76834tulua/ImageServer. The servers did not answer, so no image was viewed (January 2027).',
+				'Bogotá has an orthophoto of 2017, said to be CC BY 4.0, whose server did not answer either, and Medellín one of 2024, whose server blocks automated requests (January 2027).',
+			],
+			creator: {
+				name: 'Instituto Geográfico Agustín Codazzi (IGAC)',
+				url: 'https://www.colombiaenmapas.gov.co/',
+			},
+			checked: '2027-01-02',
+		},
+	},
+	{
+		id: 'cr',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'National orthophoto at 50 cm, produced from 2015 to 2018, and a mosaic of the towns whose resolution is unknown.',
+				'Only as WMTS, no download was found: https://geos1.snitcr.go.cr/Ortofoto2017/wmts and https://geos1.snitcr.go.cr/Ortofoto1k/wmts. The servers did not answer; try again before implementing (January 2027).',
+				'The terms allow free use if the origin and the owner of the data are named: https://www.arcgis.com/home/item.html?id=d6ae4824681a43509ae69b0fb94cad9b (January 2027).',
+			],
+			license: {
+				name: 'Free use with attribution',
+				url: 'https://www.arcgis.com/home/item.html?id=d6ae4824681a43509ae69b0fb94cad9b',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'Instituto Geográfico Nacional, Registro Nacional de Costa Rica',
+				url: 'https://www.snitcr.go.cr/',
+			},
+			date: '2014-2018',
+			resolution: 50,
+			checked: '2027-01-02',
+		},
+	},
+	{
+		id: 'cv',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Fogo: orthophoto of the lava fields of Chã das Caldeiras, 24 km², December 2016, as ZIP at 10 cm (5.3 GB) and 25 cm (0.9 GB), CC BY 4.0: https://zenodo.org/records/4718520 (January 2027).',
+				'All islands: two services of the national agency INGT, Orto_50cm (from infrared film, so probably in false colours) and Ortos2010_v2, in http://arcgis.gov.cv/adaptor/rest/services/SDI_CV. They name no licence and did not answer. Ask INGT (January 2027).',
+			],
+			license: {
+				name: 'CC BY 4.0',
+				url: 'https://creativecommons.org/licenses/by/4.0/',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'Vieira et al.',
+				url: 'https://zenodo.org/records/4718520',
+			},
+			date: '2016',
+			resolution: 10,
+			checked: '2027-01-02',
+		},
+	},
+	{
+		id: 'ec',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'To settle before implementing: the licence. The dataset of the ministry of agriculture is listed as CC BY-SA in a copy of the national catalogue, whose original blocks automated requests. The services of the military institute IGM name no licence (January 2027).',
+				'Ministry of agriculture (SIGTIERRAS): about 88 % of the country, flown from 2010 to 2012, 30 cm in the mountains, 40 cm at the coast and 50 cm in the Amazon, as JPEG 2000: http://geoportal.agricultura.gob.ec/index.php/descarga-ortofotos. It may need a login (January 2027).',
+				'IGM: single surveys of 2019 to 2025 at 20 to 50 cm, with most of the Galápagos in 2021. One WMS per year, https://www.geoportaligm.gob.ec/orto/toma2021/wms, one layer per survey. Ask for version 1.3.0, as 1.1.1 fails. Samples of Santa Cruz came back blank or as an error (January 2027).',
+			],
+			creator: {
+				name: 'Ministerio de Agricultura y Ganadería, Instituto Geográfico Militar',
+				url: 'https://www.geoportaligm.gob.ec/',
+			},
+			date: '2010-2025',
+			resolution: 20,
+			checked: '2027-01-02',
 		},
 	},
 	{
@@ -250,6 +591,27 @@ export default [
 		},
 	},
 	{
+		id: 'ge/batumi',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Aerial images of Batumi and its surroundings, 14 to 27 cm, from December 2024 to July 2025, by a private contributor: image 679cd1d4d5ec7d92c086441d and others of the provider Komzpa on OpenAerialMap, without login. Fetch it with `fetchOamImages()`, like `tz/zanzibar`. The winter images have long shadows (January 2027).',
+			],
+			license: {
+				name: 'CC BY 4.0',
+				url: 'https://creativecommons.org/licenses/by/4.0/',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'Komzpa',
+				url: 'https://openaerialmap.org/',
+			},
+			date: '2024-2025',
+			resolution: 14,
+			checked: '2027-01-02',
+		},
+	},
+	{
 		id: 'gg',
 		metadata: {
 			status: 'blocked',
@@ -257,6 +619,28 @@ export default [
 			notes: [
 				'Imagery of Guernsey is sold by Digimap (https://digimapci.com/products-and-services/mapping-data/aerial-images/); its terms forbid reproduction and distribution without written consent: https://digimapci.com/home/termsofuse/. No open service found (December 2026).',
 			],
+		},
+	},
+	{
+		id: 'gh',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Orthophoto of the coast around Accra, 50 cm, 2006: image 59e62b993d6412ef7220a4e9 (478 MB) on OpenAerialMap, without login. Fetch it with `fetchOamImages()`, like `tz/zanzibar`. It has white and black fill, and no newer one of this size was found (January 2027).',
+				'Small drone images of parts of Accra (2018–2019, 2 to 5 cm, CC BY-SA 4.0) are there, too.',
+			],
+			license: {
+				name: 'CC BY 4.0',
+				url: 'https://creativecommons.org/licenses/by/4.0/',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'Environmental Protection Agency Ghana',
+				url: 'https://openaerialmap.org/',
+			},
+			date: '2006',
+			resolution: 50,
+			checked: '2027-01-02',
 		},
 	},
 	{
@@ -272,6 +656,30 @@ export default [
 		},
 	},
 	{
+		id: 'gl',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Orthophotos of the towns and settlements at 10 cm, such as Nuuk (2024), Qaqortoq (2023) and Nanortalik (2022).',
+				'The download of the survey Asiaq has only ECW, so an ArcGIS image service (or its WMS) is the source: https://kort.nunagis.gl/refserver/rest/services/Ortofoto/Byortofotos/ImageServer (EPSG:3184, four bands, up to 15,000 pixels wide) (January 2027).',
+				'The terms allow copying, publishing, changing and commercial use. The attribution has to name the dataset and its date, and link to the terms.',
+			],
+			license: {
+				name: 'Terms of use for Asiaq geodata',
+				url: 'https://www.asiaq.gl/wp-content/uploads/2026/04/EN_Terms_of_use_for_Asiaq_geodata.pdf',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'Asiaq, Greenland Survey',
+				url: 'https://www.asiaq.gl/',
+			},
+			date: '2022-2024',
+			resolution: 10,
+			checked: '2027-01-02',
+			maxZoom: 19,
+		},
+	},
+	{
 		id: 'gu',
 		metadata: {
 			status: 'blocked',
@@ -281,6 +689,25 @@ export default [
 				"NOAA's imagery of 2006 is from a satellite and excludes commercial use.",
 			],
 			checked: '2027-01-02',
+		},
+	},
+	{
+		id: 'ht',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'To settle before implementing: the licence. The dataset page says "Not Provided" (https://doi.org/10.5069/G9GX48R8), the catalogue record of OpenTopography for the same survey says CC BY 4.0 (https://catalog.data.gov/harvest_record/0cff49b3-e816-47f5-8441-e1ac028290aa/raw), and its terms allow commercial use (https://opentopography.org/usageterms). Ask OpenTopography (January 2027).',
+				'Orthophoto of the whole country, 25 cm, 2014 to 2016, as GeoTIFFs of 2 × 2 km without login: https://opentopography.s3.sdsc.edu/raster/Haiti_16/Haiti_16_op/, listed with https://opentopography.s3.sdsc.edu/raster?prefix=Haiti_16/Haiti_16_op/. RGB and alpha, EPSG:32618. A sample of Port-au-Prince is sharp (January 2027).',
+				'The files have 0 as nodata value, too, which could cut holes into shadows.',
+			],
+			creator: {
+				name: 'CNIGS, IGN FI, World Bank, OpenTopography',
+				url: 'https://doi.org/10.5069/G9GX48R8',
+			},
+			date: '2014-2016',
+			resolution: 25,
+			checked: '2027-01-02',
+			maxZoom: 18,
 		},
 	},
 	{
@@ -390,6 +817,28 @@ export default [
 		},
 	},
 	{
+		id: 'jm',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Only in parts: emergency imagery after hurricane Melissa, October and November 2025, 15 to 30 cm, so it shows the damage.',
+				'GeoTIFFs without login in https://noaa-eri-pds.s3.amazonaws.com/2025_Hurricane_Melissa/, 12 flights (<flight>_RGB). Three bands without alpha, so the fill has to be masked. No image was viewed yet (January 2027).',
+			],
+			license: {
+				name: 'NOAA Open Data',
+				url: 'https://registry.opendata.aws/noaa-eri/',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'NOAA National Geodetic Survey',
+				url: 'https://registry.opendata.aws/noaa-eri/',
+			},
+			date: '2025',
+			resolution: 15,
+			checked: '2027-01-02',
+		},
+	},
+	{
 		id: 'jo',
 		metadata: {
 			status: 'planned',
@@ -420,6 +869,17 @@ export default [
 			notes: [
 				'The Spatial Data Act forbids taking photos of the national survey abroad without permission (Art. 16): https://elaw.klri.re.kr/eng_service/lawViewContent.do?hseq=69640 (January 2027).',
 				"The terms of the national agency's own site, map.ngii.go.kr, weren't read, since it blocks automated requests. The open entries on data.go.kr are only lists of the images (January 2027).",
+			],
+			checked: '2027-01-02',
+		},
+	},
+	{
+		id: 'ky',
+		metadata: {
+			status: 'blocked',
+			blockedBy: 'licence',
+			notes: [
+				'The Lands and Survey Department forbids publishing its maps without written permission: https://www.caymanlandinfo.ky/support/frequently-asked-questions. No open offer of its aerial imagery was found (January 2027).',
 			],
 			checked: '2027-01-02',
 		},
@@ -461,6 +921,29 @@ export default [
 		},
 	},
 	{
+		id: 'mf',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'BD ORTHO of IGN at 20 cm: edition 2021, as 7z with JPEG 2000. It is in the feed that the scraper of `fr` reads, https://data.geopf.fr/telechargement/resource/BDORTHO?zone=D978, so this can become another region of that scraper (January 2027).',
+				'The archive was not opened yet.',
+			],
+			license: {
+				name: 'Licence Ouverte 2.0',
+				url: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'IGN',
+				url: 'https://geoservices.ign.fr/bdortho',
+			},
+			date: '2021',
+			resolution: 20,
+			checked: '2027-01-02',
+			maxZoom: 18,
+		},
+	},
+	{
 		id: 'mk',
 		metadata: {
 			status: 'blocked',
@@ -477,6 +960,17 @@ export default [
 			blockedBy: 'licence',
 			notes: [
 				'The only source found are drone images of 12 sites by the Smithsonian (2018–2019), CC BY-NC-ND 4.0: article 12780041 on Figshare (January 2027).',
+			],
+			checked: '2027-01-02',
+		},
+	},
+	{
+		id: 'mo',
+		metadata: {
+			status: 'blocked',
+			blockedBy: 'licence',
+			notes: [
+				'The terms prohibit publishing and commercial use without authorization: https://webmap.gis.gov.mo/MapGIS/statement/en/statement.html. The newest aerial imagery found is of 2013; the layer of 2023 is from a satellite (January 2027).',
 			],
 			checked: '2027-01-02',
 		},
@@ -506,6 +1000,27 @@ export default [
 		},
 	},
 	{
+		id: 'mx',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Orthophotos of INEGI of different years. Cities such as Mexico City, Guadalajara, Monterrey, León and Tijuana are in colour and finer than 1 m, but other areas are black and white and coarser, so this needs a list of the good areas (January 2027).',
+				'WMS fallback, no download was found: https://gaia.inegi.org.mx/NLB/tunnel/wms/wms61, layer Ortofotos, up to 2,048 pixels per request (January 2027).',
+				'To check before implementing: years and resolution of each area.',
+			],
+			license: {
+				name: 'Términos de libre uso del INEGI',
+				url: 'https://www.inegi.org.mx/inegi/terminos.html',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'INEGI',
+				url: 'https://www.inegi.org.mx/',
+			},
+			checked: '2027-01-02',
+		},
+	},
+	{
 		id: 'nc',
 		metadata: {
 			status: 'planned',
@@ -530,8 +1045,88 @@ export default [
 		},
 	},
 	{
+		id: 'nf',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Aerial survey of Norfolk Island, Nepean Island and Phillip Island of September 2019. Norfolk Island was reduced to 50 cm for privacy, the two small islands have about 9 cm.',
+				'Three JPEGs with world files, without login: NorfolkIsland_0m57.jpg (157 MB), NepeanIsland.jpg and PhillipIsland.jpg in https://data.csiro.au/dap/ws/v2/collections/43016/data. No file names the coordinate system, which looks like EPSG:3857. Nepean Island has black fill (January 2027).',
+				'The image on OpenAerialMap (2024, 50 cm) is probably from a commercial satellite, so it is no alternative.',
+			],
+			license: {
+				name: 'CC BY 4.0',
+				url: 'https://creativecommons.org/licenses/by/4.0/',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'CSIRO',
+				url: 'https://doi.org/10.25919/5e4a0e4e93d4c',
+			},
+			date: '2019',
+			resolution: 50,
+			checked: '2027-01-02',
+		},
+	},
+	{
+		id: 'ng/benin_city',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'To settle before implementing: the licence. The service names neither a licence nor its owner, apparently the Museum of West African Art (MOWAA). Ask it (January 2027).',
+				'Orthophoto of the centre of Benin City, 15 cm by its name, about 20 km², year unknown, only as a tile cache without export: https://tiles.arcgis.com/tiles/QkOAoxrOMDrLxoNk/arcgis/rest/services/BeninCity_complete_Ortho_textured_15cm_tif/MapServer (January 2027).',
+				'The orthophoto of Abuja by the PLACE Foundation is no alternative: its licence forbids publishing, https://thisisplace.org/research-license/.',
+			],
+			checked: '2027-01-02',
+		},
+	},
+	{
 		id: 'no',
 		metadata: { status: 'blocked', blockedBy: 'licence', notes: ['Access restricted'] },
+	},
+	{
+		id: 'np/banepa',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Drone image of the municipality of Banepa, 3 cm, about 20 km², April 2022: image 62d86c65d8499800053796c4 (2.8 GB) on OpenAerialMap, without login. Fetch it with `fetchOamImages()`, like `tz/zanzibar`. The area without imagery is white (January 2027).',
+				'For the whole country the Survey Department sells orthophotos by the sheet; its terms could not be read (January 2027).',
+			],
+			license: {
+				name: 'CC BY 4.0',
+				url: 'https://creativecommons.org/licenses/by/4.0/',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'Geomatics Engineering Society',
+				url: 'https://openaerialmap.org/',
+			},
+			date: '2022',
+			resolution: 3,
+			checked: '2027-01-02',
+			maxZoom: 20,
+		},
+	},
+	{
+		id: 'pa/barro_colorado',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Orthophoto of the island Barro Colorado in the Panama Canal, about 15 km², May and June 2023, 50 cm. Tile cache, whose item also links a GeoTIFF: https://www.arcgis.com/home/item.html?id=b38e7a1f771d4e99a18d1c810403c120 (January 2027).',
+				'The tiles made from it have to be shared under the same licence. For the rest of the country, the image services of the mapping agency need a token (January 2027).',
+			],
+			license: {
+				name: 'CC BY-SA 4.0',
+				url: 'https://creativecommons.org/licenses/by-sa/4.0/',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'Smithsonian Tropical Research Institute, ForestGEO',
+				url: 'https://www.arcgis.com/home/item.html?id=b38e7a1f771d4e99a18d1c810403c120',
+			},
+			date: '2023',
+			resolution: 50,
+			checked: '2027-01-02',
+		},
 	},
 	{
 		id: 'pf',
@@ -555,6 +1150,51 @@ export default [
 				'The open release covers only 20 km around the volcano Taal, flown between 2014 and 2017, and its GeoServer was down for maintenance (January 2027).',
 				'OpenAerialMap has 769 small drone images under open licences, such as Boracay at 5 cm of April 2026 (6aa604e025d225a5e462f8f9) (January 2027).',
 			],
+			checked: '2027-01-02',
+		},
+	},
+	{
+		id: 'pm',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'BD ORTHO of IGN at 20 cm: edition 2022, as 7z with JPEG 2000. It is in the feed that the scraper of `fr` reads, https://data.geopf.fr/telechargement/resource/BDORTHO?zone=D975, so this can become another region of that scraper (January 2027).',
+				'The archive was not opened yet.',
+			],
+			license: {
+				name: 'Licence Ouverte 2.0',
+				url: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'IGN',
+				url: 'https://geoservices.ign.fr/bdortho',
+			},
+			date: '2022',
+			resolution: 20,
+			checked: '2027-01-02',
+			maxZoom: 18,
+		},
+	},
+	{
+		id: 'pr',
+		metadata: {
+			status: 'planned',
+			notes: [
+				"NAIP of 2021, flown from December 2021 to March 2023, 60 cm: 303 GeoTIFFs with four bands, 153 GB, in NOAA's container: https://coastalimagery.blob.core.windows.net/digitalcoast/PR_NAIP_2021_9825/, like `us/hawaii` (January 2027).",
+				'The container that the scraper of the US states reads has Puerto Rico at 30 cm (v002/pr/2022/), but fewer files, so compare the coverage first.',
+			],
+			license: {
+				name: 'Public domain',
+				url: 'https://coastalimagery.blob.core.windows.net/digitalcoast/PR_NAIP_2021_9825/2021_4BandImagery_PuertoRico_m9825_met.xml',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'USDA Farm Service Agency',
+				url: 'https://coast.noaa.gov/digitalcoast/',
+			},
+			date: '2021-2023',
+			resolution: 60,
 			checked: '2027-01-02',
 		},
 	},
@@ -588,6 +1228,28 @@ export default [
 				'The state funds of spatial data hand out copyrighted material only under a licence contract (decree 262 of 2017): https://legalacts.ru/doc/postanovlenie-pravitelstva-rf-ot-04032017-n-262-ob-utverzhdenii/. The national viewer nspd.gov.ru could not be reached (January 2027).',
 			],
 			checked: '2027-01-02',
+		},
+	},
+	{
+		id: 'sc/mahe',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Drone images of parts of Mahé, among them Victoria, 6 to 7 cm, April 2018: four images of the World Bank, such as 5af310d02b6a08001185f051, on OpenAerialMap, without login. Fetch it with `fetchOamImages()`, like `tz/zanzibar`. Their bounding boxes cover about 34 km² (January 2027).',
+			],
+			license: {
+				name: 'CC BY 4.0',
+				url: 'https://creativecommons.org/licenses/by/4.0/',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'World Bank',
+				url: 'https://openaerialmap.org/',
+			},
+			date: '2018',
+			resolution: 6,
+			checked: '2027-01-02',
+			maxZoom: 20,
 		},
 	},
 	{
@@ -637,6 +1299,47 @@ export default [
 		},
 	},
 	{
+		id: 'sx',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'To settle before implementing: the licence. Neither of the services names one. Ask the ministry VROMI (January 2027).',
+				'Orthophoto of 2011 by its name, as a tile cache without export: https://tiles.arcgis.com/tiles/zyCQAcunLOoUEazx/arcgis/rest/services/Ortho_SXM_2011/MapServer (January 2027).',
+				'Better, as the licence is clear: the orthophoto of IGN of February 2017 (20 cm, CC BY 4.0), which covers nearly the whole island on both sides of the border, image 59e62be03d6412ef7220c1ba on OpenAerialMap. It was taken before hurricane Irma, and a strip in the south is missing (January 2027).',
+			],
+			creator: {
+				name: 'IGN France',
+				url: 'https://openaerialmap.org/',
+			},
+			date: '2011-2017',
+			resolution: 20,
+			checked: '2027-01-02',
+			maxZoom: 18,
+		},
+	},
+	{
+		id: 'sz/manzini',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Aerial images of the towns Manzini (2024, 17 cm) and Nhlangano (2025, 15 cm): images 672ce58604bd070001991c47 and 67a49bb2d2f6f0d191068757 on OpenAerialMap, without login. Fetch it with `fetchOamImages()`, like `tz/zanzibar`. Most of the file of Manzini is white fill (January 2027).',
+			],
+			license: {
+				name: 'CC BY 4.0',
+				url: 'https://creativecommons.org/licenses/by/4.0/',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'National Disaster Management Agency',
+				url: 'https://openaerialmap.org/',
+			},
+			date: '2024-2025',
+			resolution: 15,
+			checked: '2027-01-02',
+			maxZoom: 18,
+		},
+	},
+	{
 		id: 'to/tongatapu',
 		metadata: {
 			status: 'planned',
@@ -667,6 +1370,22 @@ export default [
 			notes: [
 				'TKGM sells its orthophotos by price list (https://tkgm.gov.tr/sites/default/files/2024-01/2024_BH%C4%B0KPK_Fiyat_Listesi.pdf); its WMS is for cadastre offices and public bodies, and the national portal TUCBS needs an e-Devlet login (December 2026).',
 			],
+		},
+	},
+	{
+		id: 'tt',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'To settle before implementing: the licence. The services name none. Ask the Surveys and Mapping Division (January 2027).',
+				'Orthophotos of Trinidad and of Tobago of 2014, as tile caches with export (EPSG:32620, down to 13 cm per pixel): https://tiles.arcgis.com/tiles/NUSHso3rgWERZOFF/arcgis/rest/services/TRN_Aerial_2014/MapServer and TGO_Orthophoto_2014/MapServer (January 2027).',
+			],
+			creator: {
+				name: 'Surveys and Mapping Division',
+				url: 'https://www.arcgis.com/home/item.html?id=e96ebe9d9a3a48da8493c8963ae14eb0',
+			},
+			date: '2014',
+			checked: '2027-01-02',
 		},
 	},
 	{
@@ -762,6 +1481,39 @@ export default [
 		},
 	},
 	{
+		id: 'vc',
+		metadata: {
+			status: 'blocked',
+			blockedBy: 'licence',
+			notes: [
+				'The survey of 2025 (5 to 10 cm, all larger islands) is by the PLACE Foundation with the government: https://thisisplace.org/st-vincent-the-grenadines-data-that-makes-a-difference/. The PLACE Foundation gives its aerial imagery only to its members, and its licence "does not include the right to distribute or publish the Data": https://thisisplace.org/research-license/. The government could be asked for a licence (January 2027).',
+			],
+			checked: '2027-01-02',
+		},
+	},
+	{
+		id: 'vi',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'St. Croix: NAIP of January 2022, 60 cm, 16 files in the container that the scraper of the US states reads (v002/vi/2022/) (January 2027).',
+				'St. Thomas and St. John: survey of the shoreline by NOAA, 2019, 25 cm, 998 or more GeoTIFFs: https://coastalimagery.blob.core.windows.net/digitalcoast/USVI_RGBN_2019_10139/. Its metadata sets no limits on reuse, but names no licence. The interior and the west of St. Thomas may be missing (January 2027).',
+			],
+			license: {
+				name: 'Public domain',
+				url: 'https://coastalimagery.blob.core.windows.net/digitalcoast/PR_NAIP_2021_9825/2021_4BandImagery_PuertoRico_m9825_met.xml',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'USDA Farm Service Agency, NOAA',
+				url: 'https://coast.noaa.gov/digitalcoast/',
+			},
+			date: '2019-2022',
+			resolution: 25,
+			checked: '2027-01-02',
+		},
+	},
+	{
 		id: 'wf',
 		metadata: {
 			status: 'planned',
@@ -816,6 +1568,17 @@ export default [
 			checked: '2027-01-02',
 			// 25 cm source pixels: zoom 18 is 0.26 m on the ground at 29° S.
 			maxZoom: 18,
+		},
+	},
+	{
+		id: 'zw',
+		metadata: {
+			status: 'blocked',
+			blockedBy: 'licence',
+			notes: [
+				"The Surveyor-General sells the orthophoto of Greater Harare (2015, 20 cm, 1,700 km²) under a yearly licence, by the report of JICA: https://openjicareport.jica.go.jp/pdf/12289146_01.pdf. The government's own terms were not read (January 2027).",
+			],
+			checked: '2027-01-02',
 		},
 	},
 ] satisfies RegionPipeline[];

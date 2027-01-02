@@ -851,6 +851,29 @@ export default [
 		},
 	},
 	{
+		id: 'ke/kakuma',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Drone images of the refugee settlements Kakuma and Kalobeyei at 5 to 8 cm, mostly of November 2022, a few of 2018, on OpenAerialMap, without login. Fetch them with `fetchOamImages()`, like `tz/zanzibar`. They are dozens of small, overlapping flights; 641b62d21a887800051211cd is one of the largest (8 km² by its bounding box) (January 2027).',
+				'There is also an image of Dandora in Nairobi of March 2026 (69ed86c445781de300a01c0e, 8 cm), with uneven brightness. No larger open source was found for the rest of the country (January 2027).',
+			],
+			license: {
+				name: 'CC BY 4.0',
+				url: 'https://creativecommons.org/licenses/by/4.0/',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'Humanitarian OpenStreetMap Team (HOT)',
+				url: 'https://openaerialmap.org/',
+			},
+			date: '2018-2022',
+			resolution: 5,
+			checked: '2027-01-02',
+			maxZoom: 20,
+		},
+	},
+	{
 		id: 'kh',
 		metadata: {
 			status: 'blocked',
@@ -944,6 +967,29 @@ export default [
 		},
 	},
 	{
+		id: 'mg/toamasina',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Drone images of districts of Toamasina after cyclone Gezani, March 2026, 5 to 11 cm, on OpenAerialMap, without login. Fetch them with `fetchOamImages()`, like `tz/zanzibar`. Each covers a few km² at most, such as 69cdc8f876ff043828978f76. The brightness is uneven and some have gaps (January 2027).',
+				'Single villages elsewhere are there, too, such as Anakao (2019, CC BY-SA 4.0). No larger open source was found for the rest of the country (January 2027).',
+			],
+			license: {
+				name: 'CC BY 4.0',
+				url: 'https://creativecommons.org/licenses/by/4.0/',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'Madagascar Red Cross',
+				url: 'https://openaerialmap.org/',
+			},
+			date: '2026',
+			resolution: 5,
+			checked: '2027-01-02',
+			maxZoom: 19,
+		},
+	},
+	{
 		id: 'mk',
 		metadata: {
 			status: 'blocked',
@@ -1018,6 +1064,29 @@ export default [
 				url: 'https://www.inegi.org.mx/',
 			},
 			checked: '2027-01-02',
+		},
+	},
+	{
+		id: 'mz/maputo',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Drone images of suburbs of Maputo and Matola of 2024, 4 to 9 cm, on OpenAerialMap, without login. Fetch them with `fetchOamImages()`, like `tz/zanzibar`. They are single districts of up to about 10 km² by their bounding boxes, such as 67c55f177cc97654af4324d4 (Djonasse) and 673e4e9ba9a0dd0001ad2c2c (1 de Maio) (January 2027).',
+				'There is also Nhamatanda of September 2025 (6939532c8658276b90f7bff9, 5 cm, by INGD). No larger open source was found for the rest of the country (January 2027).',
+			],
+			license: {
+				name: 'CC BY 4.0',
+				url: 'https://creativecommons.org/licenses/by/4.0/',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: '#MapeandoMeuBairro',
+				url: 'https://openaerialmap.org/',
+			},
+			date: '2024',
+			resolution: 4,
+			checked: '2027-01-02',
+			maxZoom: 20,
 		},
 	},
 	{
@@ -1296,6 +1365,29 @@ export default [
 			notes: [
 				'No public source: neither the government nor its cadastre office offers an orthophoto service. The mosaic of `it` has no data over San Marino, and the WMS of `it/emilia_romagna` ends west of it (December 2026).',
 			],
+		},
+	},
+	{
+		id: 'st/sao_tome',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Drone images of the city of São Tomé and of villages on both islands, 4 to 6 cm, February and March 2017: 15 images on OpenAerialMap, without login. Fetch them with `fetchOamImages()`, like `tz/zanzibar`. The city is in 59e62b943d6412ef7220a2b6, 59e62b943d6412ef7220a2af and 59e62b943d6412ef7220a2c8; one image was uploaded twice (January 2027).',
+				'No larger open source was found for the rest of the country (January 2027).',
+			],
+			license: {
+				name: 'CC BY 4.0',
+				url: 'https://creativecommons.org/licenses/by/4.0/',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'Drone Adventures',
+				url: 'https://openaerialmap.org/',
+			},
+			date: '2017',
+			resolution: 5,
+			checked: '2027-01-02',
+			maxZoom: 20,
 		},
 	},
 	{

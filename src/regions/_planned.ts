@@ -22,6 +22,29 @@ export default [
 		},
 	},
 	{
+		id: 'ar',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Orthomosaics of the national mapping agency IGN, 97 from aircraft and 181 from drones, most of the area from 2013 to 2016 and some up to 2022. Their bounding boxes cover about 230,000 km² together, so the imagery covers less: parts of Greater Buenos Aires, the Paraná, Salta, Córdoba, Cuyo and the Río Negro valley (January 2027).',
+				'WMS fallback: no download was found, and the WCS is disabled. https://imagenes.ign.gob.ar/geoserver/ows has the layers mosaicos_vuelos (aircraft) and mosaicos_vuelos_vant (drones), and one layer per survey in the workspaces ortomosaicos_fotogrametria and ortomosaicos_vant. mosaicos_vuelos answered a request at 0.5 m per pixel in Rosario in 5 s, but failed for the whole country (January 2027).',
+				'The AccessConstraints of the WMS allow copying, reprocessing, reusing and redistributing its data freely, under article 2 of law 27.275.',
+				'To check before implementing: the resolution of the surveys, and the layer vuelos_2011, whose bounding box alone has 320,000 km² and is left out above.',
+			],
+			license: {
+				name: 'Ley 27.275, art. 2',
+				url: 'http://servicios.infoleg.gob.ar/infolegInternet/anexos/265000-269999/265949/texact.htm',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'Instituto Geográfico Nacional de la República Argentina',
+				url: 'https://www.ign.gob.ar/NuestrasActividades/Fotogrametria/ProductosYServicios',
+			},
+			date: '2011-2022',
+			checked: '2027-01-02',
+		},
+	},
+	{
 		id: 'ba',
 		metadata: {
 			status: 'blocked',
@@ -31,6 +54,32 @@ export default [
 				'Republika Srpska (RGURS): public WMS at https://geoportal.rgurs.org/geoserver/wms exposes ortofoto:Ortofoto2012 (verified — returns real imagery), but the geoportal terms state the data "cannot be used for any personal or business related needs or purposes" and allow "charging of fees for distributed data". The newer ortofoto_2021:orto_2021 layer is listed in GetCapabilities but GetMap returns LayerNotDefined (auth-gated).',
 				'Re-evaluate if either entity adopts an open licence (e.g. CC BY) or if BiH joins INSPIRE with a redistributable orthoimagery service.',
 			],
+		},
+	},
+	{
+		id: 'br/rio_de_janeiro',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'True orthophoto of the city of Rio de Janeiro, flown in the first half of 2024, 15 cm.',
+				'Only as ArcGIS image service, without download: https://pgeo3.rio.rj.gov.br/arcgis/rest/services/Imagens/Mosaico_2024/ImageServer (EPSG:31983, RGB, up to 15,000 × 4,100 pixels per request; a sample took 1.4 s, January 2027). It has a WMS, too.',
+				'The same server has earlier years as Mosaico_<year>; look for a newer one before implementing.',
+				'The metadata of the service names the licence: https://pgeo3.rio.rj.gov.br/arcgis/rest/services/Imagens/Mosaico_2024/ImageServer/info/iteminfo',
+			],
+			license: {
+				name: 'CC BY 4.0',
+				url: 'https://creativecommons.org/licenses/by/4.0/',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'Instituto Pereira Passos, Prefeitura da Cidade do Rio de Janeiro',
+				url: 'https://pgeo3.rio.rj.gov.br/arcgis/rest/services/Imagens/Mosaico_2024/ImageServer/info/iteminfo',
+			},
+			date: '2024',
+			resolution: 15,
+			checked: '2027-01-02',
+			// 15 cm source pixels: zoom 18 is 0.27 m on the ground at 23° S, zoom 19 0.14 m.
+			maxZoom: 19,
 		},
 	},
 	{
@@ -193,6 +242,34 @@ export default [
 				'All other modern providers (OS MasterMap Imagery, Bluesky direct, Vexcel, Getmapping commercial) are commercial.',
 				'Re-evaluate in late 2027, or if the Environment Agency starts publishing GeoTIFF or JPEG 2000, or if APGB licensing changes.',
 			],
+		},
+	},
+	{
+		id: 'uy',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'National orthophoto of IDEuy, flown in 2017 and 2018: the whole country at 32 cm, and the towns at 10 cm.',
+				'Download service: the WFS https://mapas.ide.uy/geoserver-raster/ows lists 6,597 sheets in ortofotos:grilla_nacional and 2,753 town sheets in ortofotos:grilla_urbana, each with direct links below https://visualizador.ide.uy/descargas/datos/.',
+				'Three formats per national sheet: GeoTIFF with near infrared in 16 bit (rgbi_16bit) and 8 bit (rgbi_8bit, 1.4 GB for C17A6), and a ZIP with a JPEG and its world file (jpg_jgw_zp, 264 MB). The ZIPs would be about 1.7 TB for the whole country. The GeoTIFF is in EPSG:5383, UTM zone 21S; check the sheets further east for zone 22S.',
+				'Server is slow: about 0.1 MB/s per connection (January 2027).',
+				'Flights of single places are newer and only in the WMS of the same address: Minas 2025 and Villa Serrana 2026.',
+				'The licence asks to name the provider, the dataset, the "Licencia de Datos Abiertos – Uruguay", and that the data was changed.',
+			],
+			license: {
+				name: 'Licencia de Datos Abiertos – Uruguay',
+				url: 'https://www.gub.uy/agencia-gobierno-electronico-sociedad-informacion-conocimiento/comunicacion/publicaciones/licencia-datos-abiertos-uruguay-0',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'AGESIC / Infraestructura de Datos Espaciales del Uruguay (IDEuy)',
+				url: 'https://www.gub.uy/infraestructura-datos-espaciales/tramites-y-servicios/servicios/descargas',
+			},
+			date: '2017-2018',
+			resolution: 10,
+			checked: '2027-01-02',
+			// 32 cm for most of the country: zoom 18 is 0.25 m on the ground at 33° S.
+			maxZoom: 18,
 		},
 	},
 	{

@@ -87,6 +87,6 @@ export const US_STATES: UsStateOptions[] = [
 	},
 	{ name: 'us/washington', code: 'wa', year: 2023, resolution: 60, minFiles: 5605 }, // 5720 files, 2.25 TB
 	{ name: 'us/west_virginia', code: 'wv', year: 2022, resolution: 60, minFiles: 1794, releaseDate: '2026-12-28' }, // 1831 files, 0.88 TB
-	{ name: 'us/wisconsin', code: 'wi', year: 2024, resolution: 60, minFiles: 4394 }, // 4484 files, 1.79 TB
+	{ name: 'us/wisconsin', code: 'wi', year: 2024, resolution: 60, minFiles: 4394, releaseDate: '2027-01-02' }, // 4484 files, 1.79 TB
 	{ name: 'us/wyoming', code: 'wy', year: 2024, resolution: 60, minFiles: 7209 }, // 7357 files, 2.65 TB
 ];

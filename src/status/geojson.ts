@@ -30,7 +30,7 @@ export type KnownRegion = Feature<Polygon | MultiPolygon, { id: string; name: st
  * The US states (`us/new_york`) come from Natural Earth's 1:50m states and provinces.
  * The regions of New Zealand (`nz/waikato`) and Japan (`jp/hokkaido`), and the islands of
  * Zanzibar (`tz/zanzibar`) and Mohéli (`km/moheli`), come from its 1:10m states and provinces.
- * So do New South Wales and Canberra (`au/canberra`); Melbourne's outline is the city's own.
+ * So do New South Wales, Tasmania, Canberra (`au/canberra`) and Tongatapu; Melbourne's outline is the city's own.
  *
  * @param folder - Path to the folder containing the region data files
  * @returns Array of known regions with normalized IDs and geometry
@@ -77,10 +77,10 @@ export function loadKnownRegions(folder: string): KnownRegion[] {
 	// 250 m (Nanaimo) to 4 km (Québec) and merged with ogr2ogr (`ST_Union`). Rounded and gzipped like the US states.
 	regions.push(...loadRegionFile(resolve(folder, 'ca-regions.geojson.gz')));
 
-	// Source: the same file as New Zealand's for "au/new_south_wales" and "au/canberra" (the Australian Capital
-	// Territory), and for "au/melbourne" the dataset `municipal-boundary` of https://data.melbourne.vic.gov.au
-	// (City of Melbourne, CC BY). Rounded and gzipped like the US states.
-	regions.push(...loadRegionFile(resolve(folder, 'au-regions.geojson.gz')));
+	// Source: the same file as New Zealand's for "au/new_south_wales", "au/tasmania", "au/canberra" (the Australian
+	// Capital Territory) and "to/tongatapu", and for "au/melbourne" the dataset `municipal-boundary` of
+	// https://data.melbourne.vic.gov.au (City of Melbourne, CC BY). Rounded and gzipped like the US states.
+	regions.push(...loadRegionFile(resolve(folder, 'oceania-regions.geojson.gz')));
 
 	return regions;
 }

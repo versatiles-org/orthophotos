@@ -46,6 +46,30 @@ export default [
 		},
 	},
 	{
+		id: 'as',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Orthophotos of Tutuila, Aunuʻu, Ofu, Olosega and Taʻū, 30 cm: 173 GeoTIFFs with four bands, 13 GB, without login: https://coastalimagery.blob.core.windows.net/digitalcoast/American_Samoa_2012_1417/. The container can be listed with `?restype=container&comp=list&prefix=American_Samoa_2012_1417/` (January 2027).',
+				'The metadata (2012_4BandImagery_m1417_met.xml in the folder) says "This data is in the public domain, and may not be resold", which contradicts itself.',
+				'A sheet viewed has clouds and visible seams over the sea (January 2027).',
+			],
+			license: {
+				name: 'Public domain',
+				url: 'https://coastalimagery.blob.core.windows.net/digitalcoast/American_Samoa_2012_1417/2012_4BandImagery_m1417_met.xml',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'USGS, NOAA',
+				url: 'https://coast.noaa.gov/digitalcoast/',
+			},
+			date: '2012',
+			resolution: 30,
+			checked: '2027-01-02',
+			maxZoom: 18,
+		},
+	},
+	{
 		id: 'au',
 		metadata: {
 			status: 'blocked',
@@ -53,9 +77,9 @@ export default [
 			notes: [
 				'No open orthophoto of the whole country was found, so Australia has to be built from states and cities, as `au/<name>` (January 2027).',
 				"Queensland: the public image service is CC BY-NC by its own metadata, and fills its gaps with Planet's satellite imagery, all rights reserved: https://spatial-img.information.qld.gov.au/arcgis/rest/services/Basemaps/LatestStateProgram_AllUsers/ImageServer/info/iteminfo (January 2027).",
-				'Tasmania: the orthophoto service is CC BY-NC-ND 3.0 AU: https://services.thelist.tas.gov.au/arcgis/rest/services/Basemaps/Orthophoto/MapServer (January 2027).',
 				'Western Australia: Landgate sells extracts of its imagery: https://www0.landgate.wa.gov.au/maps-and-imagery/imagery/aerial-photography (January 2027).',
-				"Not checked yet: Tasmania's season orthomosaics, listed as CC BY 4.0 on https://data.gov.au/data/dataset/digital-aerial-imagery-season-orthomosaics, South Australia, the Northern Territory, and Victoria outside Melbourne.",
+				'South Australia: Mapland sells extracts of its imagery: https://www.environment.sa.gov.au/topics/science/mapland/aerial-photography (January 2027).',
+				'Nothing open was found for the Northern Territory and for Victoria outside Melbourne (January 2027).',
 			],
 			checked: '2027-01-02',
 		},
@@ -114,13 +138,34 @@ export default [
 	{
 		id: 'au/new_south_wales',
 		metadata: {
-			status: 'blocked',
-			blockedBy: 'licence',
+			status: 'planned',
 			notes: [
-				'The state offers its imagery (50 cm, towns at 10 cm) "to non-government users for viewing purposes only. API access is restricted to government users": https://portal.spatial.nsw.gov.au/portal/home/item.html?id=c04ce33be7a04a7884f786f5beb20b19 (January 2027).',
+				'To settle before implementing: the licence. The state offers its imagery (50 cm, towns at 10 cm) "to non-government users for viewing purposes only. API access is restricted to government users": https://portal.spatial.nsw.gov.au/portal/home/item.html?id=c04ce33be7a04a7884f786f5beb20b19 (January 2027).',
 				'The open data catalogue still names CC BY for the same basemap (https://data.nsw.gov.au/data/dataset/nsw-imagery), but it includes imagery of SPOT, AAM and Jacobs, and the former terms of the web services are gone. The old service still answers without login: https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_Imagery/MapServer (January 2027).',
-				"Re-evaluate if Spatial Services confirms that its own imagery is CC BY and provides it without the other providers' imagery.",
+				"Ask Spatial Services whether its own imagery is CC BY, and whether it provides it without the other providers' imagery.",
 			],
+			checked: '2027-01-02',
+		},
+	},
+	{
+		id: 'au/tasmania',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Mosaics of the flying seasons, as tile caches in Web Mercator without export, no download was found: AerialPhoto2020 to AerialPhoto2024 on https://services.thelist.tas.gov.au/arcgis/rest/services/Basemaps (January 2027).',
+				'Only these five are CC BY 3.0 AU by their copyright text. The seasons 2025 and 2026 and the statewide Orthophoto are CC BY-NC-ND 3.0 AU, so read the copyright text of a service before using it (January 2027).',
+				'Each season covers only a part of the state. To check before implementing: the area of all five together, and their resolution.',
+			],
+			license: {
+				name: 'CC BY 3.0 AU',
+				url: 'https://creativecommons.org/licenses/by/3.0/au/',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'State of Tasmania',
+				url: 'https://www.thelist.tas.gov.au/',
+			},
+			date: '2020-2024',
 			checked: '2027-01-02',
 		},
 	},
@@ -135,6 +180,17 @@ export default [
 				'Republika Srpska (RGURS): public WMS at https://geoportal.rgurs.org/geoserver/wms exposes ortofoto:Ortofoto2012 (verified — returns real imagery), but the geoportal terms state the data "cannot be used for any personal or business related needs or purposes" and allow "charging of fees for distributed data". The newer ortofoto_2021:orto_2021 layer is listed in GetCapabilities but GetMap returns LayerNotDefined (auth-gated).',
 				'Re-evaluate if either entity adopts an open licence (e.g. CC BY) or if BiH joins INSPIRE with a redistributable orthoimagery service.',
 			],
+		},
+	},
+	{
+		id: 'bh',
+		metadata: {
+			status: 'blocked',
+			blockedBy: 'licence',
+			notes: [
+				'The Survey and Land Registration Bureau sells its orthophotos per half square kilometre, under a signed licence agreement: https://www.slrb.gov.bh/en/high-resolution-aerial-photos-orthophoto (January 2027).',
+			],
+			checked: '2027-01-02',
 		},
 	},
 	{
@@ -178,6 +234,22 @@ export default [
 		},
 	},
 	{
+		id: 'ge',
+		metadata: {
+			status: 'planned',
+			notes: [
+				"To settle before implementing: the licence. The registry's catalogue has a record that is said to forbid commercial use and passing the data on, but it blocks automated requests: https://geonetwork.napr.gov.ge/geonetwork/srv/api/records/6b801794-8ad5-4b14-92a9-5d470fa8442b. The OpenStreetMap community uses the imagery without an answer from the agency: https://wiki.openstreetmap.org/wiki/NAPR (January 2027).",
+				'Orthophoto of the National Agency of Public Registry, only as a tile cache: https://nt0.napr.gov.ge/NGCache?x={x}&y={y}&z={z}&l=ORTHO_GEORGIA_4. A tile of Tbilisi at zoom 18 was delivered (January 2027).',
+				'To check, too: coverage, resolution and year.',
+			],
+			creator: {
+				name: 'National Agency of Public Registry',
+				url: 'https://napr.gov.ge/',
+			},
+			checked: '2027-01-02',
+		},
+	},
+	{
 		id: 'gg',
 		metadata: {
 			status: 'blocked',
@@ -200,6 +272,36 @@ export default [
 		},
 	},
 	{
+		id: 'gu',
+		metadata: {
+			status: 'blocked',
+			blockedBy: 'technical',
+			notes: [
+				'The files of the USGS orthophoto of January 2013 (30 cm) are gone, and its record names no licence; USGS could be asked for them: https://www.sciencebase.gov/catalog/item/59f0ba26e4b0220bbd9b2514 (January 2027).',
+				"NOAA's imagery of 2006 is from a satellite and excludes commercial use.",
+			],
+			checked: '2027-01-02',
+		},
+	},
+	{
+		id: 'id',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'To settle before implementing: the licence. The services name the mapping agency BIG, but no licence, and no terms were found. BIG is said to charge for its products, with a zero tariff only for some non-commercial uses (PP 49/2019, not read). Ask BIG (January 2027).',
+				'True orthophotos of 2024 as ArcGIS image services without login, in Web Mercator: Makassar (10 cm), Kendari and Bitung (15 cm), FU_SULAWESI_*_2024_TILE in https://geoservices.big.go.id/raster/rest/services/FUTILE (January 2027).',
+				'More exists: the index lists about 10,000 sheets, https://geoservices.big.go.id/rbi/rest/services/INDEKS/FotoUdara/MapServer/0, but the folders ORI and FUCACHE need a token.',
+			],
+			creator: {
+				name: 'Badan Informasi Geospasial',
+				url: 'https://www.big.go.id/',
+			},
+			date: '2024',
+			resolution: 10,
+			checked: '2027-01-02',
+		},
+	},
+	{
 		id: 'ie',
 		metadata: {
 			status: 'blocked',
@@ -218,6 +320,17 @@ export default [
 		},
 	},
 	{
+		id: 'il',
+		metadata: {
+			status: 'blocked',
+			blockedBy: 'licence',
+			notes: [
+				'The Survey of Israel allows copying or publishing its products only with a licence, after approval, and for some with royalties: https://www.gov.il/he/service/license-for-advertising-product-survey-of-israel (January 2027).',
+			],
+			checked: '2027-01-02',
+		},
+	},
+	{
 		id: 'im',
 		metadata: {
 			status: 'blocked',
@@ -225,6 +338,17 @@ export default [
 			notes: [
 				'The Department of Infrastructure sells its aerial photography (whole-island flights 2001–2021). Its public ArcGIS cache (https://ppmaps.gov.im/manngispubserver/rest/services/Basemaps/PPAerialPhotoCacheGeneration/MapServer) states "©Crown Copyright and database right Department of Infrastructure. All rights reserved" (December 2026).',
 			],
+		},
+	},
+	{
+		id: 'in',
+		metadata: {
+			status: 'blocked',
+			blockedBy: 'licence',
+			notes: [
+				'The Survey of India licenses the display of its raster maps on the internet for a multiple of their price: https://surveyofindia.gov.in/documents/internet-licence.pdf. No public offer of its drone survey of the villages (SVAMITVA) was found (January 2027).',
+			],
+			checked: '2027-01-02',
 		},
 	},
 	{
@@ -266,6 +390,52 @@ export default [
 		},
 	},
 	{
+		id: 'jo',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'To settle before implementing: the licence. The licence field of the dataset is empty, and the orthophotos were bought from the Royal Geographic Center, so the authors may not be able to license them (January 2027).',
+				'Only the city of Jerash, 2015 and 1953, as ZIP (1.6 GB and 92 MB): https://doi.org/10.6084/m9.figshare.6073838.v2. Nothing was found for the rest of the country (January 2027).',
+			],
+			date: '2015',
+			checked: '2027-01-02',
+		},
+	},
+	{
+		id: 'kh',
+		metadata: {
+			status: 'blocked',
+			blockedBy: 'licence',
+			notes: [
+				'The only source found is Archaeoscape, 888 km² around Angkor at 50 cm. Its terms prohibit commercial use and passing the data on: https://archaeoscape.ai/data/2024/ (January 2027).',
+			],
+			checked: '2027-01-02',
+		},
+	},
+	{
+		id: 'kr',
+		metadata: {
+			status: 'blocked',
+			blockedBy: 'licence',
+			notes: [
+				'The Spatial Data Act forbids taking photos of the national survey abroad without permission (Art. 16): https://elaw.klri.re.kr/eng_service/lawViewContent.do?hseq=69640 (January 2027).',
+				"The terms of the national agency's own site, map.ngii.go.kr, weren't read, since it blocks automated requests. The open entries on data.go.kr are only lists of the images (January 2027).",
+			],
+			checked: '2027-01-02',
+		},
+	},
+	{
+		id: 'kz',
+		metadata: {
+			status: 'blocked',
+			blockedBy: 'licence',
+			notes: [
+				'The only source found is the archaeological site of Otrar (2016), CC BY-NC-ND 4.0: https://rdr.ucl.ac.uk/articles/dataset/11690835. The national portal map.gov.kz could not be reached (January 2027).',
+			],
+			checked: '2027-01-02',
+		},
+	},
+	{
 		id: 'lr/monrovia',
 		metadata: {
 			status: 'planned',
@@ -301,6 +471,17 @@ export default [
 		},
 	},
 	{
+		id: 'mm',
+		metadata: {
+			status: 'blocked',
+			blockedBy: 'licence',
+			notes: [
+				'The only source found are drone images of 12 sites by the Smithsonian (2018–2019), CC BY-NC-ND 4.0: article 12780041 on Figshare (January 2027).',
+			],
+			checked: '2027-01-02',
+		},
+	},
+	{
 		id: 'mw/karonga',
 		metadata: {
 			status: 'planned',
@@ -325,8 +506,68 @@ export default [
 		},
 	},
 	{
+		id: 'nc',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Orthophotos at 50 cm, flown from 2007 to 2022 by zone, with Koné and Pouembout at 10 cm.',
+				'Tile cache in Web Mercator with export, without login: https://tiles.arcgis.com/tiles/TZcrgU6CIbqWt9Qv/arcgis/rest/services/fond_imagerie/MapServer. The original sheets of 5 × 5 km come only from a job service that was not tried: https://carto.gouv.nc/public/rest/services/Explo_Carto/telechargement_grille_5_5_/GPServer (January 2027).',
+				'Satellite images fill the gaps and the remote islands. They have to be masked out, with the footprints in https://services1.arcgis.com/TZcrgU6CIbqWt9Qv/arcgis/rest/services/dates_fond_imagerie/FeatureServer',
+				'The dataset and the tile cache name the Licence Ouverte; the download app mentions Creative Commons licences that depend on the data. The orthophotos of 1976 are CC BY-NC-ND (January 2027).',
+			],
+			license: {
+				name: 'Licence Ouverte 2.0',
+				url: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'GIE SERAIL, Province Nord, Gouvernement de la Nouvelle-Calédonie',
+				url: 'https://data.gouv.nc/explore/dataset/vue-aerienne-orthophotographie/',
+			},
+			date: '2007-2022',
+			resolution: 10,
+			checked: '2027-01-02',
+		},
+	},
+	{
 		id: 'no',
 		metadata: { status: 'blocked', blockedBy: 'licence', notes: ['Access restricted'] },
+	},
+	{
+		id: 'pf',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'To settle before implementing: the licence. The catalogue of the land office lists 292 mosaics without a licence or a download: https://services.arcgis.com/L4H4rU26VyhEF588/arcgis/rest/services/orthomosaique_BD_Raster_diffusion/FeatureServer/0 (January 2027).',
+				'Most of the newest mosaics are from satellites. The aerial ones are three of the Marquesas (2003) and Hao (2015, 10 cm) (January 2027).',
+				'Only a strip along the Route du Sud (2020) is open, under the Licence Ouverte 2.0: https://tiles.arcgis.com/tiles/L4H4rU26VyhEF588/arcgis/rest/services/Route_du_sud_7cm/MapServer (January 2027).',
+			],
+			date: '2003-2020',
+			checked: '2027-01-02',
+		},
+	},
+	{
+		id: 'ph',
+		metadata: {
+			status: 'planned',
+			notes: [
+				"To settle before implementing: the licence. The university's Phil-LiDAR programme writes “We don't have a final license yet but for now think of it as CC-SA-BY”, and then that the data can't be sold: https://dream.upd.edu.ph/news/up-tcagp-releases-taal-open-lidar-data/ (January 2027).",
+				'The open release covers only 20 km around the volcano Taal, flown between 2014 and 2017, and its GeoServer was down for maintenance (January 2027).',
+				'OpenAerialMap has 769 small drone images under open licences, such as Boracay at 5 cm of April 2026 (6aa604e025d225a5e462f8f9) (January 2027).',
+			],
+			checked: '2027-01-02',
+		},
+	},
+	{
+		id: 'ps',
+		metadata: {
+			status: 'blocked',
+			blockedBy: 'licence',
+			notes: [
+				'The terms of the orthophoto of Ramallah (2025, 15 cm) allow only non-commercial educational or planning purposes: https://www.arcgis.com/home/item.html?id=ae1938115f334c5788ea244876d97bd6 (January 2027).',
+			],
+			checked: '2027-01-02',
+		},
 	},
 	{
 		id: 'rs',
@@ -336,6 +577,28 @@ export default [
 			notes: [
 				'RGZ issues its orthophotos (2015–16 and 2020–21, from satellite imagery) for fees, under a licence agreement with the imagery distributor: https://www.rgz.gov.rs/digital-orthophoto. GeoSrbija only shows them (December 2026).',
 			],
+		},
+	},
+	{
+		id: 'ru',
+		metadata: {
+			status: 'blocked',
+			blockedBy: 'licence',
+			notes: [
+				'The state funds of spatial data hand out copyrighted material only under a licence contract (decree 262 of 2017): https://legalacts.ru/doc/postanovlenie-pravitelstva-rf-ot-04032017-n-262-ob-utverzhdenii/. The national viewer nspd.gov.ru could not be reached (January 2027).',
+			],
+			checked: '2027-01-02',
+		},
+	},
+	{
+		id: 'sg',
+		metadata: {
+			status: 'blocked',
+			blockedBy: 'technical',
+			notes: [
+				'The Singapore Open Data Licence would allow publishing, but no orthophoto under it was found, neither as download nor as service: https://www.onemap.gov.sg/legal/opendatalicence.html (January 2027).',
+			],
+			checked: '2027-01-02',
 		},
 	},
 	{
@@ -374,6 +637,29 @@ export default [
 		},
 	},
 	{
+		id: 'to/tongatapu',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Drone mosaic of Tongatapu, the main island, flown after cyclone Gita in February 2018, 7 cm: one GeoTIFF of 15 GB with overviews on OpenAerialMap, without login: image 5b35fca02b6a08001185f8bc. Fetch it with `fetchOamImages()`, like `tz/zanzibar`.',
+				'By a preview it covers nearly the whole island, with a few gaps and faint stripes. The area without imagery is white, without mask or nodata value (January 2027).',
+			],
+			license: {
+				name: 'CC BY 4.0',
+				url: 'https://creativecommons.org/licenses/by/4.0/',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'World Bank, V-TOL Aerospace',
+				url: 'https://openaerialmap.org/',
+			},
+			date: '2018',
+			resolution: 7,
+			checked: '2027-01-02',
+			maxZoom: 20,
+		},
+	},
+	{
 		id: 'tr',
 		metadata: {
 			status: 'blocked',
@@ -381,6 +667,18 @@ export default [
 			notes: [
 				'TKGM sells its orthophotos by price list (https://tkgm.gov.tr/sites/default/files/2024-01/2024_BH%C4%B0KPK_Fiyat_Listesi.pdf); its WMS is for cadastre offices and public bodies, and the national portal TUCBS needs an e-Devlet login (December 2026).',
 			],
+		},
+	},
+	{
+		id: 'tw',
+		metadata: {
+			status: 'blocked',
+			blockedBy: 'technical',
+			notes: [
+				"The ministry of agriculture lists 3,242 small drone surveys (mostly 2016–2026) under the Open Government Data License, which allows publishing: https://data.gov.tw/dataset/107506. But the server of the images, storage.geodac.tw, didn't answer. Try again, and change to planned if it does (January 2027).",
+				'The national orthophoto (layer PHOTO2 of https://wmts.nlsc.gov.tw/wmts) is no alternative: its terms forbid mass downloads, https://maps.nlsc.gov.tw/pro/use_clause.jsp (January 2027).',
+			],
+			checked: '2027-01-02',
 		},
 	},
 	{
@@ -413,6 +711,29 @@ export default [
 		},
 	},
 	{
+		id: 'us/hawaii',
+		metadata: {
+			status: 'planned',
+			notes: [
+				"NAIP of 2021, flown from December 2021 to January 2023: 611 cloud-optimized GeoTIFFs with four bands, 271 GB, in NOAA's container: https://coastalimagery.blob.core.windows.net/digitalcoast/HI_NAIP_2021_9668/. It can be listed with `?restype=container&comp=list&prefix=HI_NAIP_2021_9668/` (January 2027).",
+				'The scraper of the other states reads the copy on Planetary Computer, so it needs this container as a second source, or Hawaii there.',
+				'To check before implementing: gaps on the islands.',
+			],
+			license: {
+				name: 'Public domain',
+				url: 'https://coastalimagery.blob.core.windows.net/digitalcoast/HI_NAIP_2021_9668/2021_4BandImagery_Hawaii_m9668_met.xml',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'USDA Farm Service Agency',
+				url: 'https://coast.noaa.gov/digitalcoast/',
+			},
+			date: '2021-2023',
+			resolution: 60,
+			checked: '2027-01-02',
+		},
+	},
+	{
 		id: 'uy',
 		metadata: {
 			status: 'planned',
@@ -438,6 +759,29 @@ export default [
 			checked: '2027-01-02',
 			// 32 cm for most of the country: zoom 18 is 0.25 m on the ground at 33° S.
 			maxZoom: 18,
+		},
+	},
+	{
+		id: 'wf',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'BD ORTHO of IGN at 50 cm, edition 2004: one 7z of 547 MB with JPEG 2000, without login: https://data.geopf.fr/telechargement/download/BDORTHO/BDORTHO_2-0_RVB-0M50_JP2-E080_UTM01SW84_D986_2004-01-01/BDORTHO_2-0_RVB-0M50_JP2-E080_UTM01SW84_D986_2004-01-01.7z (January 2027).',
+				'The same product and provider as `fr`. The licence page of BD ORTHO names only metropolitan France and the overseas departments, not this territory: https://www.data.gouv.fr/datasets/bd-ortho-r/',
+				'To check before implementing: the imagery itself, which was not opened yet.',
+			],
+			license: {
+				name: 'Licence Ouverte 2.0',
+				url: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'IGN',
+				url: 'https://geoservices.ign.fr/bdortho',
+			},
+			date: '2004',
+			resolution: 50,
+			checked: '2027-01-02',
 		},
 	},
 	{

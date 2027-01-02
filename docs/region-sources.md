@@ -18,6 +18,10 @@ Everything about a source lives in its region file, so the next check starts fro
 
 The status page shows date, resolution and checked date per region (`npm run status:build`), and KB per tile and per km² of the published file (`npm run status:fetch`).
 
+## Unclear licences
+
+A source whose licence is missing, unclear or contradictory is `'planned'`, not `'blocked'`: start its notes with "To settle before implementing: the licence." and say what is known and whom to ask. Write its scraper only once the licence is settled. It is `'blocked'` by `'licence'` if the terms rule out publishing.
+
 ## Checking a source for updates
 
 1. **Read the region file:** source URLs, `meta.date`, the notes and the comment at the source URL, and the open issues for the region.

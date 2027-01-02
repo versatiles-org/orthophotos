@@ -178,12 +178,61 @@ export default [
 		},
 	},
 	{
+		id: 'lr/monrovia',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Drone imagery of Monrovia at 5 cm on OpenAerialMap, roughly 120 km², as cloud-optimized GeoTIFFs without login: https://api.openaerialmap.org/meta?bbox=-10.95,6.1,-10.55,6.5&limit=500. Fetch it with `fetchOamImages()`, like `tz/zanzibar`.',
+				"The basis is Uhurulabs' survey of February 2020 (Monrovia Pt 1, 3 and 4 of 4, Central Monrovia 1 and 2). Around it are Duala Market and Red Light Market of 2019, and the gap fills of HOT (65c4dcd4ed310f0001613075, and six parts of Monrovia gapfill 2). Part 2 of 4 was not found by its title (January 2027).",
+				'The upload Monrovia of August 2023 (64d4eaba19cb3a000147a604) has the same file size as Pt 1 of 4, so it is probably a copy with a wrong date.',
+				'The area is an estimate from previews of the images; no image was viewed in full size yet (January 2027).',
+			],
+			license: {
+				name: 'CC BY 4.0',
+				url: 'https://creativecommons.org/licenses/by/4.0/',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'Uhurulabs, Humanitarian OpenStreetMap Team (HOT)',
+				url: 'https://openaerialmap.org/',
+			},
+			date: '2019-2021',
+			resolution: 5,
+			checked: '2027-01-02',
+			maxZoom: 20,
+		},
+	},
+	{
 		id: 'mk',
 		metadata: {
 			status: 'blocked',
 			notes: [
 				'AKN sells its orthophotos (https://www.katastar.gov.mk/en/data/cartographic-products/orthophoto-maps/); WMS access needs a login to its distribution system (https://www.katastar.gov.mk/en/data/services/). The 2023 flight is only for viewing on its e-services portal (December 2026).',
 			],
+		},
+	},
+	{
+		id: 'mw/karonga',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Drone orthomosaic of Karonga at the north of Lake Malawi, 20 cm, about 135 km² (estimated from a preview), flown by December 2022.',
+				'A single cloud-optimized GeoTIFF of 677 MB on OpenAerialMap, without login: image 64c8dc6b3473010001ab8d8a in https://api.openaerialmap.org/meta?bbox=33.6,-10.3,34.1,-9.6.',
+				'Smaller images of the same provider are further south: Chisowoko (50 cm), Rumphi and Mlowe (30 cm), together about 60 km² (January 2027).',
+			],
+			license: {
+				name: 'CC BY 4.0',
+				url: 'https://creativecommons.org/licenses/by/4.0/',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'UNICEF Malawi',
+				url: 'https://openaerialmap.org/',
+			},
+			date: '2022',
+			resolution: 20,
+			checked: '2027-01-02',
+			maxZoom: 18,
 		},
 	},
 	{
@@ -197,6 +246,31 @@ export default [
 			notes: [
 				'RGZ issues its orthophotos (2015–16 and 2020–21, from satellite imagery) for fees, under a licence agreement with the imagery distributor: https://www.rgz.gov.rs/digital-orthophoto. GeoSrbija only shows them (December 2026).',
 			],
+		},
+	},
+	{
+		id: 'sl/freetown',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Drone imagery of Freetown (April 2025) and Waterloo (February 2026) at 4 to 5 cm on OpenAerialMap, roughly 140 km², as cloud-optimized GeoTIFFs without login: https://api.openaerialmap.org/meta?bbox=-13.4,8.2,-12.95,8.6&limit=500. Fetch it with `fetchOamImages()`, like `tz/zanzibar`.',
+				'Five images of HOT hold nearly all of the area: Freetown_Main_body (9.8 GB), Waterloo (4.7 GB), Allentown_DroneTM, Freetown_New_England_and_Kingtom_COG and Aberdeen_Freetown. Many small ones repeat parts of them.',
+				"These five are CC BY-SA 4.0, not CC BY, so the tiles made from them have to be shared under the same licence. Some of the small images are CC BY 4.0. Skip Maxar's satellite mosaic of 2020, which is CC BY-NC.",
+				'The area is an estimate from previews of the images; no image was viewed in full size yet (January 2027).',
+			],
+			license: {
+				name: 'CC BY-SA 4.0',
+				url: 'https://creativecommons.org/licenses/by-sa/4.0/',
+				requiresAttribution: true,
+			},
+			creator: {
+				name: 'Humanitarian OpenStreetMap Team (HOT)',
+				url: 'https://openaerialmap.org/',
+			},
+			date: '2025-2026',
+			resolution: 4,
+			checked: '2027-01-02',
+			maxZoom: 20,
 		},
 	},
 	{
@@ -279,6 +353,30 @@ export default [
 			notes: [
 				'The Kosovo Cadastral Agency sells its orthophotos of 2001–2024 by Administrative Instruction GRK 04/2024, and web services only by agreement, for €20–100 per user: https://kryeministri.rks-gov.net/wp-content/uploads/2024/07/ADMINISTRATIVE-INSTRUCTION-GRK-042024-ON.pdf (December 2026).',
 			],
+		},
+	},
+	{
+		id: 'za',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'Aerial imagery of the national mapping agency NGI at 25 cm. Its overview map of 2 November 2026 shows the whole country covered, flown from 2019 to 2026, most of it since 2022: https://ngi.dlrrd.gov.za/documents/imagery/latest-ortho-rectified-imagery.pdf',
+				'To clarify before implementing: NGI states no licence. Ask it in writing whether tiles made from its imagery may be redistributed, also commercially, with attribution.',
+				'Against an open licence: the imagery is under state copyright, and the Spatial Data Infrastructure Act (54 of 2003) has the custodians protect it (https://www.gov.za/sites/default/files/gcis_document/201409/a54-03.pdf). NGI\'s portal says "All rights reserved" (January 2027).',
+				"For free use: the state's pricing policy of 2015, binding for data custodians, promotes open data, calls publicly funded spatial information a public good, allows only the cost of copying to be charged, without royalties, and wants small businesses to offer value-added services with it. The custodianship policy in the same gazette forbids exclusive licences: https://www.gov.za/sites/default/files/gcis_document/201502/38474gon96.pdf. NGI's WMS declares Fees and AccessConstraints as None. None of this expressly permits redistribution.",
+				"OpenStreetMap's local community hosts the imagery with NGI as the source, and its host treats the terms as equal to CC BY 4.0, which is a personal reading: https://community.openstreetmap.org/t/new-25cm-aerial-photos-available-from-chief-directorate-national-geo-spatial-information-cd-ngi/8452",
+				'Access: NGI\'s portal https://ngigeoportal.dlrrd.gov.za/cdngiportal/ is said to offer downloads, not tried yet. Its WMS https://bp-cdngiapollo.dlrrd.gov.za/erdas-iws/ogc/wms/CDNGI_IMAGERY_MOSAICS lists 25 cm mosaics of seven provinces and of 2017 and 2018, but answered every request for an image with "File not found" (January 2027). NGI also copies its imagery to hard disks brought to its office in Cape Town.',
+				'Fallback: the tiles of OpenStreetMap South Africa, https://aerial.openstreetmap.org.za/layer/ngi-aerial/{z}/{x}/{y}.jpg, sharp up to zoom 19 in all eight places tried (January 2027). Ask the host before fetching the whole country.',
+			],
+			creator: {
+				name: 'Chief Directorate: National Geo-spatial Information (NGI)',
+				url: 'https://ngi.dlrrd.gov.za/',
+			},
+			date: '2019-2026',
+			resolution: 25,
+			checked: '2027-01-02',
+			// 25 cm source pixels: zoom 18 is 0.26 m on the ground at 29° S.
+			maxZoom: 18,
 		},
 	},
 ] satisfies RegionPipeline[];

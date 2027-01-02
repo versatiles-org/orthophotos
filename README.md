@@ -611,3 +611,5 @@ classDef subgraphs fill-opacity:0.1, fill:#888, color:#888, stroke:#888;
 ## Notes
 
 Also check the [EU/EC INSPIRE Geoportal](https://inspire-geoportal.ec.europa.eu/srv/eng/catalog.search#/overview?view=themeOverview&theme=oi) for more data sources.
+
+For countries outside the EU, the [aerial imagery atlas of technicalgis.com](https://www.technicalgis.com/aerial-imagery-atlas/) is a good starting point. Read its country pages, too, because they link to the services. It isn't complete: "None known" doesn't mean that there is no source, and licences have to be checked at the agency itself.

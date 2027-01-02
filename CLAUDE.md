@@ -146,6 +146,8 @@ The satellite layer is clipped to OSM's land polygons and faded out, over the la
 
 The EU INSPIRE Geoportal orthoimagery theme is the best starting point for finding orthophoto data sources for EU countries: https://inspire-geoportal.ec.europa.eu/srv/eng/catalog.search#/overview?view=themeOverview&theme=oi
 
+For countries outside the EU, start with the aerial imagery atlas of technicalgis.com and its country pages, which link to the services: https://www.technicalgis.com/aerial-imagery-atlas/. It isn't complete ("None known" doesn't mean that there is no source), and licences have to be checked at the agency itself.
+
 **Prefer a download service over WMS when picking a source.** When a national agency offers both an Atom feed / S3 bucket / direct HTTP listing of original tiles (GeoTIFF, JPEG 2000, etc.) AND a WMS endpoint, **always pick the download service.** Reasons, in priority order:
 
 1. **Quality.** Original tiles preserve the source resolution, color depth, and (often) lossless compression. WMS re-renders to PNG/JPEG at our chosen pixel grid — every block is a re-encode loss, and edge alignment introduces visible seams.

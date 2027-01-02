@@ -3,7 +3,6 @@
  *
  *   scraper.ts   — defineJpRegion factory: tile list, download, tiling
  *   tile-list.ts — GSI's list of all tiles, and the blocks they form
- *   mosaic.ts    — puts the tiles of a block together
  *   index.ts     — the regions (this file)
  */
 

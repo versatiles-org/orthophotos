@@ -1,10 +1,17 @@
-/** Puts the source tiles of a block together with a GDAL VRT. */
-
-import { BLOCK_TILES, BLOCK_ZOOM } from './tile-list.ts';
+/** Puts downloaded tiles of a web map together with a GDAL VRT, without resampling them. */
 
 const TILE_SIZE = 256;
 /** Half the width of the world in EPSG:3857, in metres. */
 const HALF_WORLD = Math.PI * 6378137;
+
+/** A rectangle of XYZ tiles: `x` and `y` are the tile in its northwest corner. */
+export interface TileGrid {
+	zoom: number;
+	x: number;
+	y: number;
+	columns: number;
+	rows: number;
+}
 
 export interface MosaicTile {
 	column: number;
@@ -13,11 +20,10 @@ export interface MosaicTile {
 	file: string;
 }
 
-/** A VRT with the bands red, green, blue and alpha. It's transparent where a tile is missing. */
-export function buildMosaicVrt(x: number, y: number, tiles: MosaicTile[]): string {
-	const size = BLOCK_TILES * TILE_SIZE;
-	const width = (2 * HALF_WORLD) / 2 ** BLOCK_ZOOM;
-	const pixel = width / size;
+/** A VRT with the bands red, green, blue and alpha. It's transparent where a tile is missing, and opaque elsewhere. */
+export function buildMosaicVrt({ zoom, x, y, columns, rows }: TileGrid, tiles: MosaicTile[]): string {
+	const width = (2 * HALF_WORLD) / 2 ** zoom;
+	const pixel = width / TILE_SIZE;
 	const transform = [x * width - HALF_WORLD, pixel, 0, HALF_WORLD - y * width, 0, -pixel];
 	const rects = ({ column, row }: MosaicTile) =>
 		`<SrcRect xOff="0" yOff="0" xSize="${TILE_SIZE}" ySize="${TILE_SIZE}"/>` +
@@ -45,7 +51,7 @@ export function buildMosaicVrt(x: number, y: number, tiles: MosaicTile[]): strin
 			.join('') +
 		`</VRTRasterBand>\n`;
 	return (
-		`<VRTDataset rasterXSize="${size}" rasterYSize="${size}">\n<SRS>EPSG:3857</SRS>\n` +
+		`<VRTDataset rasterXSize="${columns * TILE_SIZE}" rasterYSize="${rows * TILE_SIZE}">\n<SRS>EPSG:3857</SRS>\n` +
 		`<GeoTransform>${transform.join(', ')}</GeoTransform>\n${bands.join('')}${alpha}</VRTDataset>\n`
 	);
 }

@@ -4,9 +4,10 @@
  */
 
 import type { RegionPipeline } from '../../lib/index.ts';
+import bologna from './bologna.ts';
 import bolzanoBozen from './bolzano_bozen.ts';
 import toscana from './toscana.ts';
 
-const regions: RegionPipeline[] = [bolzanoBozen, toscana];
+const regions: RegionPipeline[] = [bologna, bolzanoBozen, toscana];
 
 export default regions;

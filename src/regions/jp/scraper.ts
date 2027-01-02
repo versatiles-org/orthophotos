@@ -9,6 +9,7 @@ import { join, resolve } from 'node:path';
 import {
 	blockId,
 	BORDER_FILL_OPTIONS,
+	buildMosaicVrt,
 	convertToTiledTiff,
 	defineTileRegion,
 	downloadFile,
@@ -24,7 +25,6 @@ import {
 	safeRm,
 	withRetry,
 } from '../../lib/index.ts';
-import { buildMosaicVrt } from './mosaic.ts';
 import {
 	BLOCK_TILES,
 	type Blocks,
@@ -192,7 +192,14 @@ export function defineJpRegion({ name, minFiles, releaseDate }: JpRegion, names:
 				await withRetry(() => downloadTile(url, join(dir, file)), PATIENT_RETRY);
 			});
 			const vrtPath = join(dir, 'mosaic.vrt');
-			await writeFile(vrtPath, buildMosaicVrt(x, y, files));
+			const grid = {
+				zoom: SOURCE_ZOOM,
+				x: x * BLOCK_TILES,
+				y: y * BLOCK_TILES,
+				columns: BLOCK_TILES,
+				rows: BLOCK_TILES,
+			};
+			await writeFile(vrtPath, buildMosaicVrt(grid, files));
 			return { id, vrtPath };
 		},
 		convert: async ({ id, vrtPath }, ctx) => {

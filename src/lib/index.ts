@@ -34,6 +34,7 @@ export { capConvertConcurrency, pipeline, resolveConcurrency, skip, type Skip } 
 export { formatBytes, removeAll } from './temp.ts';
 export { getQualityMapPath, QUALITY_MAP_FILE, requireQualityMap } from './quality-map.ts';
 export { blockId } from './tile-groups.ts';
+export { buildMosaicVrt, type MosaicTile, type TileGrid } from './tile-mosaic.ts';
 export { extentOf, windowsOf, type Extent, type RasterWindow } from './raster-windows.ts';
 export { fetchOamImages, isReusableLicense, latestPerKey, parseOamPage, type OamImage } from './openaerialmap.ts';
 export { defineTileRegion, type TileContext, type TileInitContext, type TileItem } from './process_tiles.ts';

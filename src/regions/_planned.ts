@@ -93,17 +93,6 @@ export default [
 		},
 	},
 	{
-		id: 'it/bologna',
-		metadata: {
-			status: 'planned',
-			notes: [
-				'Comune di Bologna publishes its own orthophoto as a tile server (2024). Its open data portal names the ODbL as licence (December 2026).',
-				'Tile server info: https://opendata.comune.bologna.it/explore/dataset/tile-server-ortofoto-comune-di-bologna/information/',
-				'Covers only the city. It would lie over `it`, which shows Bologna at 0.6 m.',
-			],
-		},
-	},
-	{
 		id: 'it/emilia_romagna',
 		metadata: {
 			status: 'planned',

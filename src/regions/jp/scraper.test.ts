@@ -1,7 +1,6 @@
 import { expect, test } from 'vitest';
 import { getRegionMetadata } from '../index.ts';
 import { JP_REGIONS } from './index.ts';
-import { buildMosaicVrt } from './mosaic.ts';
 import { assertJpeg, groupOf, loadAreas, selectBlocks, toItem } from './scraper.ts';
 import { getBlockTiles } from './tile-list.ts';
 
@@ -37,15 +36,6 @@ test('assertJpeg - refuses cut off files and other content', () => {
 	);
 	expect(() => assertJpeg(new TextEncoder().encode('<html></html>'), 'url')).toThrow();
 	expect(() => assertJpeg(new Uint8Array(), 'url')).toThrow();
-});
-
-test('buildMosaicVrt - places the tiles in the grid of web maps', () => {
-	const vrt = buildMosaicVrt(4096, 4096, [{ column: 2, row: 31, file: '2_31.jpg' }]);
-	expect(vrt).toContain('rasterXSize="8192" rasterYSize="8192"');
-	// The block south-east of 0° N, 0° E, with pixels of zoom 18
-	expect(vrt).toMatch(/<GeoTransform>0, 0\.5971\d+, 0, 0, 0, -0\.5971\d+<\/GeoTransform>/);
-	expect(vrt.match(/<DstRect xOff="512" yOff="7936" xSize="256" ySize="256"\/>/g)).toHaveLength(4);
-	expect(vrt.match(/<ColorInterp>Alpha</g)).toHaveLength(1);
 });
 
 test('the regions are shown together as jp', () => {

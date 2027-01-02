@@ -86,7 +86,7 @@ export function parseDatasetFeed(xml: string): string | undefined {
 export default defineTileRegion({
 	name: 'at',
 	meta: {
-		status: 'released',
+		status: 'ready',
 		notes: ['License requires attribution.'],
 		entries: ['result'],
 		license: {

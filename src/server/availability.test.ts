@@ -1,14 +1,15 @@
 import { expect, test, vi } from 'vitest';
+import { isOnMap } from '../lib/index.ts';
 import { getAllRegionMetadata } from '../regions/index.ts';
 import { findMissingRegions, requireAllRegions } from './availability.ts';
 import { SATELLITE_LAYERS } from './vpl.ts';
 
-const released = [...getAllRegionMetadata()].filter(([, meta]) => meta.status === 'released').map(([id]) => id);
+const onMap = [...getAllRegionMetadata()].filter(([, meta]) => isOnMap(meta)).map(([id]) => id);
 
-test('findMissingRegions checks every released region and satellite layer once and returns the missing ones', async () => {
+test('findMissingRegions checks every region on the map and satellite layer once and returns the missing ones', async () => {
 	const check = vi.fn(async (url: string) => !/\/(nl|de\/saarland|satellite\/sentinel2)\.versatiles$/.test(url));
 	expect(await findMissingRegions(check)).toEqual(['de/saarland', 'nl', 'satellite/sentinel2']);
-	expect(check).toHaveBeenCalledTimes(released.length + SATELLITE_LAYERS.length);
+	expect(check).toHaveBeenCalledTimes(onMap.length + SATELLITE_LAYERS.length);
 	for (const [url] of check.mock.calls) expect(url).toMatch(/^sftp:\/\/.*\.versatiles$/);
 });
 

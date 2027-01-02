@@ -52,7 +52,7 @@ interface SkItem {
 export default defineTileRegion<SkItem, { tifPath: string }>({
 	name: 'sk',
 	meta: {
-		status: 'released',
+		status: 'ready',
 		notes: [
 			'Images are unnecessarily packed into container files, such as ZIP.',
 			'Filenames do not follow a positional naming convention.',

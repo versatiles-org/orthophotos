@@ -19,6 +19,7 @@ export const FR_REGIONS: FrSubRegionOptions[] = [
 		// Puy-de-Dôme, Rhône, Savoie, Haute-Savoie
 		departmentCodes: ['D001', 'D003', 'D007', 'D015', 'D026', 'D038', 'D042', 'D043', 'D063', 'D069', 'D073', 'D074'],
 		releaseDate: '2026-04-29',
+		status: 'ready',
 	},
 	{
 		name: 'fr/bourgogne_franche_comte',

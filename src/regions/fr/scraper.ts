@@ -82,6 +82,8 @@ export interface FrSubRegionOptions {
 	 * entry on the status page takes the latest of these.
 	 */
 	releaseDate: string;
+	/** `'ready'` while the sub-région is rebuilt with an updated scraper, `'outdated'` if it needs that; default `'released'`. */
+	status?: 'released' | 'ready' | 'outdated';
 	/** Notes on this sub-région only, such as real white or black that the fill check finds; after the shared ones. */
 	notes?: string[];
 }
@@ -89,7 +91,7 @@ export interface FrSubRegionOptions {
 /** Shared metadata for all French sub-régions — license, creator, notes, mask. */
 function buildMeta(opts: FrSubRegionOptions): RegionMetadata {
 	return {
-		status: 'released',
+		status: opts.status ?? 'released',
 		notes: [
 			'Data source: IGN Géoplateforme BD ORTHO® ATOM feed (https://data.geopf.fr/telechargement/resource/BDORTHO).',
 			'The feed is paginated (~141 pages) and rate-limited to roughly one request per second.',

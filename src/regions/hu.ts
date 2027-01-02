@@ -27,7 +27,7 @@ interface HuItem extends WmsBlockItem {
 export default defineTileRegion<HuItem, { srcPath: string }>({
 	name: 'hu',
 	meta: {
-		status: 'released',
+		status: 'outdated',
 		notes: [
 			'The WMS raster layer was removed in 2026; the data cannot be rebuilt until a new source is found (#90).',
 			'INSPIRE View Service for the 2022 national orthophoto, served by Lechner Tudásközpont (formerly FÖMI).',

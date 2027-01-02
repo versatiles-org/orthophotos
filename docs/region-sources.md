@@ -27,6 +27,7 @@ The status page shows date, resolution and checked date per region (`npm run sta
 5. **Look at a sample** at full resolution before switching sources: watermarks (Croatia, and compare with the version we already serve, as Slovakia prints one into every cycle), a white fill instead of transparency (Albania 2018), seams or halos at the edges (Luxembourg's JPEG 2000).
 6. **Check whether the source moved,** changed its format, or now has a download service that can replace a WMS fallback.
 7. **Record the result** as above, also when nothing changed: at least `meta.checked`.
+8. **Set the status** of a region on the map: `'outdated'` if newer imagery or a needed fix of the scraper is known but not done yet, with a note saying which (and the issue number, if there is one); `'ready'` once the scraper is updated. Keep its `releaseDate` either way: the region stays on the map with its last release until the new file passes the fill check.
 
 ## Known traps
 

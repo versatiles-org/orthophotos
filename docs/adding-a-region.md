@@ -19,7 +19,7 @@ All regions use `defineTileRegion()` from `src/lib/process_tiles.ts`. The pipeli
 ```typescript
 export default defineTileRegion({
     name: 'de/example',
-    meta: { status: 'released', notes: [...], license: {...}, creator: {...}, date: '2024' },
+    meta: { status: 'ready', notes: [...], license: {...}, creator: {...}, date: '2024' },
     init: async (ctx) => {
         // Fetch index/feed, parse, return items. Use ctx.tempDir for caching.
         const feedPath = join(ctx.tempDir, 'feed.xml');

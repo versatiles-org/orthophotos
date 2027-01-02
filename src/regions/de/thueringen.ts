@@ -17,7 +17,7 @@ export function generateCoords(): { x: number; y: number; id: string }[] {
 export default defineTileRegion({
 	name: 'de/thueringen',
 	meta: {
-		status: 'released',
+		status: 'outdated',
 		notes: [
 			'Download API down since November 2026; the data cannot be rebuilt until it is back (#88).',
 			'No API, such as an ATOM feed, available.',

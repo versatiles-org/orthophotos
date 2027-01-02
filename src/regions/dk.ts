@@ -60,7 +60,7 @@ interface DkItem {
 export default defineTileRegion<DkItem, { zipPath: string }>({
 	name: 'dk',
 	meta: {
-		status: 'released',
+		status: 'outdated',
 		notes: [
 			'Forårs ortofoto 2025, 12.5 cm, via FTPS (dataforsyningen.dk/data/981).',
 			'Credentials required — set dk_ftp_user and dk_ftp_pass in config.env.',

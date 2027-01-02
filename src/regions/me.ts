@@ -30,7 +30,7 @@ interface MeItem extends WmsBlockItem {
 export default defineTileRegion<MeItem, { srcPath: string }>({
 	name: 'me',
 	meta: {
-		status: 'released',
+		status: 'outdated',
 		notes: [
 			'The WMS host answers 503 since November 2026; the data cannot be rebuilt until it is back (#91).',
 			'WMS published by Uprava za nekretnine (Real Estate Administration of Montenegro) via the ERDAS APOLLO server at https://geoportalcg.me/erdas-iws/ogc/wms/Ortofoto. The public viewer at https://geoportal.co.me/ embeds this endpoint.',

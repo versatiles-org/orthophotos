@@ -41,7 +41,7 @@ export function parseMunicipalityFiles(dataset: { resources?: DatasetResource[] 
 export default defineTileRegion({
 	name: 'lu',
 	meta: {
-		status: 'released',
+		status: 'ready',
 		notes: ['One JPEG 2000 per municipality, clipped to the municipality with a white background.'],
 		entries: ['result'],
 		license: {

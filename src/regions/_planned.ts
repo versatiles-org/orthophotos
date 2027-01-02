@@ -23,6 +23,24 @@ export default [
 		},
 	},
 	{
+		id: 'ae/dubai',
+		metadata: {
+			status: 'planned',
+			notes: [
+				'To settle before implementing: the licence. A list of open data in Dubai says that the municipality states no terms: https://github.com/taza-ae/awesome-dubai-open-data. Ask its GIS centre (January 2027).',
+				'By that list, the portal GeoDubai links to an ArcGIS image service with the orthophoto of the emirate of 2021: https://geodubai.dm.gov.ae/en/Pages/default.aspx. The portal did not answer, so neither the address of the service nor an image was seen (January 2027).',
+				'The municipality reported a survey from July 2021 at 10 cm: https://www.mediaoffice.ae/en/news/2021/august/16-08/dubai-muncipality-aerial-photography-project-sets-new-standards-of-technological-excellence',
+				'Nothing was found for the other emirates (January 2027).',
+			],
+			creator: {
+				name: 'Dubai Municipality, GIS Center',
+				url: 'https://geodubai.dm.gov.ae/',
+			},
+			date: '2021',
+			checked: '2027-01-02',
+		},
+	},
+	{
 		id: 'ai',
 		metadata: {
 			status: 'blocked',
@@ -1276,6 +1294,25 @@ export default [
 				'The terms of the orthophoto of Ramallah (2025, 15 cm) allow only non-commercial educational or planning purposes: https://www.arcgis.com/home/item.html?id=ae1938115f334c5788ea244876d97bd6 (January 2027).',
 			],
 			checked: '2027-01-02',
+		},
+	},
+	{
+		id: 'qa',
+		metadata: {
+			status: 'planned',
+			notes: [
+				"To settle before implementing: the licence. The services name none. Qatar's open data portal uses a licence based on CC BY 4.0, but these services aren't part of it. Ask the Centre for GIS (January 2027).",
+				'Orthophoto of April 2022 at 20 cm (by its layer name, QATAR_2022_04_C020_ORTHO), as ArcGIS service without login or export: https://services.gisqatar.org.qa/server/rest/services/Imagery/QatarOrtho/MapServer (EPSG:2932, up to 4,096 pixels per request). A sharp sample of Doha of 800 × 800 pixels took 2.5 s (January 2027).',
+				'The list of the folder Imagery is empty, but the services answer. The same folder has QatarOrtho_1995 and QatarOrtho_2004; QatarSatelitte is from satellites. To check before implementing: whether the whole country is covered.',
+			],
+			creator: {
+				name: 'Centre for GIS, Ministry of Municipality',
+				url: 'https://geoportal.gisqatar.org.qa/',
+			},
+			date: '2022',
+			resolution: 20,
+			checked: '2027-01-02',
+			maxZoom: 18,
 		},
 	},
 	{

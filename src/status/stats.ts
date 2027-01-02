@@ -31,6 +31,8 @@ export interface RegionStatsFile {
 	/** Date of the listing (`YYYY-MM-DD`). */
 	generated: string;
 	regions: Record<string, RegionStats>;
+	/** The regions that a worker had taken in the queue at the time of the listing. Missing before 2027-01-02. */
+	building?: string[];
 }
 
 /** Mean Earth radius in km. */
@@ -115,13 +117,19 @@ export interface RegionStatsListing {
 	/** Date of the listing (`YYYY-MM-DD`). */
 	generated: string;
 	regions: Map<string, RegionStats>;
+	/** The regions that a worker had taken in the queue. */
+	building: Set<string>;
 }
 
 /** Reads `data/region-stats.json`, or returns `undefined` if it hasn't been built yet. */
 export function loadRegionStats(path: string): RegionStatsListing | undefined {
 	if (!existsSync(path)) return undefined;
 	const file = JSON.parse(readFileSync(path, 'utf-8')) as RegionStatsFile;
-	return { generated: file.generated, regions: new Map(Object.entries(file.regions)) };
+	return {
+		generated: file.generated,
+		regions: new Map(Object.entries(file.regions)),
+		building: new Set(file.building ?? []),
+	};
 }
 
 /**

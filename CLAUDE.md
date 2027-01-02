@@ -98,7 +98,7 @@ Defined in `src/lib/framework.ts` as `RegionStatus`:
 
 Every region with a `releaseDate` is on the map and in the VPL file for the server (`isOnMap()`): released and outdated regions, and a ready one that is rebuilt, which keeps its last release on the map until the new file passes.
 
-The status page shows `'released'` for regions released before, but not rebuilt yet for the coming release, and adds `'built'` (its file was uploaded after its `releaseDate`, so it isn't checked yet) and `'updated'` (its file was uploaded on its `releaseDate` or before, so it is checked). They aren't set in code: `src/status/current.ts` derives them from the listing of the storage box in `data/region-stats.json`. `releaseDate` is the day a region's file was checked and accepted, so set it once `npm run check:fill -- <region>` passes for the new file.
+The status page adds two statuses: `'building'` (a worker has taken the region in the queue) and `'built'` (its file was uploaded after its `releaseDate`, or it has none, so it isn't checked yet). They aren't set in code: `src/status/current.ts` derives them from the listing of the storage box in `data/region-stats.json`, which also records the regions taken in the queue. `releaseDate` is the day a region's file was checked and accepted, so set it once `npm run check:fill -- <region>` passes for the new file.
 
 ### Adding or Changing a Region
 

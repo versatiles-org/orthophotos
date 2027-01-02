@@ -1,6 +1,10 @@
 import { describe, expect, test, vi } from 'vitest';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
 	aggregateStats,
+	loadRegionStats,
 	parseProbePyramid,
 	summarizeStats,
 	tileAreaKm2,
@@ -124,5 +128,33 @@ describe('updateStats', () => {
 		expect(probe).toHaveBeenCalledTimes(3);
 		expect(regions.same).toBe(previous.get('same'));
 		expect(regions.new).toMatchObject({ size: 12, tiles: 5, maxZoom: 18, date: '2026-12-20' });
+	});
+});
+
+describe('loadRegionStats', () => {
+	function load(content: object) {
+		const dir = mkdtempSync(join(tmpdir(), 'region-stats-'));
+		try {
+			const path = join(dir, 'region-stats.json');
+			writeFileSync(path, JSON.stringify(content));
+			return loadRegionStats(path)!;
+		} finally {
+			rmSync(dir, { recursive: true });
+		}
+	}
+
+	test('reads the regions that workers are building', () => {
+		const listing = load({ generated: '2027-01-02', regions: {}, building: ['pl/lubelskie', 'us/texas'] });
+		expect([...listing.building]).toEqual(['pl/lubelskie', 'us/texas']);
+	});
+
+	test('reads a listing from before the regions being built were recorded', () => {
+		const listing = load({ generated: '2026-12-30', regions: { li: { size: 1, tiles: 1, maxZoom: 17, areaKm2: 1 } } });
+		expect(listing.building.size).toBe(0);
+		expect(listing.regions.get('li')?.size).toBe(1);
+	});
+
+	test('returns undefined without a file', () => {
+		expect(loadRegionStats(join(tmpdir(), 'no-such-dir', 'region-stats.json'))).toBeUndefined();
 	});
 });

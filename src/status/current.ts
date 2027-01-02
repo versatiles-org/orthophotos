@@ -1,52 +1,50 @@
 /**
- * The status the status page shows: the status in a region's code, updated by whether the
- * region's file is on the storage box, as `npm run status:fetch` last listed it, and whether the
- * file was checked.
+ * The status the status page shows: the status in a region's code, updated by the listing of the storage box
+ * that `npm run status:fetch` last made: whether a worker has taken the region in the queue, and whether the
+ * region's file is newer than its `releaseDate`.
  *
- * Before a release, the files of the regions to rebuild are renamed (see
- * `docs/building-a-release.md`), so a missing file means "not rebuilt yet". A new file is
- * "built", until its region's `releaseDate` is set to the day it passed `npm run check:fill`,
- * which is the same day as its upload or later; then it is "updated".
+ * A region is `building` while a worker has it, and `built` once its new file is uploaded, until its
+ * `releaseDate` is set to the day the file passed `npm run check:fill`, which is the same day as its upload or
+ * later. Then the code's status shows again, `released` after the release commit.
  */
 
 import type { RegionStatus } from '../lib/index.ts';
 
 /**
- * `released` (from the code): released before, but its file for the coming release isn't on the storage box yet.
- * `built`: its file is on the storage box, but was uploaded after its `releaseDate`, so it isn't checked yet.
- * `updated`: its file is on the storage box and was checked.
+ * `building`: a worker has taken the region in the queue.
+ * `built`: its file on the storage box is newer than its `releaseDate`, or it has none, so it isn't checked yet.
  */
-export type DisplayStatus = RegionStatus | 'built' | 'updated';
+export type DisplayStatus = RegionStatus | 'building' | 'built';
 
 /**
  * @param status - The status in the region's code.
  * @param file - The region's file on the storage box: its upload date (`YYYY-MM-DD`), `null` in a listing without
  *   dates. `null` if it isn't there, `undefined` without a listing, in which case the code's status is shown as it is.
  * @param releaseDate - The region's `releaseDate`, if it has one.
+ * @param building - Whether a worker had taken the region when the storage box was listed.
  */
 export function currentStatus(
 	status: RegionStatus,
 	file: { date: string | null } | null | undefined,
 	releaseDate?: string,
+	building = false,
 ): DisplayStatus {
 	if (file === undefined || status === 'planned' || status === 'blocked') return status;
-	if (file === null) return status;
-	// Without a date, a check can't be told from the listing.
-	if (file.date === null) return 'updated';
-	return releaseDate !== undefined && file.date <= releaseDate ? 'updated' : 'built';
+	if (building) return 'building';
+	// Without a date, a new file can't be told from the released one.
+	if (file === null || file.date === null) return status;
+	return releaseDate === undefined || file.date > releaseDate ? 'built' : status;
 }
 
+/** From the furthest behind to the furthest ahead, for `combinedStatus`. */
+const PROGRESS: DisplayStatus[] = ['planned', 'outdated', 'ready', 'building', 'built', 'released'];
+
 /**
- * The status of a row that stands for several regions (`aggregateUnder`): their shared status;
- * `released` while some are rebuilt and the others not yet; `built` while some are checked and
- * the others not yet; otherwise `ready`.
+ * The status of a row that stands for several regions (`aggregateUnder`): that of the part furthest behind, in
+ * the order of `PROGRESS`. Blocked parts count only if all parts are blocked, because they don't hold up the
+ * others; the summary counts them anyway.
  */
 export function combinedStatus(statuses: DisplayStatus[]): DisplayStatus {
 	if (statuses.length === 0) throw new Error('combinedStatus: no statuses');
-	const set = new Set(statuses);
-	if (set.size === 1) return statuses[0];
-	if ([...set].every((s) => s === 'released' || s === 'built' || s === 'updated')) {
-		return set.has('released') ? 'released' : 'built';
-	}
-	return 'ready';
+	return PROGRESS.find((s) => statuses.includes(s)) ?? 'blocked';
 }

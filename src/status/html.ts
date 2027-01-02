@@ -4,34 +4,43 @@ import { combinedStatus, currentStatus, type DisplayStatus } from './current.ts'
 import type { KnownRegion } from './geojson.ts';
 import { aggregateStats, type RegionStatsListing } from './stats.ts';
 
-/** In the order of the summary and of the status filter. */
-const STATUSES: DisplayStatus[] = ['updated', 'built', 'released', 'outdated', 'ready', 'planned', 'blocked'];
+/**
+ * In the order of the summary and of the status filter, in its three groups: on the map, being worked on,
+ * and not on the map.
+ */
+const STATUS_GROUPS: DisplayStatus[][] = [
+	['released', 'outdated'],
+	['built', 'building', 'ready'],
+	['planned', 'blocked'],
+];
+const STATUSES: DisplayStatus[] = STATUS_GROUPS.flat();
 
 const STATUS_LABELS: Record<DisplayStatus, string> = {
-	updated: 'Updated',
-	built: 'Built',
 	released: 'Released',
 	outdated: 'Outdated',
+	built: 'Built',
+	building: 'Building',
 	ready: 'Ready',
 	planned: 'Planned',
 	blocked: 'Blocked',
 };
 
 /**
- * From purple over blue and green to yellow, the further along a region is; `blocked` stands apart. Any two
- * can touch on the map, so all pairs were checked to differ enough, also with red-green colour blindness
- * (OKLab ΔE of at least 8).
+ * From dark blue over teal and green to bright yellow-green, the further along a region is; `outdated` is an
+ * olive between them, and `blocked` a dark red apart. Any two can touch on the map, so all pairs were checked to
+ * differ by an OKLab ΔE of at least 8 with normal vision and with each kind of colour blindness (Machado 2009);
+ * the closest are building and outdated (8.4, deuteranopia) and building and built (8.6, tritanopia).
  *
  * Any colour that both CSS and MapLibre can parse works, such as `hsl(…)` or hex.
  */
 const STATUS_COLORS: Record<DisplayStatus, string> = {
-	updated: 'hsl(90 100% 50%)', // Yellow
-	built: 'hsl(130 100% 40%)', // Light green
-	released: 'hsl(170 100% 30%)', // Teal
-	outdated: '#778800', // Olive
-	ready: 'hsl(210 50% 30%)', // Blue
-	planned: 'hsl(250 30% 30%)', // Purple
-	blocked: 'hsl(10 70% 30%)', // Red-orange
+	released: '#66ee00',
+	outdated: '#778800',
+	built: '#44cc33',
+	building: '#22aa66',
+	ready: '#006688',
+	planned: '#333399',
+	blocked: '#552222',
 };
 
 /** A region file on the storage box: `date` is its upload date, `null` in listings without dates. */
@@ -118,8 +127,9 @@ export function generateStatusPage(
 	function regionState(id: string, meta: RegionMetadata) {
 		const stat = files?.get(id);
 		const file: FileData | null = stat ? { date: stat.date ?? null, size: stat.size } : null;
-		const statusKey = currentStatus(meta.status, files ? file : undefined, meta.releaseDate);
-		const releaseDate = meta.releaseDate ?? (statusKey === 'updated' ? (file?.date ?? '') : '');
+		const building = options.listing?.building.has(id) ?? false;
+		const statusKey = currentStatus(meta.status, files ? file : undefined, meta.releaseDate, building);
+		const releaseDate = meta.releaseDate ?? '';
 		return { file, statusKey, releaseDate };
 	}
 
@@ -214,12 +224,10 @@ export function generateStatusPage(
 		features,
 	};
 
-	// Two groups, regions built at least once and the others, which narrow screens show on a line each.
-	// Statuses without regions are shown with a 0.
-	const summary = [STATUSES.slice(0, 4), STATUSES.slice(4)]
-		.map((group) =>
-			group.map((s) => `<b style="color:${STATUS_COLORS[s]}">${counts[s]} ${STATUS_LABELS[s]}</b>`).join(' &middot; '),
-		)
+	// Narrow screens show each group on a line. Statuses without regions are shown with a 0.
+	const summary = STATUS_GROUPS.map((group) =>
+		group.map((s) => `<b style="color:${STATUS_COLORS[s]}">${counts[s]} ${STATUS_LABELS[s]}</b>`).join(' &middot; '),
+	)
 		.map((group) => `<span>${group}</span>`)
 		.join(' ');
 

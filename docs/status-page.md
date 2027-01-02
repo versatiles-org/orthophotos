@@ -3,7 +3,7 @@
 [versatiles.org/orthophotos](https://versatiles.org/orthophotos/) shows the status of every region. The workflow "Status Check" builds and publishes it on every push to `main`, and every hour if the files on the storage box have changed. Nothing has to be committed for that.
 
 1. It takes the last published listing, `region-stats.json` on the page itself.
-2. `src/status-fetch.ts` lists the files on the storage box. It reads the tile counts only of new or changed files, by size and date.
+2. `src/status-fetch.ts` lists the files on the storage box. It reads the tile counts only of new or changed files, by size and date. It also records the regions that workers have taken in the queue, which the page shows as "Building".
 3. `src/status-build.ts` builds the page. Which status a region gets from the listing is in `src/status/current.ts`.
 
 If the storage box can't be reached, the page keeps the last published listing, and the run shows a warning. After two days, the hourly run fails, so that GitHub sends a mail. GitHub also stops the hourly runs after 60 days without a commit in the repository.

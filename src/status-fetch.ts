@@ -1,6 +1,6 @@
 /**
- * Reads size, tile counts and upload date of every region file on the remote and writes
- * `data/region-stats.json` for the status page (`npm run status:build`).
+ * Reads size, tile counts and upload date of every region file on the remote, and the regions that workers have
+ * taken in the queue, and writes `data/region-stats.json` for the status page (`npm run status:build`).
  *
  * Only new or changed files are probed: `versatiles probe` reads just the container header over sftp,
  * but still takes about 4 s per file.
@@ -10,6 +10,7 @@ import { writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getConfig, listRemoteVersatilesFiles, runCommand } from './lib/index.ts';
+import { QueueStorage, sshShell } from './queue/index.ts';
 import { getAllRegionMetadata } from './regions/index.ts';
 import {
 	loadRegionStats,
@@ -48,9 +49,20 @@ const files = listing
 	.filter(({ id }) => regionIds.has(id));
 console.log(`Found ${files.length} region files.`);
 
+console.log('Reading the queue...');
+let building: string[] = [];
+try {
+	building = [...new QueueStorage(sshShell(ssh), dir).read().taken.keys()].filter((id) => regionIds.has(id)).sort();
+	console.log(`Workers are building ${building.length} regions.`);
+} catch (error) {
+	// The files matter more: without the queue, the page only shows no region as building.
+	console.warn(`Could not read the queue, so no region is shown as building: ${(error as Error).message}`);
+}
+
 const stats: RegionStatsFile = {
 	generated: new Date().toISOString().slice(0, 10),
 	regions: await updateStats(files, loadRegionStats(OUTPUT)?.regions ?? new Map(), probe),
+	building,
 };
 writeFileSync(OUTPUT, JSON.stringify(stats, null, '\t') + '\n');
 console.log(`Wrote stats of ${files.length} regions to data/region-stats.json`);

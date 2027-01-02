@@ -65,15 +65,21 @@ export async function convertTile(tifPath: string, tempBase: string, dest: strin
 	// masked. The overviews are lossy JPEG, in which the holes aren't pure, so the masking reads the full resolution.
 	const vrtPath = `${tempBase}.vrt`;
 	const maskedPath = `${tempBase}_masked.tif`;
-	await runCommand('gdal_translate', ['-q', '-of', 'VRT', '-oo', 'OVERVIEW_LEVEL=NONE', tifPath, vrtPath], {
-		quiet: true,
-	});
-	await maskFillFile(vrtPath, maskedPath, { ...BORDER_FILL_OPTIONS, fills: ['black'], edgeOnly: false, minArea: 0 });
 	const info = await runCommand('gdalinfo', ['-json', '-nomd', '-norat', '-noct', '-nofl', tifPath], {
 		stdout: 'piped',
 		quiet: true,
 	});
-	if (hasMask(JSON.parse(new TextDecoder().decode(info.stdout)) as GdalInfo)) {
+	const ownMask = hasMask(JSON.parse(new TextDecoder().decode(info.stdout)) as GdalInfo);
+	// The tiles without a mask band (Unguja) set the nodata value 0 (some 241) on every band. GDAL 3.10 (Debian 13,
+	// the build servers) derives a wrong mask from it: whole runs of rows transparent, at the start of every 4096th row
+	// and along the last 1,900 columns, where the imagery is complete (U_088, January 2027; GDAL 3.13 reads it right).
+	// No pixel is nodata there anyway: the pure black holes are masked below.
+	const nodata = ownMask ? [] : ['-a_nodata', 'none'];
+	await runCommand('gdal_translate', ['-q', '-of', 'VRT', '-oo', 'OVERVIEW_LEVEL=NONE', ...nodata, tifPath, vrtPath], {
+		quiet: true,
+	});
+	await maskFillFile(vrtPath, maskedPath, { ...BORDER_FILL_OPTIONS, fills: ['black'], edgeOnly: false, minArea: 0 });
+	if (ownMask) {
 		await runMosaicTile(maskedPath, dest, { maxZoom, border: 'mask-none' });
 		return;
 	}

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getAreaKm2, loadKnownRegions, reducePrecision } from './geojson.ts';
+import caRegions from '../regions/ca/index.ts';
 import { JP_REGIONS } from '../regions/jp/index.ts';
 import { NZ_REGIONS } from '../regions/nz/regions.ts';
 import { US_STATES } from '../regions/us/states.ts';
@@ -24,6 +25,14 @@ test('loadKnownRegions - has the islands of Zanzibar and Mohéli', () => {
 	expect(areas.get('tz/zanzibar')).toBeLessThan(2800);
 	expect(areas.get('km/moheli')).toBeGreaterThan(180);
 	expect(areas.get('km/moheli')).toBeLessThan(230);
+});
+
+test('loadKnownRegions - has the covered area of every Canadian region', () => {
+	const areas = new Map(loadKnownRegions(DATA_DIR).map((r) => [r.properties.id, getAreaKm2(r.geometry)]));
+	expect(caRegions.map(({ id }) => id).filter((id) => !areas.has(id))).toEqual([]);
+	// 35,993 sheets of 1 km²
+	expect(areas.get('ca/ontario')! / 35993).toBeCloseTo(1, 1);
+	expect(areas.get('ca/quebec')! / 420688).toBeCloseTo(1, 1);
 });
 
 test('reducePrecision - rounds Point coordinates to 6 decimals', () => {

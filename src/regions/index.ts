@@ -11,6 +11,7 @@ import at from './at.ts';
 import baBijeljina from './ba/bijeljina.ts';
 import be from './be.ts';
 import bg from './bg.ts';
+import ca from './ca/index.ts';
 import ch from './ch.ts';
 import cy from './cy.ts';
 import cz from './cz.ts';
@@ -56,6 +57,7 @@ const pipelines: RegionPipeline[] = [
 	baBijeljina,
 	be,
 	bg,
+	...ca,
 	ch,
 	cy,
 	cz,

@@ -71,6 +71,11 @@ export function loadKnownRegions(folder: string): KnownRegion[] {
 	// Kaskazini-Pemba, Kusini-Pemba), "km/moheli" the region Moûhîlî of "KM". Rounded and gzipped like the US states.
 	regions.push(...loadRegionFile(resolve(folder, 'africa-regions.geojson.gz')));
 
+	// Source: our own, the area that the files of each region in src/regions/ca/ cover (January 2027), since the
+	// imagery of Ontario, Québec and New Brunswick covers only parts of them. Their sheets were drawn on a grid of
+	// 250 m (Nanaimo) to 4 km (Québec) and merged with ogr2ogr (`ST_Union`). Rounded and gzipped like the US states.
+	regions.push(...loadRegionFile(resolve(folder, 'ca-regions.geojson.gz')));
+
 	return regions;
 }
 

@@ -10,6 +10,8 @@ import { extractZipFile } from './fs.ts';
 export interface TiledTiffOptions {
 	/** Expand palette to rgb or rgba (e.g., for paletted PNGs) */
 	expand?: 'rgb' | 'rgba';
+	/** Bands to keep, 1-based, e.g. `[1, 2, 3]` to drop a near-infrared band. Default: all. */
+	bands?: number[];
 	/** Assign SRS (e.g., 'EPSG:3857') */
 	srs?: string;
 	/** Assign upper-left / lower-right corners [ulx, uly, lrx, lry] */
@@ -61,6 +63,7 @@ export async function convertToTiledTiff(input: string, output: string, options?
 	const bigtiff = options?.bigtiff ?? 'if_needed';
 
 	const args = ['-q', '-of', 'GTiff'];
+	for (const band of options?.bands ?? []) args.push('-b', String(Math.trunc(band)));
 	if (options?.expand) args.push('-expand', options.expand);
 	if (options?.srs) args.push('-a_srs', options.srs);
 	if (options?.ullr) args.push('-a_ullr', ...options.ullr.map(String));

@@ -5,16 +5,15 @@ import {
 	blockId,
 	copyRemoteCog,
 	defineTileRegion,
-	type Extent,
 	extentOf,
 	isRasterTransparent,
 	isValidRaster,
 	PATIENT_RETRY,
-	type RasterWindow,
 	runCommand,
 	runMosaicTile,
 	safeRm,
 	windowsOf,
+	windowsWithImagery,
 	withRetry,
 } from '../../lib/index.ts';
 
@@ -39,28 +38,6 @@ export interface CatalunaItem {
 	/** `<col>_<row>` of the window from the north-west corner, e.g. `31_40`. */
 	id: string;
 	window: [number, number, number, number];
-}
-
-/**
- * The windows in which the alpha band of the overview (one byte per pixel of `metresPerPixel`, `width` pixels wide,
- * from the north-west corner of `extent`) is not 0 everywhere. The pixels along a window's edge count for it, too.
- */
-export function windowsWithImagery(
-	windows: RasterWindow[],
-	alpha: Uint8Array,
-	{ extent, width, metresPerPixel }: { extent: Extent; width: number; metresPerPixel: number },
-): RasterWindow[] {
-	const height = alpha.length / width;
-	return windows.filter(({ window: [ulx, uly, lrx, lry] }) => {
-		const left = Math.max(0, Math.floor((ulx - extent.xmin) / metresPerPixel) - 1);
-		const right = Math.min(width, Math.ceil((lrx - extent.xmin) / metresPerPixel) + 1);
-		const top = Math.max(0, Math.floor((extent.ymax - uly) / metresPerPixel) - 1);
-		const bottom = Math.min(height, Math.ceil((extent.ymax - lry) / metresPerPixel) + 1);
-		for (let y = top; y < bottom; y++) {
-			if (alpha.subarray(y * width + left, y * width + right).some((value) => value > 0)) return true;
-		}
-		return false;
-	});
 }
 
 export default defineTileRegion<CatalunaItem, { tifPath: string }>({

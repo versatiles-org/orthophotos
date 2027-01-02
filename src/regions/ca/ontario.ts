@@ -25,7 +25,7 @@ export function sheetPosition(id: string): [number, number] {
 export default defineTileRegion<ArchiveItem, { tifPath: string }>({
 	name: 'ca/ontario',
 	meta: {
-		status: 'scraping',
+		status: 'ready',
 		notes: [
 			'Only eastern Ontario, 35,993 km²: the DRAPE survey of spring 2024, before the leaves were out.',
 			`The province hands out the files only on order, so they come from the archive of Data for Canada: ${ARCHIVE_PAGE}`,

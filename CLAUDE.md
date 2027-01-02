@@ -90,12 +90,13 @@ Environment variables loaded from `config.env`, accessed via `getConfig()` from 
 
 Defined in `src/lib/framework.ts` as `RegionStatus`:
 
-- `'planned'` — data source identified, scraper not yet implemented
-- `'scraping'` — scraper implemented but result not yet released
-- `'released'` — scraper works and result is published on the server
-- `'blocked'` — cannot proceed (access restricted, proprietary format, etc.)
+- `'planned'` — a source is known, but there is no scraper yet
+- `'ready'` — the scraper is written, or updated for an outdated region, and hasn't made a release since
+- `'released'` — on the map and current
+- `'outdated'` — on the map, but a newer source or a needed fix of the scraper is known
+- `'blocked'` — can't go on; `blockedBy` says why: `'licence'` (the terms don't allow publishing, or there's no public offer) or `'technical'` (open data that can't be fetched or used)
 
-Only `'released'` regions are included in the VPL file for the server.
+Every region with a `releaseDate` is on the map and in the VPL file for the server (`isOnMap()`): released and outdated regions, and a ready one that is rebuilt, which keeps its last release on the map until the new file passes.
 
 The status page shows `'released'` for regions released before, but not rebuilt yet for the coming release, and adds `'built'` (its file was uploaded after its `releaseDate`, so it isn't checked yet) and `'updated'` (its file was uploaded on its `releaseDate` or before, so it is checked). They aren't set in code: `src/status/current.ts` derives them from the listing of the storage box in `data/region-stats.json`. `releaseDate` is the day a region's file was checked and accepted, so set it once `npm run check:fill -- <region>` passes for the new file.
 

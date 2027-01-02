@@ -39,7 +39,7 @@ export function currentStatus(
 /**
  * The status of a row that stands for several regions (`aggregateUnder`): their shared status;
  * `released` while some are rebuilt and the others not yet; `built` while some are checked and
- * the others not yet; otherwise `scraping`.
+ * the others not yet; otherwise `ready`.
  */
 export function combinedStatus(statuses: DisplayStatus[]): DisplayStatus {
 	if (statuses.length === 0) throw new Error('combinedStatus: no statuses');
@@ -48,5 +48,5 @@ export function combinedStatus(statuses: DisplayStatus[]): DisplayStatus {
 	if ([...set].every((s) => s === 'released' || s === 'built' || s === 'updated')) {
 		return set.has('released') ? 'released' : 'built';
 	}
-	return 'scraping';
+	return 'ready';
 }

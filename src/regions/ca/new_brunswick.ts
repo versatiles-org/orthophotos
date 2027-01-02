@@ -47,7 +47,7 @@ export function selectSheets(surveys: { year: number; paths: string[] }[]): Arch
 export default defineTileRegion<ArchiveItem, { tifPath: string }>({
 	name: 'ca/new_brunswick',
 	meta: {
-		status: 'scraping',
+		status: 'ready',
 		notes: [
 			'GeoNB surveys of 2021 to 2026 at 5 to 20 cm, the newest on top. Together they cover about 40,000 km², a bit more than half of the province.',
 			`From the archive of Data for Canada: ${ARCHIVE_PAGE}`,

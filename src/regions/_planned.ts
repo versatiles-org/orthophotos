@@ -14,6 +14,7 @@ export default [
 		id: 'ad',
 		metadata: {
 			status: 'blocked',
+			blockedBy: 'licence',
 			notes: [
 				"The Govern d'Andorra offers the 2025 orthophoto (25 cm by its world files, 74 sheets over the whole country) as GeoTIFF in a ZIP per sheet, without login: the sheet index is the field `capa` of https://sig.govern.ad/server/rest/services/IDE/Quadricules/FeatureServer/45, a sheet is `https://sig.govern.ad/IDE/Fulls/?layer=ofc25cm2025rapidacog&grid=<sheet>&format=geotiff`. Also 2018 at 25 cm (whole country) and 2019 at 10 cm (156 km²) (December 2026).",
 				"No licence for the data. The legal notice of cartografia.ad forbids reproduction and distribution without the government's written consent, and any commercial use: https://www.cartografia.ad/avis-legal (December 2026).",
@@ -48,6 +49,7 @@ export default [
 		id: 'ba',
 		metadata: {
 			status: 'blocked',
+			blockedBy: 'licence',
 			notes: [
 				'No open-licensed orthophoto source available — both entities of BiH gate the data behind restrictive terms.',
 				'Federation of BiH (FGU): WMS published at katastar.ba/servisi (Digital orthofoto FBiH 1:5000 / 1:2500). Terms (https://www.katastar.ba/koristenje) require a written request, restrict use to the stated purpose, charge a fee, and assert "all rights reserved". Source: https://www.fgu.com.ba/en/newse-reader/new-digital-orthophoto-of-the-federation-of-bosnia-and-herzegovina-available-on-the-fga-geoportal.html',
@@ -86,6 +88,7 @@ export default [
 		id: 'el',
 		metadata: {
 			status: 'blocked',
+			blockedBy: 'licence',
 			notes: [
 				'Hellenic Cadastre publishes a national orthophoto WMS at http://gis.ktimanet.gr/wms/wmsopen/wmsserver.aspx (layer "BASEMAP", 20 cm urban / 50 cm rural, 2007–2009 imagery). Verified — returns real GetMap PNGs and is publicly reachable without auth.',
 				'Terms (https://www.ktimanet.gr/CitizenWebApp/Orthophotographs_Page.aspx, in Greek) explicitly prohibit any form of commercial use or exploitation of the service ("απαγορεύεται ρητά οποιασδήποτε μορφής εμπορική χρήση ή εκμετάλλευση"); the full distribution policy is "not yet announced". Re-publishing the rendered tiles on tiles.versatiles.org would violate this.',
@@ -99,6 +102,7 @@ export default [
 		id: 'gg',
 		metadata: {
 			status: 'blocked',
+			blockedBy: 'licence',
 			notes: [
 				'Imagery of Guernsey is sold by Digimap (https://digimapci.com/products-and-services/mapping-data/aerial-images/); its terms forbid reproduction and distribution without written consent: https://digimapci.com/home/termsofuse/. No open service found (December 2026).',
 			],
@@ -108,6 +112,7 @@ export default [
 		id: 'gi',
 		metadata: {
 			status: 'blocked',
+			blockedBy: 'licence',
 			notes: [
 				"Gibraltar's own portal shows aerial images of 2003 and 2013 in its viewer, but its WMS answers 403, and its terms require the government's approval to reproduce or distribute anything: https://www.geoportal.gov.gi/index.php/downloads/disclaimer (January 2027).",
 				"Spain's PNOA Máxima Actualidad (CC BY 4.0) covers it with a flight of July 2025 at 15 cm. Using it is the same question as for `es`, whose bulk downloads CNIG wants to go through its download procedure, although Gibraltar needs only a few blocks.",
@@ -119,6 +124,7 @@ export default [
 		id: 'ie',
 		metadata: {
 			status: 'blocked',
+			blockedBy: 'licence',
 			notes: [
 				'No openly licensed orthophoto for the whole country or a county, neither as download nor as WMS (checked December 2026).',
 				'Tailte Éireann (formerly OSi) sells its national 25 cm orthophoto (over 20,000 tiles of 2 km, TIFF in ITM), and 15 cm imagery of Greater Dublin. The national data catalogue lists it with "Open Data: No" and "API Available: No". Sources: https://tailte.ie/en/surveying/products/professional-mapping/aerial-imagery-maps-and-data/ and https://datacatalogue.gov.ie/dataset/aerial-imagery',
@@ -136,6 +142,7 @@ export default [
 		id: 'im',
 		metadata: {
 			status: 'blocked',
+			blockedBy: 'licence',
 			notes: [
 				'The Department of Infrastructure sells its aerial photography (whole-island flights 2001–2021). Its public ArcGIS cache (https://ppmaps.gov.im/manngispubserver/rest/services/Basemaps/PPAerialPhotoCacheGeneration/MapServer) states "©Crown Copyright and database right Department of Infrastructure. All rights reserved" (December 2026).',
 			],
@@ -160,6 +167,7 @@ export default [
 		id: 'it/trentino',
 		metadata: {
 			status: 'blocked',
+			blockedBy: 'technical',
 			notes: [
 				'The newest open orthophoto found is of 2015 (20 cm, CC BY 2.5 IT), older than the imagery of 2022–2024 in `it` (January 2027).',
 				"It is available as WMS (https://siat.provincia.tn.it/geoserver/stem/ecw-rgb-2015/wms, layer ecw-rgb-2015), and sheet by sheet in ECW, which we can't read: an ArcGIS query of https://geoservices.provincia.tn.it/agol/rest/services/geologico/OFD2015_Inquadramento/MapServer/7 lists 838 sheets with a link_ecw such as https://pctrento.it/AGOL/OFD2015/ECW/026051.zip (December 2026).",
@@ -172,6 +180,7 @@ export default [
 		id: 'je',
 		metadata: {
 			status: 'blocked',
+			blockedBy: 'licence',
 			notes: [
 				'The Government of Jersey flies the island every year at 10 cm (https://www.gov.je/PlanningBuilding/JerseyMappingService/pages/digital.aspx), but sells the imagery through Digimap; a freedom-of-information answer of May 2026 says a licence is required and may be charged for: https://www.gov.je/Government/FreedomOfInformation/pages/foi.aspx?ReportID=9421. opendata.gov.je has no imagery (December 2026).',
 			],
@@ -206,6 +215,7 @@ export default [
 		id: 'mk',
 		metadata: {
 			status: 'blocked',
+			blockedBy: 'licence',
 			notes: [
 				'AKN sells its orthophotos (https://www.katastar.gov.mk/en/data/cartographic-products/orthophoto-maps/); WMS access needs a login to its distribution system (https://www.katastar.gov.mk/en/data/services/). The 2023 flight is only for viewing on its e-services portal (December 2026).',
 			],
@@ -237,12 +247,13 @@ export default [
 	},
 	{
 		id: 'no',
-		metadata: { status: 'blocked', notes: ['Access restricted'] },
+		metadata: { status: 'blocked', blockedBy: 'licence', notes: ['Access restricted'] },
 	},
 	{
 		id: 'rs',
 		metadata: {
 			status: 'blocked',
+			blockedBy: 'licence',
 			notes: [
 				'RGZ issues its orthophotos (2015–16 and 2020–21, from satellite imagery) for fees, under a licence agreement with the imagery distributor: https://www.rgz.gov.rs/digital-orthophoto. GeoSrbija only shows them (December 2026).',
 			],
@@ -277,6 +288,7 @@ export default [
 		id: 'sm',
 		metadata: {
 			status: 'blocked',
+			blockedBy: 'licence',
 			notes: [
 				'No public source: neither the government nor its cadastre office offers an orthophoto service. The mosaic of `it` has no data over San Marino, and the WMS of `it/emilia_romagna` ends west of it (December 2026).',
 			],
@@ -286,6 +298,7 @@ export default [
 		id: 'tr',
 		metadata: {
 			status: 'blocked',
+			blockedBy: 'licence',
 			notes: [
 				'TKGM sells its orthophotos by price list (https://tkgm.gov.tr/sites/default/files/2024-01/2024_BH%C4%B0KPK_Fiyat_Listesi.pdf); its WMS is for cadastre offices and public bodies, and the national portal TUCBS needs an e-Devlet login (December 2026).',
 			],
@@ -295,6 +308,7 @@ export default [
 		id: 'ua',
 		metadata: {
 			status: 'blocked',
+			blockedBy: 'licence',
 			notes: [
 				'The national orthophotos of 2012 by StateGeoCadastre (map.land.gov.ua) never had a published licence, and Cabinet Resolution 564 of 2022 restricts access to cadastre data under martial law: https://www.kmu.gov.ua/npas/deyaki-pitannya-vedennya-ta-funkcionuvannya-derzhavnogo-zemelnogo-kadastru-v-umovah-voyennogo-s564-070522. Only some cities publish their own (December 2026).',
 			],
@@ -304,6 +318,7 @@ export default [
 		id: 'uk',
 		metadata: {
 			status: 'blocked',
+			blockedBy: 'licence',
 			notes: [
 				'No openly licensed orthophoto for the whole UK or one of its nations, neither as download nor as WMS (checked December 2026).',
 				'Environment Agency "Vertical Aerial Photography" (England, OGL v3.0) is still only distributed in ECW (metadata of July 2025), which stock GDAL cannot read; see "Supported source formats" in CLAUDE.md. Source: https://environment.data.gov.uk/dataset/dae203a8-ba24-4c54-bab0-866b9faadb58',
@@ -350,6 +365,7 @@ export default [
 		id: 'xk',
 		metadata: {
 			status: 'blocked',
+			blockedBy: 'licence',
 			notes: [
 				'The Kosovo Cadastral Agency sells its orthophotos of 2001–2024 by Administrative Instruction GRK 04/2024, and web services only by agreement, for €20–100 per user: https://kryeministri.rks-gov.net/wp-content/uploads/2024/07/ADMINISTRATIVE-INSTRUCTION-GRK-042024-ON.pdf (December 2026).',
 			],

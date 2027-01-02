@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { MAX_ZOOM } from './constants.ts';
-import { getMaxZoom, type RegionMetadata, type RegionPipeline, type StepContext } from './framework.ts';
+import { getMaxZoom, isOnMap, type RegionMetadata, type RegionPipeline, type StepContext } from './framework.ts';
 
 const dummyCtx: StepContext = {
 	name: 'test/region',
@@ -33,11 +33,22 @@ test('RegionPipeline - run executes correctly', async () => {
 test('RegionPipeline - run is optional for stub regions', () => {
 	const pipeline: RegionPipeline = {
 		id: 'test/stub',
-		metadata: { status: 'blocked', notes: ['Not available'] },
+		metadata: { status: 'blocked', blockedBy: 'licence', notes: ['Not available'] },
 	};
 	expect(pipeline.run).toBeUndefined();
 	expect(pipeline.id).toBe('test/stub');
 	expect(pipeline.metadata.status).toBe('blocked');
+});
+
+test('isOnMap - is true for every region with a releaseDate', () => {
+	const notes: string[] = [];
+	expect(isOnMap({ status: 'released', notes, releaseDate: '2026-01-02' })).toBe(true);
+	expect(isOnMap({ status: 'outdated', notes, releaseDate: '2026-01-02' })).toBe(true);
+	// An outdated region whose scraper was updated keeps its releaseDate until the rebuild passes.
+	expect(isOnMap({ status: 'ready', notes, releaseDate: '2026-01-02' })).toBe(true);
+	expect(isOnMap({ status: 'ready', notes })).toBe(false);
+	expect(isOnMap({ status: 'planned', notes })).toBe(false);
+	expect(isOnMap({ status: 'blocked', blockedBy: 'technical', notes })).toBe(false);
 });
 
 test('RegionPipeline - stores id and metadata', () => {

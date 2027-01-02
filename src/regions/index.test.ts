@@ -92,12 +92,30 @@ describe('applyAggregation', () => {
 		expect(applyAggregation(raw).get('fr')!.date).toBe('2024');
 	});
 
-	test('uses scraping status when children are mixed', () => {
+	test('uses ready status when children are mixed', () => {
 		const raw = new Map<string, RegionMetadata>([
 			['fr/a', { status: 'released', notes: [], releaseDate: '2024-01-01', aggregateUnder: 'fr' }],
 			['fr/b', { status: 'planned', notes: [], aggregateUnder: 'fr' }],
 		]);
-		expect(applyAggregation(raw).get('fr')!.status).toBe('scraping');
+		expect(applyAggregation(raw).get('fr')!.status).toBe('ready');
+	});
+
+	test('keeps outdated, with the latest releaseDate, when all children are outdated', () => {
+		const raw = new Map<string, RegionMetadata>([
+			['fr/a', { status: 'outdated', notes: [], releaseDate: '2024-01-01', aggregateUnder: 'fr' }],
+			['fr/b', { status: 'outdated', notes: [], releaseDate: '2025-06-01', aggregateUnder: 'fr' }],
+		]);
+		const fr = applyAggregation(raw).get('fr')!;
+		expect(fr.status).toBe('outdated');
+		expect(fr.releaseDate).toBe('2025-06-01');
+	});
+
+	test('names the licence as the reason when blocked children have different reasons', () => {
+		const raw = new Map<string, RegionMetadata>([
+			['fr/a', { status: 'blocked', blockedBy: 'technical', notes: [], aggregateUnder: 'fr' }],
+			['fr/b', { status: 'blocked', blockedBy: 'licence', notes: [], aggregateUnder: 'fr' }],
+		]);
+		expect(applyAggregation(raw).get('fr')).toMatchObject({ status: 'blocked', blockedBy: 'licence' });
 	});
 
 	test('takes the finest resolution and the oldest check date', () => {

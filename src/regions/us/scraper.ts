@@ -97,7 +97,7 @@ async function listNaipFiles(code: string, year: number, cacheDir: string): Prom
 
 function buildMeta(opts: UsStateOptions): RegionMetadata {
 	return {
-		...(opts.releaseDate ? { status: 'released', releaseDate: opts.releaseDate } : { status: 'scraping' }),
+		...(opts.releaseDate ? { status: 'released', releaseDate: opts.releaseDate } : { status: 'ready' }),
 		notes: [
 			'NAIP (National Agriculture Imagery Program), flown per state every two to three years in the growing season.',
 			'Read from the copy on Microsoft Planetary Computer, an Azure container that allows anonymous listing and reads.',

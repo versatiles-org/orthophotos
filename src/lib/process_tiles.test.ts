@@ -23,7 +23,7 @@ describe('defineTileRegion', () => {
 	let testDir: string;
 
 	const baseMeta = {
-		status: 'scraping' as const,
+		status: 'ready' as const,
 		notes: [],
 		license: { name: 'test', url: 'https://example.com', requiresAttribution: false },
 		creator: { name: 'test', url: 'https://example.com' },

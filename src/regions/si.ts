@@ -135,7 +135,7 @@ export async function convertBlock(
 export default defineTileRegion<SiItem, SiDownload>({
 	name: 'si',
 	meta: {
-		status: 'scraping',
+		status: 'ready',
 		notes: [
 			'View service (WMS) of the Surveying and Mapping Authority (GURS), layer DOF025: 25 cm RGB from the Cyclic Aerial Survey of Slovenia (CAS).',
 			'WMS only: the download application JGP offers only single sheets of the 50 cm DOF050, the 25 cm DOF025 has to be ordered, and JGP refuses requests from Germany (403, December 2026).',

@@ -187,11 +187,11 @@ function aggregateMetadata(children: RegionMetadata[]): RegionMetadata {
 	if (children.length === 0) throw new Error('aggregateMetadata: empty children list');
 	const first = children[0];
 
-	// Status rollup: when all children share a status, use it; otherwise 'scraping'
+	// Status rollup: when all children share a status, use it; otherwise 'ready'
 	// (partial progress). We intentionally don't try to encode "mixed" — the enum
 	// has no such value and the UI only needs a single indicator.
 	const statuses = new Set(children.map((c) => c.status));
-	const status: RegionStatus = statuses.size === 1 ? [...statuses][0]! : 'scraping';
+	const status: RegionStatus = statuses.size === 1 ? [...statuses][0]! : 'ready';
 
 	// date: min-year of all children's min, max-year of all children's max.
 	const ranges = children.flatMap((c) => (c.date ? [parseYearRange(c.date)] : []));
@@ -239,11 +239,23 @@ function aggregateMetadata(children: RegionMetadata[]): RegionMetadata {
 		...(checked !== undefined ? { checked } : {}),
 	};
 
-	if (status === 'released') {
-		if (!releaseDate) throw new Error('aggregateMetadata: released status requires releaseDate');
-		return { ...base, status: 'released', releaseDate };
+	switch (status) {
+		case 'released':
+		case 'outdated':
+			if (!releaseDate) throw new Error(`aggregateMetadata: ${status} status requires releaseDate`);
+			return { ...base, status, releaseDate };
+		case 'ready':
+			return { ...base, status, releaseDate };
+		case 'planned':
+			return { ...base, status };
+		case 'blocked':
+			// Siblings blocked for different reasons: the licence is the harder one to change.
+			return {
+				...base,
+				status,
+				blockedBy: children.some((c) => c.status === 'blocked' && c.blockedBy === 'licence') ? 'licence' : 'technical',
+			};
 	}
-	return { ...base, status, releaseDate };
 }
 
 function parseYearRange(s: string): { min: string; max: string } {

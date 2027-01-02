@@ -5,13 +5,14 @@ import type { KnownRegion } from './geojson.ts';
 import { aggregateStats, type RegionStatsListing } from './stats.ts';
 
 /** In the order of the summary and of the status filter. */
-const STATUSES: DisplayStatus[] = ['updated', 'built', 'released', 'scraping', 'planned', 'blocked'];
+const STATUSES: DisplayStatus[] = ['updated', 'built', 'released', 'outdated', 'ready', 'planned', 'blocked'];
 
 const STATUS_LABELS: Record<DisplayStatus, string> = {
 	updated: 'Updated',
 	built: 'Built',
 	released: 'Released',
-	scraping: 'Scraping',
+	outdated: 'Outdated',
+	ready: 'Ready',
 	planned: 'Planned',
 	blocked: 'Blocked',
 };
@@ -27,7 +28,8 @@ const STATUS_COLORS: Record<DisplayStatus, string> = {
 	updated: 'hsl(90 100% 50%)', // Yellow
 	built: 'hsl(130 100% 40%)', // Light green
 	released: 'hsl(170 100% 30%)', // Teal
-	scraping: 'hsl(210 50% 30%)', // Blue
+	outdated: '#778800', // Olive
+	ready: 'hsl(210 50% 30%)', // Blue
 	planned: 'hsl(250 30% 30%)', // Purple
 	blocked: 'hsl(10 70% 30%)', // Red-orange
 };
@@ -117,8 +119,7 @@ export function generateStatusPage(
 		const stat = files?.get(id);
 		const file: FileData | null = stat ? { date: stat.date ?? null, size: stat.size } : null;
 		const statusKey = currentStatus(meta.status, files ? file : undefined, meta.releaseDate);
-		const releaseDate =
-			meta.status === 'released' ? meta.releaseDate : statusKey === 'updated' ? (file?.date ?? '') : '';
+		const releaseDate = meta.releaseDate ?? (statusKey === 'updated' ? (file?.date ?? '') : '');
 		return { file, statusKey, releaseDate };
 	}
 
@@ -215,7 +216,7 @@ export function generateStatusPage(
 
 	// Two groups, regions built at least once and the others, which narrow screens show on a line each.
 	// Statuses without regions are shown with a 0.
-	const summary = [STATUSES.slice(0, 3), STATUSES.slice(3)]
+	const summary = [STATUSES.slice(0, 4), STATUSES.slice(4)]
 		.map((group) =>
 			group.map((s) => `<b style="color:${STATUS_COLORS[s]}">${counts[s]} ${STATUS_LABELS[s]}</b>`).join(' &middot; '),
 		)

@@ -190,7 +190,7 @@ export function defineVoivodeship({ name, minFiles, releaseDate }: Voivodeship, 
 	return defineTileRegion({
 		name,
 		meta: {
-			...(releaseDate ? { status: 'released', releaseDate } : { status: 'scraping' }),
+			...(releaseDate ? { status: 'released', releaseDate } : { status: 'ready' }),
 			notes: [
 				'No access restrictions.',
 				'A WFS index per year lists every map sheet with a direct GeoTIFF link; we use the national 25 cm coverage.',

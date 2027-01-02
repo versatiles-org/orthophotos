@@ -24,6 +24,8 @@ export { MAX_ZOOM, QUALITY, QUALITY_MAP_ENABLED, WORLD_FILENAME, WORLD_REMOTE_PA
 export { sleep } from './delay.ts';
 export {
 	getMaxZoom,
+	isOnMap,
+	type BlockedReason,
 	type RegionMetadata,
 	type RegionPipeline,
 	type RegionStatus,

@@ -20,6 +20,6 @@ test('findMissingRegions fails if a file cannot be checked, instead of reporting
 test('requireAllRegions names all missing regions at once', async () => {
 	await expect(requireAllRegions(async () => true)).resolves.toBeUndefined();
 	await expect(requireAllRegions(async (url) => !/\/(nl|hr)\.versatiles$/.test(url))).rejects.toThrow(
-		/^2 released regions or satellite layers .*: hr, nl$/,
+		/^2 regions on the map or satellite layers .*: hr, nl$/,
 	);
 });

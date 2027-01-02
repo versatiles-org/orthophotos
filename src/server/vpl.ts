@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { getMaskFile } from '../country-masks/index.ts';
-import { getConfig, sftpUrl } from '../lib/index.ts';
+import { getConfig, isOnMap, sftpUrl } from '../lib/index.ts';
 import { getAllRegionMetadata } from '../regions/index.ts';
 import { getCoastlineFiles, getCoastlineLayer, getOrthophotoLayer, type CoastlineFiles } from './coastline.ts';
 
@@ -36,7 +36,7 @@ export interface VPLOptions {
 	debug?: boolean;
 	/** Files for the masks along the coast. Defaults to `getCoastlineFiles()`; call `ensureCoastline()` before converting the VPL. */
 	coastline?: CoastlineFiles;
-	/** IDs of released regions and of `SATELLITE_LAYERS` to leave out, because their files are missing. */
+	/** IDs of regions on the map and of `SATELLITE_LAYERS` to leave out, because their files are missing. */
 	skipRegions?: Iterable<string>;
 }
 
@@ -108,7 +108,8 @@ export function generateVPL(outputDir: string, filename: string, options: VPLOpt
 	const levelMin = debug ? 0 : 11;
 
 	for (const id of getStackOrder(allMetadata.keys())) {
-		if (allMetadata.get(id)!.status !== 'released' || skipRegions.has(id)) continue;
+		// Every region with a releaseDate: an outdated region stays on the map with its last release while it is rebuilt.
+		if (!isOnMap(allMetadata.get(id)!) || skipRegions.has(id)) continue;
 		orthophotos.push(getRegionLayer(id, sftpUrl(getRegionPath(id)), levelMin, outputDir));
 	}
 

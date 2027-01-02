@@ -91,7 +91,7 @@ async function maskWaterFile(input: string, output: string, tile: string): Promi
 export default defineTileRegion<{ id: string }, { id: string; path: string }>({
 	name: 'satellite/bluemarble',
 	meta: {
-		status: 'scraping',
+		status: 'ready',
 		notes: [
 			'NASA Blue Marble: Next Generation, August 2004, with topography and bathymetry.',
 			'Not subject to copyright in the US; NASA asks to be named as the source.',

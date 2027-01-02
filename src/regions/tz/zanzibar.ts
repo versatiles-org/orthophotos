@@ -89,7 +89,7 @@ export async function convertTile(tifPath: string, tempBase: string, dest: strin
 export default defineTileRegion<ZanzibarItem, { tifPath: string }>({
 	name: 'tz/zanzibar',
 	meta: {
-		status: 'scraping',
+		status: 'ready',
 		notes: [
 			'Drone survey of the Zanzibar Mapping Initiative, on OpenAerialMap: one cloud-optimized GeoTIFF per tile of about 3 × 3 km.',
 			'Mostly 7 cm, some tiles 2.4 cm; tiled to zoom 19 (15 cm).',

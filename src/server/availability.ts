@@ -1,11 +1,11 @@
 /**
- * Checks which released regions and satellite layers have their file on the remote.
+ * Checks which regions on the map (those with a `releaseDate`) and satellite layers have their file on the remote.
  *
  * A VPL that names a single missing container can't be opened, and during a rebuild most files are
  * missing. So the preview leaves those regions out, while publishing stops.
  */
 
-import { getConfig, runCommand, sftpUrl } from '../lib/index.ts';
+import { getConfig, isOnMap, runCommand, sftpUrl } from '../lib/index.ts';
 import { getAllRegionMetadata } from '../regions/index.ts';
 import { getRegionPath, SATELLITE_LAYERS } from './vpl.ts';
 
@@ -32,12 +32,12 @@ async function containerExists(url: string): Promise<boolean> {
 }
 
 /**
- * Returns the IDs of all released regions and satellite layers without a file on the remote, sorted.
+ * Returns the IDs of all regions on the map and satellite layers without a file on the remote, sorted.
  * @throws if a file can't be checked, e.g. because the connection fails
  */
 export async function findMissingRegions(check: ContainerCheck = containerExists): Promise<string[]> {
-	const released = [...getAllRegionMetadata()].filter(([, meta]) => meta.status === 'released').map(([id]) => id);
-	const queue = [...released, ...SATELLITE_LAYERS];
+	const onMap = [...getAllRegionMetadata()].filter(([, meta]) => isOnMap(meta)).map(([id]) => id);
+	const queue = [...onMap, ...SATELLITE_LAYERS];
 	const missing: string[] = [];
 	async function worker() {
 		for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
@@ -49,13 +49,13 @@ export async function findMissingRegions(check: ContainerCheck = containerExists
 }
 
 /**
- * Makes sure that every released region and satellite layer has its file on the remote, so nothing incomplete is published.
+ * Makes sure that every region on the map and satellite layer has its file on the remote, so nothing incomplete is published.
  * @throws an error that names all missing regions
  */
 export async function requireAllRegions(check?: ContainerCheck): Promise<void> {
 	const missing = await findMissingRegions(check);
 	if (missing.length === 0) return;
 	throw new Error(
-		`${missing.length} released regions or satellite layers have no file on the remote, so the world container would be incomplete: ${missing.join(', ')}`,
+		`${missing.length} regions on the map or satellite layers have no file on the remote, so the world container would be incomplete: ${missing.join(', ')}`,
 	);
 }

@@ -197,7 +197,7 @@ export function defineNzRegion(
 	return defineTileRegion({
 		name,
 		meta: {
-			...(releaseDate ? { status: 'released', releaseDate } : { status: 'scraping' }),
+			...(releaseDate ? { status: 'released', releaseDate } : { status: 'ready' }),
 			notes: [
 				'Aerial surveys as cloud-optimised GeoTIFFs in a public S3 bucket with a STAC catalogue: https://nz-imagery.s3-ap-southeast-2.amazonaws.com/catalog.json',
 				'Finished rural surveys only, the newest on top and older ones where nothing newer covers the area. Files finer than 30 cm are read at an overview, enough for zoom 17.',

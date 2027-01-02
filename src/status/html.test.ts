@@ -4,11 +4,13 @@ import type { RegionMetadata } from '../lib/framework.ts';
 import type { KnownRegion } from './geojson.ts';
 import type { RegionStats, RegionStatsListing } from './stats.ts';
 
+/** A region's metadata; released and outdated regions get a `releaseDate`, as the type requires. */
 function makeMetadata(overrides: Partial<RegionMetadata>): RegionMetadata {
+	const status = overrides.status || 'released';
 	return {
-		status: overrides.status || 'released',
+		status,
 		notes: [],
-		releaseDate: overrides.releaseDate || '2024-06-01',
+		...(status === 'released' || status === 'outdated' ? { releaseDate: '2024-06-01' } : {}),
 		...overrides,
 	} as RegionMetadata;
 }
@@ -76,7 +78,9 @@ describe('generateStatusPage', () => {
 		expect(html).toContain('<script src="index.js"></script>');
 		expect(html).toContain('<link rel="stylesheet" href="index.css"');
 		expect(extractRowData(html)).toEqual([]);
-		expect(extractSummary(html)).toBe('0 Updated · 0 Built · 0 Released | 0 Scraping · 0 Planned · 0 Blocked');
+		expect(extractSummary(html)).toBe(
+			'0 Updated · 0 Built · 0 Released · 0 Outdated | 0 Ready · 0 Planned · 0 Blocked',
+		);
 	});
 
 	test('groups the summary into regions built at least once and the others, and shows every status', () => {
@@ -85,7 +89,9 @@ describe('generateStatusPage', () => {
 			['at', makeMetadata({ status: 'planned' })],
 		]);
 		const html = generateStatusPage(metadata, new Map());
-		expect(extractSummary(html)).toBe('0 Updated · 0 Built · 1 Released | 0 Scraping · 1 Planned · 0 Blocked');
+		expect(extractSummary(html)).toBe(
+			'0 Updated · 0 Built · 1 Released · 0 Outdated | 0 Ready · 1 Planned · 0 Blocked',
+		);
 	});
 
 	test('summary counts statuses correctly', () => {
@@ -97,7 +103,7 @@ describe('generateStatusPage', () => {
 		const html = generateStatusPage(metadata, new Map());
 		expect(html).toContain('2 Released');
 		expect(html).toContain('1 Planned');
-		expect(html).toContain('0 Scraping');
+		expect(html).toContain('0 Ready');
 		expect(html).toContain('0 Blocked');
 	});
 
@@ -221,8 +227,8 @@ describe('generateStatusPage', () => {
 		expect(html).toContain('const filesListedOn = "2026-11-18";');
 	});
 
-	test('shows a scraping region with a file as built, as long as it has no releaseDate', () => {
-		const metadata = new Map<string, RegionMetadata>([['bg', makeMetadata({ status: 'scraping' })]]);
+	test('shows a ready region with a file as built, as long as it has no releaseDate', () => {
+		const metadata = new Map<string, RegionMetadata>([['bg', makeMetadata({ status: 'ready' })]]);
 		const rows = extractRowData(
 			generateStatusPage(metadata, new Map(), { listing: listing(new Map([['bg', file('2026-11-25')]])) }),
 		);
@@ -275,7 +281,9 @@ describe('generateStatusPage', () => {
 
 		test('counts as its parts in the summary, not as one region', () => {
 			const html = generateStatusPage(rowMetadata, new Map(), { regions, listing: files });
-			expect(extractSummary(html)).toBe('0 Updated · 1 Built · 1 Released | 0 Scraping · 0 Planned · 0 Blocked');
+			expect(extractSummary(html)).toBe(
+				'0 Updated · 1 Built · 1 Released · 0 Outdated | 0 Ready · 0 Planned · 0 Blocked',
+			);
 		});
 
 		test('draws each part on the map when all parts have an outline', () => {

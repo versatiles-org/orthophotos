@@ -122,7 +122,7 @@ async function listArchive(cacheDir: string): Promise<string[]> {
 export default defineTileRegion<QuebecItem, { tifPath: string }>({
 	name: 'ca/quebec',
 	meta: {
-		status: 'scraping',
+		status: 'ready',
 		notes: [
 			"The newest imagery in the province's index that comes as GeoTIFF, mostly 20 cm and from 2020 or later, about 420,000 km² (January 2027).",
 			'Without the 3,262 JPEG 2000 files, which would add about 180,000 km², mostly in the north and from 2013 to 2019. They have up to 500,000 × 500,000 pixels and 96 GB.',

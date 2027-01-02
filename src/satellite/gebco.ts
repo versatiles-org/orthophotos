@@ -67,7 +67,7 @@ let source: Promise<string> | undefined;
 export default defineTileRegion<{ id: string; zoom: number }, { zoom: number; vrt: string }>({
 	name: 'satellite/gebco',
 	meta: {
-		status: 'scraping',
+		status: 'ready',
 		notes: [
 			'GEBCO_2026 Grid: global depths, drawn with our own colours and relief.',
 			'In the public domain; GEBCO asks to be named as the source. Not to be used for navigation.',

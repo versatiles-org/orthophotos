@@ -148,7 +148,7 @@ async function fetchStacPage(href: string, body: unknown, path: string): Promise
 export default defineTileRegion<Sentinel2Item, { tifPath: string }>({
 	name: 'satellite/sentinel2',
 	meta: {
-		status: 'scraping',
+		status: 'ready',
 		notes: [
 			'Copernicus Sentinel-2 Global Mosaics (quarterly, 10 m) from the Copernicus Data Space Ecosystem.',
 			'Read over S3 with free CDSE credentials.',

@@ -40,6 +40,7 @@ export default defineTileRegion<EsItem, { srcPath: string }>({
 	name: 'es',
 	meta: {
 		status: 'blocked',
+		blockedBy: 'technical',
 		notes: [
 			'PNOA Máxima Actualidad (always-current national orthophoto) by IGN and CNIG, licensed CC BY 4.0.',
 			'Source data: 25 cm in most regions, finer in some. All of Spain is flown every 3 years, in annual blocks.',

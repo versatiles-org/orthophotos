@@ -1,12 +1,13 @@
 /**
  * Validates region metadata against the remote storage.
  *
- * Lists every region with `status` of `released`, `scraping`, `planned`, or
+ * Lists every region with `status` of `released`, `outdated`, `ready`, `planned`, or
  * `blocked`:
- *   - **released**: must have `<ssh_dir>/<id>.versatiles` on the remote; mtime is
+ *   - **on the map** (a `releaseDate`: every released or outdated region, and a ready one
+ *     that is rebuilt): must have `<ssh_dir>/<id>.versatiles` on the remote; mtime is
  *     compared against `releaseDate`; license/creator/mask are required.
- *   - **scraping**: a remote file is allowed (in-progress upload) but not required;
- *     no `releaseDate` to compare against; metadata fields shown but not enforced.
+ *   - **ready** without `releaseDate`: a remote file is allowed (in-progress upload) but not
+ *     required; metadata fields shown but not enforced.
  *   - **planned**: a remote file would be unexpected; flag if present.
  *   - **blocked**: rendered dim/faint as a low-priority reference row. A remote
  *     file here is unexpected and flagged (still dim) — typically a stale upload
@@ -20,7 +21,7 @@ import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getMaskFile } from './country-masks/index.ts';
-import { listRemoteVersatilesFiles, type RemoteFile } from './lib/index.ts';
+import { isOnMap, listRemoteVersatilesFiles, type RemoteFile } from './lib/index.ts';
 import { getAllRegionMetadata } from './regions/index.ts';
 import type { RegionMetadata, RegionStatus } from './lib/index.ts';
 
@@ -103,7 +104,9 @@ function statusLabel(status: RegionStatus): string {
 	switch (status) {
 		case 'released':
 			return colorize('ok', status);
-		case 'scraping':
+		case 'outdated':
+			return colorize('warn', status);
+		case 'ready':
 			return `${COLORS.cyan}${status}${COLORS.reset}`;
 		case 'planned':
 			return `${COLORS.dim}${status}${COLORS.reset}`;
@@ -122,12 +125,14 @@ function buildRow(id: string, meta: RegionMetadata, remote: RemoteFile | undefin
 	const releaseDateValid =
 		releaseDate !== '' && /^\d{4}-\d{2}-\d{2}$/.test(releaseDate) && !Number.isNaN(releaseDateObj!.getTime());
 
-	if (meta.status === 'released' && !releaseDateValid) {
+	const onMap = isOnMap(meta);
+
+	if (onMap && !releaseDateValid) {
 		notes.push(`releaseDate "${releaseDate}" is not YYYY-MM-DD`);
 		severity = bumpSeverity(severity, 'error');
 	}
 
-	const requireMeta = meta.status === 'released';
+	const requireMeta = onMap;
 
 	if (meta.license) {
 		checks.push(colorize('ok', 'L'));
@@ -175,7 +180,7 @@ function buildRow(id: string, meta: RegionMetadata, remote: RemoteFile | undefin
 		if (meta.status === 'planned' || meta.status === 'blocked') {
 			notes.push(`unexpected remote file (status = ${meta.status})`);
 			severity = bumpSeverity(severity, 'warn');
-		} else if (meta.status === 'scraping') {
+		} else if (!onMap) {
 			notes.push('remote file exists');
 			severity = bumpSeverity(severity, 'warn');
 		} else {
@@ -183,7 +188,7 @@ function buildRow(id: string, meta: RegionMetadata, remote: RemoteFile | undefin
 				notes.push(`remote size ${remoteSize} suspiciously small`);
 				severity = bumpSeverity(severity, 'warn');
 			}
-			if (meta.status === 'released' && releaseDateValid) {
+			if (releaseDateValid) {
 				const drift = diffDays(remote.mtime, releaseDateObj!);
 				driftStr = drift < 1 ? '<1d' : `${Math.round(drift)}d`;
 				if (remote.mtime.toISOString().slice(0, 10) > releaseDate) {
@@ -195,7 +200,7 @@ function buildRow(id: string, meta: RegionMetadata, remote: RemoteFile | undefin
 				}
 			}
 		}
-	} else if (meta.status === 'released') {
+	} else if (onMap) {
 		notes.push('remote file missing');
 		severity = bumpSeverity(severity, 'error');
 		checks.push(colorize('error', 'R'));
@@ -317,7 +322,7 @@ async function main(): Promise<void> {
 	for (const { meta } of tracked) byStatus[meta.status] = (byStatus[meta.status] ?? 0) + 1;
 	for (const r of rows) counts[r.severity]++;
 
-	const statusBreakdown = (['released', 'scraping', 'planned', 'blocked'] as const)
+	const statusBreakdown = (['released', 'outdated', 'ready', 'planned', 'blocked'] as const)
 		.filter((s) => byStatus[s])
 		.map((s) => `${byStatus[s]} ${s}`)
 		.join(', ');

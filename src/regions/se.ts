@@ -196,7 +196,7 @@ export async function convertTile({ tifPath }: { tifPath: string }, ctx: Pick<Ti
 export default defineTileRegion<SeItem, { tifPath: string }>({
 	name: 'se',
 	meta: {
-		status: 'scraping',
+		status: 'ready',
 		notes: [
 			'Lantmäteriet "Ortofoto Nedladdning": a STAC API at https://api.lantmateriet.se/stac-bild/v1 lists cloud-optimized GeoTIFFs in EPSG:3006 (SWEREF 99 TM), with red, green, blue and near-infrared. Searching is open; the files need the login of a Geotorget account that has ordered the product, free of charge (`lantmateriet_user` and `lantmateriet_password` in config.env).',
 			'Current national programme only: 16 cm in the south and along the coast every two years, read at the 32 cm overview, and 40 cm inland and in the mountains every three to six years. Per tile and area the newest year, newer drawn on top. Where nothing newer exists, older images of the programme at 25 or 50 cm fill in: 2,800 of 45,617 images are from 2008–2016 (December 2026).',

@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isOnMap } from '../lib/index.ts';
 import { getAllRegionMetadata } from '../regions/index.ts';
 import { BLUEMARBLE_LEVELS, generateLocalVPL, generateVPL, getStackOrder } from './vpl.ts';
 
@@ -51,6 +52,16 @@ test('generateVPL - creates valid VPL with sftp orthophoto layers', () => {
 	expect(vpl).toContain('filter level_min=11');
 	expect(vpl).toContain('satellite/sentinel2.versatiles');
 	expect(vpl).toContain('bluemarble.versatiles');
+});
+
+test('generateVPL - takes every region with a releaseDate, also an outdated one, and no other', () => {
+	generateVPL(TEST_DIR, 'onmap.vpl', { coastline: COASTLINE });
+	const vpl = readFileSync(resolve(TEST_DIR, 'onmap.vpl'), 'utf-8');
+
+	const all = [...getAllRegionMetadata()];
+	expect(all.some(([, meta]) => isOnMap(meta))).toBe(true);
+	expect(all.some(([, meta]) => !isOnMap(meta))).toBe(true);
+	for (const [id, meta] of all) expect(vpl.includes(`/${id}.versatiles"`), id).toBe(isOnMap(meta));
 });
 
 test('generateVPL - leaves out skipped regions', () => {

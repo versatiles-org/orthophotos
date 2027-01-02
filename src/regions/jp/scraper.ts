@@ -151,7 +151,7 @@ export function defineJpRegion({ name, minFiles, releaseDate }: JpRegion, names:
 	return defineTileRegion({
 		name,
 		meta: {
-			...(releaseDate ? { status: 'released', releaseDate } : { status: 'scraping' }),
+			...(releaseDate ? { status: 'released', releaseDate } : { status: 'ready' }),
 			notes: [
 				'Seamless aerial photo (全国最新写真) of GSI, only as XYZ tiles (JPEG, 256 px) up to zoom 18, which match our zoom 17: https://maps.gsi.go.jp/development/ichiran.html#seamlessphoto',
 				"Mixes sources and years, with some satellite images. GSI doesn't publish the year of a tile.",

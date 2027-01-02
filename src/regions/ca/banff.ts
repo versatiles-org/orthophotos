@@ -42,7 +42,7 @@ interface BanffItem {
 export default defineTileRegion<BanffItem, { tifPath: string }>({
 	name: 'ca/banff',
 	meta: {
-		status: 'scraping',
+		status: 'ready',
 		notes: [
 			'Banff National Park and the Ya Ha Tinda Ranch, flown in August 2025: one GeoTIFF of 615 GB that is read in windows.',
 			'The licence asks for the credit "Contains information licensed under the Open Government Licence – Canada".',

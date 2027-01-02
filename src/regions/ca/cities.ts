@@ -131,7 +131,7 @@ export function defineCity(city: City): RegionPipeline {
 	return defineTileRegion<ArchiveItem, { tifPath: string }>({
 		name: city.name,
 		meta: {
-			status: 'scraping',
+			status: 'ready',
 			notes: [
 				`The city's or district's original GeoTIFFs from the archive of Data for Canada: ${ARCHIVE_PAGE}`,
 				`The licence asks for the credit "Contains information licensed under the ${city.license.name}".`,

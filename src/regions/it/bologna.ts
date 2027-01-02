@@ -201,7 +201,7 @@ export async function findBlocks(tempDir: string): Promise<BolognaItem[]> {
 export default defineTileRegion<BolognaItem, { id: string; vrtPath: string; isAtEdge: boolean }>({
 	name: 'it/bologna',
 	meta: {
-		status: 'scraping',
+		status: 'ready',
 		notes: [
 			'XYZ tiles in EPSG:3857 (PNG, 256 px) up to zoom 21, one folder per year: https://sitmappe.comune.bologna.it/tms/tileserver/. Zoom 20 matches our zoom 19. No download of the originals found.',
 			'Orthophoto of 2026 of the city (about 140 km²), uploaded in December 2026. It lies over `it`, which shows Bologna at 0.6 m.',

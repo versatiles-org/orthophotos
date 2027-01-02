@@ -27,13 +27,24 @@ export interface RegionCreator {
 }
 
 /**
- * Region status:
- * - 'planned'  — data source identified, scraper not yet implemented
- * - 'scraping' — scraper implemented but result not yet released
- * - 'released' — scraper works and result is published on the server
- * - 'blocked'  — cannot proceed (access restricted, proprietary format, etc.)
+ * Region status, set in the region's file:
+ * - 'planned'  — a source is known, but there is no scraper yet
+ * - 'ready'    — the scraper is written, or updated for an outdated region, and hasn't made a release since
+ * - 'released' — on the map and current
+ * - 'outdated' — on the map, but a newer source or a needed fix of the scraper is known
+ * - 'blocked'  — can't go on, for the reason in `blockedBy`
+ *
+ * A region with a `releaseDate` is on the map (see `isOnMap`). The status page shows two more statuses that it
+ * derives: building (a worker has taken the region) and built (a new file that hasn't passed the fill check yet).
  */
-export type RegionStatus = 'planned' | 'scraping' | 'released' | 'blocked';
+export type RegionStatus = 'planned' | 'ready' | 'released' | 'outdated' | 'blocked';
+
+/**
+ * Why a region is blocked, which decides how often it is checked again:
+ * - 'licence'   — the data exists, but its terms don't allow publishing it, or it isn't offered publicly
+ * - 'technical' — the data is open, but can't be fetched or used, e.g. no download that can be automated
+ */
+export type BlockedReason = 'licence' | 'technical';
 
 interface RegionMetadataBase {
 	notes: string[];
@@ -69,8 +80,8 @@ interface RegionMetadataBase {
 	aggregateUnder?: string;
 }
 
-interface RegionMetadataReleased extends RegionMetadataBase {
-	status: 'released';
+interface RegionMetadataOnMap extends RegionMetadataBase {
+	status: 'released' | 'outdated';
 	/**
 	 * Day the region's file passed `npm run check:fill` (e.g. '2025-03-27'): its upload day or later. A file uploaded
 	 * after it shows as "Built" on the status page, see `docs/building-a-release.md`.
@@ -78,12 +89,29 @@ interface RegionMetadataReleased extends RegionMetadataBase {
 	releaseDate: string;
 }
 
-interface RegionMetadataOther extends RegionMetadataBase {
-	status: 'planned' | 'scraping' | 'blocked';
+interface RegionMetadataReady extends RegionMetadataBase {
+	status: 'ready';
+	/** Set while an outdated region is rebuilt: its released file stays on the map until the new one passes. */
 	releaseDate?: string;
 }
 
-export type RegionMetadata = RegionMetadataReleased | RegionMetadataOther;
+interface RegionMetadataPlanned extends RegionMetadataBase {
+	status: 'planned';
+	releaseDate?: undefined;
+}
+
+interface RegionMetadataBlocked extends RegionMetadataBase {
+	status: 'blocked';
+	blockedBy: BlockedReason;
+	releaseDate?: undefined;
+}
+
+export type RegionMetadata = RegionMetadataOnMap | RegionMetadataReady | RegionMetadataPlanned | RegionMetadataBlocked;
+
+/** Whether the region is on the map, with the file of its last release: every region with a `releaseDate`. */
+export function isOnMap(metadata: RegionMetadata): boolean {
+	return metadata.releaseDate !== undefined;
+}
 
 /** The zoom level a region is tiled up to: its own `maxZoom`, or `MAX_ZOOM`. */
 export function getMaxZoom(metadata: RegionMetadata): number {

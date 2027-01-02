@@ -1,6 +1,6 @@
 import type { Status } from './status.ts';
 import { KnownRegion } from './geojson.ts';
-import type { RegionMetadata } from '../lib/index.ts';
+import { isOnMap, type RegionMetadata } from '../lib/index.ts';
 
 export interface Region {
 	id: string;
@@ -32,7 +32,7 @@ function findSimilarRegionIds(id: string, knownRegions: KnownRegion[]): string[]
 
 /** Convert RegionMetadata to Status for the output of `npm run status:build` */
 function metadataToStatus(meta: RegionMetadata): Status {
-	if (meta.status === 'released') {
+	if (isOnMap(meta)) {
 		return {
 			status: 'success',
 			rating: 0,

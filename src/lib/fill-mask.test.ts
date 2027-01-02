@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
@@ -268,6 +268,35 @@ describe.skipIf(!hasGdal)('maskFillFile with a grayscale raster', () => {
 				expect(spawnSync('gdalinfo', [black], { encoding: 'utf-8' }).stdout).not.toMatch(/NoData/);
 				expect(pixel(white, 50, 10)[3]).toBe(0);
 				expect(pixel(white, 10, 10)[3]).toBe(255);
+			} finally {
+				safeRm(dir);
+			}
+		},
+		20_000,
+	);
+
+	test.each([
+		['in memory', {}],
+		['in blocks', { maxPixelsInMemory: 100, blockSize: 32 }],
+	])(
+		'makes only the nodata value of a tiled input transparent %s',
+		async (_, sizes) => {
+			// tz/zanzibar: GDAL 3.10 made whole rows of such inputs transparent.
+			const dir = mkdtempSync(join(tmpdir(), 'fill-mask-gray-'));
+			try {
+				const input = join(dir, 'tiled.tif');
+				// RGB, pixel-interleaved: GDAL 3.10 reads single-band and band-interleaved inputs right.
+				const rgb = ['-b', '1', '-b', '1', '-b', '1', '-a_nodata', '44', '-co', 'INTERLEAVE=PIXEL'];
+				const tiled = ['-q', ...rgb, '-co', 'TILED=YES', '-co', 'BLOCKXSIZE=16', '-co', 'BLOCKYSIZE=16'];
+				expect(spawnSync('gdal_translate', [...tiled, grayTiff(dir), input]).status).toBe(0);
+				const output = join(dir, 'masked.tif');
+				await maskFillFile(input, output, { ...BORDER_FILL_OPTIONS, fills: ['black'], erode: 0, ...sizes });
+				// The alpha of every pixel, against the value of grayTiff's pixel: 44 on the left half where i % 7 is 4.
+				const raw = join(dir, 'alpha.raw');
+				expect(spawnSync('gdal_translate', ['-q', '-of', 'ENVI', '-b', '4', output, raw]).status).toBe(0);
+				const alphas = readFileSync(raw);
+				const wrong = [...alphas.keys()].filter((i) => alphas[i] !== (i % 64 < 32 && i % 7 === 4 ? 0 : 255));
+				expect(wrong).toEqual([]);
 			} finally {
 				safeRm(dir);
 			}

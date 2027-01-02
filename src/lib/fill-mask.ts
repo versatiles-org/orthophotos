@@ -308,9 +308,11 @@ interface RasterInfo {
 	count: number;
 	/** Whether every band is 8-bit. */
 	byte: boolean;
+	/** The nodata value of band 1, if GDAL derives the mask from it (no alpha band, no mask band), and bytes. */
+	nodata?: number;
 }
 
-/** Size, band count and data type of a raster, from `gdalinfo`. */
+/** Size, band count, data type and nodata value of a raster, from `gdalinfo`. */
 async function rasterInfo(input: string): Promise<RasterInfo> {
 	const result = await runCommand('gdalinfo', ['-json', '-nomd', '-norat', '-noct', '-nofl', input], {
 		stdout: 'piped',
@@ -319,13 +321,20 @@ async function rasterInfo(input: string): Promise<RasterInfo> {
 	});
 	const info = JSON.parse(new TextDecoder().decode(result.stdout)) as {
 		size: [number, number];
-		bands: { type: string }[];
+		bands: { type: string; noDataValue?: number | string; mask?: { flags?: string[] } }[];
 	};
+	const byte = info.bands.every((band) => band.type === 'Byte');
+	const first = info.bands[0] as (typeof info.bands)[number] | undefined;
+	const nodata = first?.noDataValue;
+	// GDAL 3.10 leaves out the flags of a mask from the nodata value, 3.13 gives them as `['NODATA']`.
+	const flags = first?.mask?.flags ?? ['NODATA'];
+	const fromNodata = flags.length === 1 && flags[0] === 'NODATA';
 	return {
 		width: info.size[0],
 		height: info.size[1],
 		count: info.bands.length,
-		byte: info.bands.every((band) => band.type === 'Byte'),
+		byte,
+		...(byte && fromNodata && typeof nodata === 'number' ? { nodata } : {}),
 	};
 }
 
@@ -334,20 +343,32 @@ async function rasterInfo(input: string): Promise<RasterInfo> {
  * raster as raw band-sequential bytes through GDAL's ENVI format, which keeps the georeference
  * in the header. With `gray`, the one band of a grayscale raster is read as R, G and B. Returns the bytes and their
  * size; the caller removes the `enviFiles(raw)`.
+ *
+ * With `nodata` (`RasterInfo.nodata`), the mask is computed here, as GDAL defines it: transparent where band 1 has
+ * that value. GDAL 3.10 (Debian 13, the build servers) computes it wrongly for 8-bit bands in most reads, tiled
+ * files and `-srcwin` windows: it makes runs of whole rows transparent where there is imagery (GDAL PR #12818,
+ * fixed in 3.11; tz/zanzibar, January 2027).
  */
 async function readRgba(
 	input: string,
 	raw: string,
 	gray: boolean,
 	extraArgs: (string | number)[] = [],
+	nodata?: number,
 ): Promise<{ rgba: Uint8Array; width: number; height: number }> {
 	const colours = gray ? ['-b', '1', '-b', '1', '-b', '1'] : ['-b', '1', '-b', '2', '-b', '3'];
 	const args = ['-q', '-of', 'ENVI', '-co', 'INTERLEAVE=BSQ', ...colours, '-b', 'mask'];
+	if (nodata !== undefined) args.push(...NO_NODATA);
 	await runCommand('gdal_translate', [...args, ...extraArgs.map(String), input, raw], { quiet: true });
 	const header = readFileSync(enviHeader(raw), 'utf-8');
 	const width = Number(header.match(/samples\s*=\s*(\d+)/)?.[1]);
 	const height = Number(header.match(/lines\s*=\s*(\d+)/)?.[1]);
-	return { rgba: new Uint8Array(readFileSync(raw)), width, height };
+	const rgba = new Uint8Array(readFileSync(raw));
+	if (nodata !== undefined) {
+		const n = width * height;
+		for (let i = 0; i < n; i++) rgba[3 * n + i] = rgba[i] === nodata ? 0 : 255;
+	}
+	return { rgba, width, height };
 }
 
 /** Writes masked RGBA bytes next to the ENVI header of the raster they were read from. */
@@ -376,17 +397,12 @@ export async function measureBorderFill(
 	tempBase: string,
 	options?: { nodata?: string; fill?: FillMaskOptions },
 ): Promise<number | undefined> {
-	const { count, byte } = await rasterInfo(input);
+	const { count, byte, nodata } = await rasterInfo(input);
 	if (count < 3 || !byte) return undefined;
 	const raw = `${tempBase}.raw`;
 	try {
-		const { rgba, width, height } = await readRgba(input, raw, false, [
-			'-outsize',
-			SAMPLE_SIZE,
-			SAMPLE_SIZE,
-			'-r',
-			'nearest',
-		]);
+		const sample = ['-outsize', SAMPLE_SIZE, SAMPLE_SIZE, '-r', 'nearest'];
+		const { rgba, width, height } = await readRgba(input, raw, false, sample, nodata);
 		if (options?.nodata) applyNodata(rgba, width, height, options.nodata);
 		const fillOptions = options?.fill ?? BORDER_FILL_OPTIONS;
 		const share = (found: Uint8Array) => found.reduce((sum, v) => sum + v, 0) / (width * height);
@@ -499,7 +515,7 @@ export async function maskFillFileInThread(
 			const raw = `${output}.raw`;
 			const masked = `${output}.masked.raw`;
 			temp.push(...enviFiles(raw), ...enviFiles(masked));
-			const { rgba, width, height } = await readRgba(input, raw, info.count === 1);
+			const { rgba, width, height } = await readRgba(input, raw, info.count === 1, [], info.nodata);
 			maskFill(rgba, width, height, options);
 			writeRgba(rgba, raw, masked);
 			await runCommand(
@@ -527,7 +543,7 @@ export async function maskFillFileInThread(
 async function maskInBlocks(
 	input: string,
 	output: string,
-	{ width, height, count }: RasterInfo,
+	{ width, height, count, nodata }: RasterInfo,
 	options: FillMaskFileOptions,
 	temp: string[],
 ): Promise<void> {
@@ -541,7 +557,13 @@ async function maskInBlocks(
 	const coarseHeight = Math.ceil(height / factor);
 	const coarseRaw = `${output}.coarse.raw`;
 	temp.push(...enviFiles(coarseRaw));
-	const coarse = await readRgba(input, coarseRaw, gray, ['-outsize', coarseWidth, coarseHeight, '-r', 'nearest']);
+	const coarse = await readRgba(
+		input,
+		coarseRaw,
+		gray,
+		['-outsize', coarseWidth, coarseHeight, '-r', 'nearest'],
+		nodata,
+	);
 	if (options.nodata) applyNodata(coarse.rgba, coarseWidth, coarseHeight, options.nodata);
 	const fills = options.fills ?? ['white', 'black'];
 	const coarseFills = findFillPerColour(coarse.rgba, coarseWidth, coarseHeight, { ...options, fills });
@@ -565,7 +587,7 @@ async function maskInBlocks(
 				rgba,
 				width: bw,
 				height: bh,
-			} = await readRgba(input, blockRaw, gray, ['-srcwin', x0, y0, x1 - x0, y1 - y0]);
+			} = await readRgba(input, blockRaw, gray, ['-srcwin', x0, y0, x1 - x0, y1 - y0], nodata);
 			if (options.nodata) applyNodata(rgba, bw, bh, options.nodata);
 			const fill = new Uint8Array(bw * bh);
 			fills.forEach((colour, f) => {

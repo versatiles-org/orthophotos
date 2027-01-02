@@ -15,6 +15,14 @@ const ATOM_URL =
 
 const xmlParser = createXmlParser();
 
+/**
+ * The TLS certificate of inspire.geomil.ro expired on 2026-12-27, and plain HTTP redirects to HTTPS, so curl accepts
+ * it anyway (`-k`), but only from this host, where the feed and all its ZIPs are (January 2027).
+ */
+export function getTlsOptions(url: string): { insecure?: boolean } {
+	return new URL(url).hostname === 'inspire.geomil.ro' ? { insecure: true } : {};
+}
+
 export function parseZipUrls(xml: string): { url: string; id: string }[] {
 	const parsed = xmlParser.parse(xml);
 	const entries: unknown[] = [parsed.feed?.entry ?? []].flat();
@@ -40,7 +48,7 @@ export default defineTileRegion({
 			'Images are unnecessarily packed into container files, such as ZIP.',
 			'License requires attribution.',
 			'Blocks of sheets differ strongly in brightness and colour. The provider publishes them like that; its own map service looks the same (#58).',
-			'The TLS certificate of inspire.geomil.ro expired on 2026-12-27; the newest entry of its feed is of 2025-01-29.',
+			'The TLS certificate of inspire.geomil.ro expired on 2026-12-27, so the downloads accept it anyway; the newest entry of its feed is of 2025-01-29.',
 			'Not usable: the INSPIRE download of ANCPI (http://geoportal.ancpi.ro/inspiredownload/rest/directories/arcgisforinspire/OI/OI_Download_MapServer/Main_ATOM_OI.xml) holds only a demo area, the full set is sold at 20 lei/km². The feed of APIA (2019) cites confidentiality (December 2026).',
 		],
 		entries: ['result'],
@@ -68,7 +76,7 @@ export default defineTileRegion({
 		const atomPath = join(ctx.tempDir, 'index.xml');
 		if (!existsSync(atomPath)) {
 			console.log('  Fetching atom feed...');
-			await withRetry(() => downloadFile(ATOM_URL, atomPath), { maxAttempts: 3 });
+			await withRetry(() => downloadFile(ATOM_URL, atomPath, getTlsOptions(ATOM_URL)), { maxAttempts: 3 });
 		}
 		const xml = await readFile(atomPath, 'utf-8');
 		return parseZipUrls(xml);
@@ -76,7 +84,7 @@ export default defineTileRegion({
 	downloadLimit: 1,
 	download: async ({ url, id }, ctx) => {
 		const zipPath = ctx.tempFile(join(ctx.tempDir, `${id}.zip`));
-		await withRetry(() => downloadFile(url, zipPath), { maxAttempts: 3 });
+		await withRetry(() => downloadFile(url, zipPath, getTlsOptions(url)), { maxAttempts: 3 });
 		return { zipPath, id };
 	},
 	convert: async ({ zipPath, id }, ctx) => {
